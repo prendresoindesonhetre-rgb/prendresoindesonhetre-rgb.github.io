@@ -38,7 +38,7 @@ window.VOIX = (() => {
     if (C) return C.dire(JSON.stringify(L), R.lent ? .82 : 1, .88, (x && x.nom) || '', !!suite);
     if (!suite) W.cancel(); L.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = 'fr-FR'; if (x && x.v) u.voice = x.v; u.rate = R.lent ? .82 : 1; u.pitch = .88; if (i === L.length - 1) u.onend = u.onerror = fin; W.speak(u); });
   }
-  const PASSE = /^(Je réfléchis|Je calcule|Une seconde|Position (actuelle|de départ)|Coup \d+\.?$|Je cherche tes|Je regarde ce)/;
+  const PASSE = /^(Je réfléchis|Je calcule|Une seconde|Position (actuelle|de départ)|Coup \d+\.?$|Je cherche tes|Je regarde (ce|la position))/;
   function dire(h, brut) { // appelé à chaque nouvelle bulle
     der = [h, brut]; if (!R.on) return; const t = texte(h, brut); if (PASSE.test(t)) return; clearTimeout(tm); if (C) C.taire(); else if (W) W.cancel(); no++; parle(0);
     if (!document.body.classList.contains('jeu')) { if (lus.has(t)) return; lus.add(t); } // dans les menus, une seule fois
@@ -50,7 +50,7 @@ window.VOIX = (() => {
     R.on = v === undefined ? R.on ? 0 : 1 : v; garder(); boutons(); if (!R.on) return taire(); if (C && etat().etat === 'absente') { R.on = 0; garder(); boutons(); return absente(); }
     if (C) C.reveiller(); const [h, b] = der || ['Je suis prêt. Je te lirai mes explications.']; clearTimeout(tm); const t = texte(h, b); lus.add(t); lire(phrases(t));
   }
-  function absente() { const d = EIN.fenetre('La voix française', `<p>Ton appareil n’a pas encore de voix française. Elle est gratuite et s’installe une seule fois.</p><p style="margin-top:14px"><button class="btn" id="vi" style="width:100%">Installer la voix</button></p><p class="info" style="margin-top:12px">Ensuite, reviens ici et touche-moi de nouveau.</p>`); d.querySelector('#vi').onclick = () => { C.installerVoix(); window.lexFermer(); }; }
+  function absente() { const d = EIN.fenetre('La voix française', `<p>Ton appareil n’a pas encore de voix française. Elle est gratuite et s’installe une seule fois.</p><p>Dans la liste qui s’ouvre, touche <b>Français (France)</b>, puis télécharge une voix.</p><p style="margin-top:14px"><button class="btn" id="vi" style="width:100%">Installer la voix</button></p><p class="info" style="margin-top:12px">Ensuite, reviens ici et touche-moi de nouveau.</p>`); d.querySelector('#vi').onclick = () => { C.installerVoix(); window.lexFermer(); }; }
   /* le bouton posé sur le portrait */
   const portrait = svg => `<button class="ein" type="button" aria-pressed="${!!R.on}" aria-label="${R.on ? 'Faire taire Einstein' : 'Écouter Einstein'}" title="${R.on ? 'Faire taire Einstein' : 'Écouter Einstein'}">${svg}<i class="hp ${R.on ? 'on' : ''}">${EIN.ic(R.on ? 'son' : 'muet')}</i></button>`;
   /* réglages, dans « Tout comprendre » */

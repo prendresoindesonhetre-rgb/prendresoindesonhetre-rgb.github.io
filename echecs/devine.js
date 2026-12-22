@@ -45,8 +45,8 @@ function deviner(p) {
     const h = new Game(f0); h.make(h.find(u)); const o = h.over(), a = await ask({ start: f0, u: [] }, { ms: 400, pv: 1 }), b = o ? null : await ask({ start: f0, u: [u] }, { ms: 450, pv: 1 }), c = await ask({ start: f0, u: [but] }, { ms: 450, pv: 1 }); if (V !== EIN.vue) return;
     const h2 = new Game(f0); h2.make(h2.find(but)); const vc = c.list[0] ? -c.list[0].v : h2.over() === 'mat' ? 30000 : 0, vu = b && b.list[0] ? -b.list[0].v : o === 'mat' ? 30000 : 0, v0 = Math.max(a.list[0] ? a.list[0].v : 0, vc, vu), du = perte(v0, vu), dc = perte(v0, vc);
     const [mot, gain] = du < dc - .05 ? [`<b>Bravo, ton coup est même plus fort !</b> ${nom} a joué ${sc}.`, 3] : du <= dc + .025 ? [`<b>Aussi bon !</b> ${nom} a choisi ${sc}.`, 2] : du <= dc + .08 ? [`<b>Jouable.</b> ${nom} a trouvé un peu mieux : ${sc}.`, 1] : [`<b>${nom} a joué ${sc}.</b>`, 0];
-    let x = ''; if (gain < 2) { const y = b && b.list[0], l = y && (y.pv || [y.uci]), D = y ? defauts(new Game(f0), u, l, a.list[0].pv || [], v0, y.v) : []; x = `<p><b>Et ${su} ?</b> ${D.length ? cap0(D[0][0]) + '. ' : ''}${y ? y.v > 60 || D.length ? punition(new Game(f0), u, l, y.v) : 'C’est un coup sain, mais moins ambitieux.' : 'La partie s’arrêterait là.'}</p>`; }
-    else { const R = raisons(new Game(f0), u, [u, ...(b && b.list[0] && b.list[0].pv || [])], vu); if (R.length) x = `<p><b>Ton coup, ${su} :</b> ${listeR(R)}.</p>`; }
+    let x = ''; if (gain < 2) { const y = b && b.list[0], l = y && (y.pv || [y.uci]), D = y ? defauts(new Game(f0), u, l, a.list[0].pv || [], v0, y.v) : []; x = `<p><b>Et ${su} ?</b><br>${y ? SUITE.explique(f0, u, l, { c: p.c, vj: -y.v, b: a.list[0] ? a.list[0].pv : [], bv: v0, faute: 1, peut: 1 }) : SUITE.deux('la partie s’arrêterait là', '')}</p>`; }
+    else { const R = raisons(new Game(f0), u, [u, ...(b && b.list[0] && b.list[0].pv || [])], vu); if (R.length) x = `<p><b>Ton coup, ${su} :</b><br>${SUITE.explique(f0, u, b && b.list[0] && b.list[0].pv || [], { c: p.c, vj: vu, peut: 1 })}</p>`; }
     reveler(f0, but, `${mot} ${t}`, aide > 2 ? 0 : gain, x, 1, c.list[0] && c.list[0].pv, vc, b && b.list[0] ? { l: [u, ...(b.list[0].pv || [b.list[0].uci])], v: vu, faute: gain < 2, nom: su } : null);
   }
   /* Montre le coup du champion, l'explique, et attend qu'on touche pour continuer */
@@ -56,7 +56,7 @@ function deviner(p) {
     etat = 'lu'; boutons(); const Z = $('#exp'); Z.innerHTML = mots(x || '');
     if (!pv && !g.over()) { const c = await ask({ start: f0, u: [but] }, { ms: 400, pv: 1 }); if (V !== EIN.vue || etat !== 'lu' || $('#exp') !== Z) return; pv = c.list[0] && c.list[0].pv; vc = c.list[0] ? -c.list[0].v : 0; }
     const g0 = new Game(f0), mx = p.f && p.f[n] && g0.fromSan(p.f[n]), cr = mx ? `<p><b>Avec le recul :</b> l’ordinateur préfère ${nc(g0.san(mx, 1))}. Même les champions se trompent, et l’idée reste à étudier.</p>` : ''; const h = new Game(f0), l = [but, ...(pv || [])], R = raisons(h, but, l, g.over() === 'mat' ? 30000 : vc || 0);
-    Z.innerHTML = mots(`<p><b>Pourquoi ${nc(h.san(h.find(but), 1))} ?</b> ${R.length ? cap0(listeR(R)) + '.' : 'Il améliore la position et prépare la suite.'}</p>`) + mots(cr) + mots(x || '');
+    Z.innerHTML = mots(`<p><b>${cap0(mots(nc(h.san(h.find(but), 1))))} :</b><br>${SUITE.explique(f0, but, l.slice(1), { c: p.c, vj: g.over() === 'mat' ? 30000 : vc || 0, peut: 1 })}</p>`) + mots(cr) + mots(x || '');
     const a0 = mien && [...Z.children].pop(); approfondir(Z, new Game(f0), but, { B, l, montrer: (l2, i) => { const y = new Game(f0); let w = 0; for (const u of l2.slice(0, i)) { w = y.find(u); if (!w) break; y.make(w); } B.marks = {}; B.set(y, w, 1); } }); if (a0) a0.after(SUITE.bouton(B, f0, mien.l, { c: p.c, faute: mien.faute, v: mien.v }, `La suite de${mots(' ' + mien.nom)}`));
   }
   function suite() {
