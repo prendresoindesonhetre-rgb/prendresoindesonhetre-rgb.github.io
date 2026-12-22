@@ -1,5 +1,5 @@
 /* Apparence : jeux de pièces, couleurs, et combats animés */
-const FORMES = { classique: 'Classique', statues: 'Statues', moderne: 'Moderne', jetons: 'Jetons' };
+const FORMES = { classique: 'Classique', statues: 'Statues', moderne: 'Moderne', jetons: 'Jetons' }; // les familles d'animaux s'y ajoutent, elles sont dans univers.js
 const NOMP = { P: 'Pion', N: 'Cavalier', B: 'Fou', R: 'Tour', Q: 'Dame', K: 'Roi' };
 /* p = couleur de la pièce, t = trait, o = ombre (variables posées par la couleur du camp) */
 const D = (s, w = 1.4) => `<g fill="var(--p)" stroke="var(--t)" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round">${s}</g>`;
@@ -26,14 +26,15 @@ const DESSINS = {
 const CLAS = {}; for (const k in PIECES) CLAS[k] = k[0] === 'w' ? PIECES[k].replace(/#fff(fff)?\b|#ffffff/g, 'var(--p)').replace(/#000(000)?\b/g, 'var(--t)') : PIECES[k].replace(/#(fff|ececec|ffffff)\b/g, 'var(--t)').replace(/#000(000)?\b/g, 'var(--p)');
 const PLATEAUX = { tableau: ['Tableau vert', '#f1e8d0', '#6f9c87', '#a8744a'], bois: ['Bois', '#eed9b3', '#ad7a4e', '#5b3520'], marbre: ['Marbre', '#ececea', '#8d9399', '#3f4448'], chateau: ['Château', '#c9bfa9', '#6a6558', '#35312a'], ocean: ['Océan', '#dcebf0', '#5a8fa8', '#23485a'], prune: ['Prune', '#efe3ec', '#9a6b8f', '#4d2a47'] };
 const APPLIS = { vert: ['Tableau', '#1f4037', '#2b5347', '#163029'], bleu: ['Océan', '#17384d', '#235069', '#0f2736'], prune: ['Prune', '#40223c', '#573350', '#2c1529'], brique: ['Brique', '#4d2620', '#683930', '#361813'], noir: ['Charbon', '#262626', '#383838', '#171717'] };
-const LOOK0 = { set: { P: 'classique', N: 'classique', B: 'classique', R: 'classique', Q: 'classique', K: 'classique' }, b: '#ffffff', n: '#000000', cl: '#f1e8d0', fo: '#6f9c87', ca: '#a8744a', app: 'vert', anim: 1, son: 1 };
+const LOOK0 = { set: { P: 'classique', N: 'classique', B: 'classique', R: 'classique', Q: 'classique', K: 'classique' }, b: '#ffffff', n: '#000000', cl: '#f1e8d0', fo: '#6f9c87', ca: '#a8744a', app: 'vert', anim: 1, son: 1, uni: '' };
 const lum = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; };
 let LOOK = LOOK0;
 function appliquer(L) {
   LOOK = L; const r = document.documentElement.style, a = APPLIS[L.app] || APPLIS.vert, v = { '--clair': L.cl, '--fonce': L.fo, '--cadre': L.ca, '--pb': L.b, '--pn': L.n, '--bt': lum(L.b) > .3 ? '#141414' : '#f3efe2', '--nt': lum(L.n) > .45 ? '#141414' : '#f3efe2', '--bg': a[1], '--pan': a[2], '--deep': a[3] };
-  for (const k in v) r.setProperty(k, v[k]);
+  for (const k in v) r.setProperty(k, v[k]); if (window.UNIVERS || typeof UNIVERS !== 'undefined') UNIVERS.appliquer(L);
 }
-const dessin = c => `<svg viewBox="0 0 45 45" class="camp${c[0]}">${LOOK.set[c[1]] === 'classique' || !DESSINS[LOOK.set[c[1]]] ? CLAS[c] : DESSINS[LOOK.set[c[1]]][c[1]]}</svg>`;
+const enLoup = p => typeof UNIVERS !== 'undefined' && UNIVERS.TOUS[LOOK.set[p]], miniDessin = c => enLoup(c[1]) ? UNIVERS.mini(c) : dessin(c); // tout petit : une silhouette suffit
+const dessin = c => enLoup(c[1]) ? UNIVERS.piece(LOOK.set[c[1]], c) : `<svg viewBox="0 0 45 45" class="camp${c[0]}">${LOOK.set[c[1]] === 'classique' || !DESSINS[LOOK.set[c[1]]] ? CLAS[c] : DESSINS[LOOK.set[c[1]]][c[1]]}</svg>`;
 
 /* ---------- Sons (synthétisés, aucun fichier) ---------- */
 let AC = null; addEventListener('pointerdown', () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} });

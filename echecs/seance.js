@@ -32,7 +32,12 @@ function ecran() {
   on('c2', () => { const r = pick(E), g = new Game(r.f); jouer({ start: r.f, c: g.t, ess: ecran, mot: `Ta partie du ${dateFr(r.q)}. Ici, tu avais joué <b>${nc(g.san(g.find(r.u), 1))}</b>. Cherche mieux, puis joue la suite avec moi.` }); });
   on('c3', async () => { const V = EIN.vue; prof('Je choisis une position équilibrée…', 'pense'); for (let i = 0; i < 9; i++) { const p = pick(CHAMP), L = lire(p.m), n = 14 + Math.floor(Math.random() * 14); if (L.u.length < n + 8) continue; const [g] = pos(L, n), q = (await ask({ start: g.fen(), u: [] }, { ms: 220 })).list[0]; if (V !== EIN.vue) return; if (q && Math.abs(q.v) < 90 || i > 7) return jouer({ start: g.fen(), c: g.t, ess: ecran, mot: `<b>${p.w} – ${p.b}, ${p.y}.</b> Tu prends la place de ${g.t > 0 ? p.w : p.b}, avec les ${g.t > 0 ? 'Blancs' : 'Noirs'}. Les deux camps sont à égalité.` }); } });
   on('c4', () => { const L = FIN.filter(f => f.n < 3), N = L.filter(f => !S.fin[f.t]), f = pick(N.length ? N : L); jouer({ start: f.f, c: f.c, elo: Math.max(elo, 1200), ess: ecran, mu: 1, mot: `<b>${f.t}.</b> ${f.x} <b>But : ${f.o === 'nulle' ? 'faire nulle' : 'gagner'}.</b>` }); });
-  on('c5', () => { const L = OUV.filter(o => o.d < 3), N = L.filter(o => !S.ouv[o.n]), o = pick(N.length ? N : L), u = lire(o.m).u; let n = Math.min(8, u.length - 2); if ((n % 2 ? -1 : 1) !== o.c) n--; jouer({ start: START, u: u.slice(0, n), c: o.c, ess: ecran, mu: 1, mot: `<b>${o.n}.</b> ${o.i} <b>L’idée de fond :</b> ${o.p[o.c > 0 ? 0 : 1]}` }); });
+  on('c5', () => avec(REPERT.pourPartie(), ecran, id));
+}
+
+function avec(o, ess, id) { // une partie qui commence par les premiers coups de cette ouverture
+  const u = lire(o.m).u; let n = Math.min(8, u.length - 2); if ((n % 2 ? -1 : 1) !== o.c) n--;
+  EIN.partie({ start: START, u: u.slice(0, n), c: o.c, elo: conseil(), ev: {}, aide: 1, ess: ess || (() => EIN.ouvD(o)), mot: `<b>${o.n}.</b> ${o.i} <b>L’idée de fond :</b> ${o.p[o.c > 0 ? 0 : 1]}`, coach: { mu: 1, o: id || choisir()[0], ok: 0, n: 0, s: 0, m: 0, n0: n, vus: {}, k: [], f: [], r: 0, b: 0 } });
 }
 
 /* ---------- Un coup dit en quelques mots, sans donner la case ---------- */
@@ -159,5 +164,5 @@ function suivre(A) {
   }
   return { tour, coup, fin, possibilites, finPause, reprendre, bref };
 }
-return { ecran, suivre, objectif, choisir, etapes, plans, mot, OBJ };
+return { ecran, avec, suivre, objectif, choisir, etapes, plans, mot, OBJ };
 })();
