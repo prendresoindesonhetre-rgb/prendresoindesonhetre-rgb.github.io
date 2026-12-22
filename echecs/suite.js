@@ -1,0 +1,198 @@
+/* Dans les problèmes : une aide précise dès le premier toucher, tirée de la position elle-même.
+   Partout : « Montre-moi la suite », les coups les plus probables rejoués un par un, avec ce que chacun rapporte ou coûte. */
+window.SUITE = (() => {
+const { Game, from, to, promo, flag, name } = Chess, { $, ic, bi, on, nc, prof, ask, cases, PTS, bilanMat, raisons, listeR, liste, cap0, defauts, pasApas, bandeau } = EIN, { calme, enPrise, attq, fuites, cloues, retourne, mobi, vise, ACC, PRINC, inventaire, total, enPoints, crayon, CRAY, figurine, flotter } = EIN.outils;
+const SON = ['', 'son pion', 'son cavalier', 'son fou', 'sa tour', 'sa dame', 'son roi'], TON = ['', 'ton pion', 'ton cavalier', 'ton fou', 'ta tour', 'ta dame', 'ton roi'];
+const son = (g, s) => `${SON[Math.abs(g.b[s])]} ${name(s)}`, ton = (g, s) => `${TON[Math.abs(g.b[s])]} ${name(s)}`, plu = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const il = p => ACC(p) ? 'elle' : 'il', le = p => ACC(p) ? 'la' : 'le', cle = L => [...new Set(L)].map(name).join(' ');
+
+/* ---------- Lire la position ---------- */
+/* Qui prend quoi dans une suite : { p: pièce prise, s: sa case au début, i: numéro du demi-coup, moi: prise par le camp qui commence, pion: promotion } */
+function butin(g0, l) {
+  const g = new Game(g0.fen()), c = g.t, ou = {}, O = []; for (const s of cases(s => g.b[s])) ou[s] = s;
+  for (let i = 0; i < l.length; i++) {
+    const m = g.find(l[i]); if (!m) break; const a = from(m), z = to(m), v = flag(m) === 1 ? z - 16 * g.t : z;
+    if (g.b[v]) O.push({ p: Math.abs(g.b[v]), s: ou[v], i, moi: g.t === c }); if (promo(m)) O.push({ p: promo(m), s: ou[a], i, moi: g.t === c, pion: 1 });
+    if (flag(m) === 2) { const [t, x] = z > a ? [a + 3, a + 1] : [a - 4, a - 1]; ou[x] = ou[t]; delete ou[t]; }
+    delete ou[v]; ou[z] = ou[a]; delete ou[a]; g.make(m);
+  }
+  return O;
+}
+const retard = g => total(inventaire(g, -g.t)) - total(inventaire(g, g.t)); // points que l'autre a de plus
+const gros = L => L.slice().sort((a, b) => PTS[b.p] - PTS[a.p] || b.i - a.i)[0], gain = L => L.reduce((t, x) => t + (x.moi ? 1 : -1) * (PTS[x.p] - (x.pion ? 1 : 0)), 0);
+function premiere(B) { // la prise qui explique l'essentiel du gain, la plus proche possible
+  const G = gain(B); let t = 0; for (let j = 0; j < B.length; j++) { const x = B[j]; t += (x.moi ? 1 : -1) * (PTS[x.p] - (x.pion ? 1 : 0)); const y = B[j + 1], apres = y && !y.moi && y.i === x.i + 1 ? t - PTS[y.p] : t; if (x.moi && apres > 0 && apres >= G / 2) return { ...x, net: apres }; } return G > 0 ? { ...gros(B.filter(x => x.moi)), net: G } : null;
+}
+const pris = (g, m) => flag(m) === 1 ? to(m) - 16 * g.t : to(m);
+const autour = k => [15, 16, 17, -1, 1, -15, -16, -17].map(d => k + d).filter(q => !(q & 136));
+function proches(g, k, c) { const n = {}; for (const q of autour(k)) for (const s of attq(g, q, c)) n[s] = (n[s] || 0) + 1; return Object.keys(n).map(Number).sort((x, y) => n[y] - n[x]); } // pièces du camp c qui visent autour du roi
+const entre = (a, b) => { const r = (b >> 4) - (a >> 4), f = (b & 7) - (a & 7), o = []; if (r && f && Math.abs(r) !== Math.abs(f)) return o; const d = Math.sign(r) * 16 + Math.sign(f); for (let s = a + d; s !== b; s += d) o.push(s); return o; };
+/* De quelle sorte est le bon coup, et combien y en a-t-il de cette sorte ? */
+function sorte(g, m) {
+  const cle2 = x => from(x) * 128 + to(x), E = new Set(), P = new Set(); for (const x of g.moves()) { if (g.b[pris(g, x)]) P.add(cle2(x)); g.make(x); if (g.check()) E.add(cle2(x)); g.undo(); }
+  const k = cle2(m), e = E.has(k), p = P.has(k), D = [...E].filter(x => P.has(x)).length, n = (N, un, plus) => N === 1 ? un : plus.replace('#', `<b>${N}</b>`);
+  if (promo(m)) return 'Le bon coup est une promotion.'; if (flag(m) === 2) return 'Le bon coup met ton roi à l’abri.';
+  if (e && p) return n(D, 'Le bon coup prend une pièce <b>avec échec</b>, et un seul coup fait les deux.', 'Le bon coup prend une pièce <b>avec échec</b>. Tu en as # comme ça.');
+  if (e) return n(E.size, 'Le bon coup est <b>un échec</b>, et tu n’en as qu’un.', 'Le bon coup est <b>un échec</b>. Tu en as # : essaie-les un par un dans ta tête.');
+  if (p) return n(P.size, 'Le bon coup est <b>une prise</b>, et tu n’en as qu’une.', 'Le bon coup est <b>une prise</b>. Tu en as # : regarde ce qu’il reprend après chacune.');
+  return 'Le bon coup n’est <b>ni un échec ni une prise</b> : il prépare la suite tranquillement.';
+}
+
+/* ---------- Le danger ---------- */
+const MEM = {}; async function menace(g) { // ce qu'il jouerait si c'était à lui
+  const f = g.fen(); if (MEM.f !== f) { const nf = retourne(g), r = await ask({ start: nf, u: [] }, { ms: 600, pv: 1 }); MEM.f = f; MEM.x = r.list[0]; MEM.g = nf; } return [new Game(MEM.g), MEM.x];
+}
+function echec(g) { // qui attaque le roi, et les trois façons d'y répondre
+  const c = g.t, k = g.k[c > 0 ? 0 : 1], h = new Game(g.fen()), R = [0, 0, 0]; h.t = -c; h.e = -1; const A = [...new Set(h.gen().filter(x => to(x) === k).map(from))];
+  for (const x of g.moves()) R[A.includes(pris(g, x)) ? 1 : from(x) === k ? 0 : 2]++; return { A, R, k };
+}
+function danger(g, h, x, m) { // aide 1 : ce qui est menacé, sans dire comment
+  const c = g.t, pv = x.pv || [x.uci], k = g.k[c > 0 ? 0 : 1], reste = retard(g);
+  if (x.v > 29000) { const n = Math.ceil((Chess.MATE - x.v) / 2), f = fuites(g, c).libre; return [`il menace de <b>te mater${n > 1 ? ` en ${n} coups` : ' tout de suite'}</b>. Ton roi est en ${name(k)}, ${f.length ? `et il ne peut fuir qu’en ${liste(f)}` : 'et il n’a aucune case pour fuir'}. Que vas-tu faire pour lui ?`, { h: [name(k), ...f].join(' ') }]; }
+  if (g.b[pris(g, m)] && reste > 0 && reste >= PTS[Math.abs(g.b[pris(g, m)])] - 1) { const Z = [...new Set(g.moves().map(y => pris(g, y)).filter(s => g.b[s]))]; return [`compte les pièces : il a <b>${plu(reste, 'point')} de plus</b> que toi. Il faut te rattraper tout de suite. Tu peux prendre ${liste(Z.map(s => son(g, s)))}.`, { h: cle(Z) }]; }
+  const y = premiere(butin(h, pv.slice(0, 6)));
+  if (y && y.pion) return [`${son(g, y.s)} veut <b>devenir une dame</b>. Il est à ${plu(c > 0 ? y.s >> 4 : 7 - (y.s >> 4), 'case')} du bout.`, { h: name(y.s) }];
+  if (y && y.i < 2) {
+    const s = y.s, p = Math.abs(g.b[s]), A = attq(g, s, -c), D = attq(g, s, c), moins = A.some(q => PTS[Math.abs(g.b[q])] < PTS[p]);
+    return [`il menace de prendre <b>${ton(g, s)}</b>. ${cap0(il(p))} est attaqué${ACC(p)} par ${liste(A.slice(0, 3).map(q => son(g, q)))}${D.length ? `, et protégé${ACC(p)} par ${liste(D.slice(0, 3).map(q => ton(g, q)))}${moins ? ', mais ce qui l’attaque vaut moins cher' : A.length > D.length ? ', mais cela ne suffit pas' : ''}` : `, et rien ne ${le(p)} protège`}.`, { h: name(s) }];
+  }
+  const t = Themes.confirme(h.fen(), pv), T = Themes.motif(h.fen(), x.uci), CB = T ? [...new Set(T.cib)].filter(s => g.b[s] * c > 0) : [], mot = { Fourchette: 'une fourchette', Clouage: 'un clouage', Enfilade: 'une enfilade', Découverte: 'une attaque à la découverte' }[t];
+  if (mot && CB.length) return [`il prépare <b>${mot}</b> contre ${liste(CB.slice(0, 3).map(s => ton(g, s)))}. Rien n’est encore pris : c’est maintenant qu’il faut l’empêcher.`, { h: cle(CB.slice(0, 3)) }];
+  if (y) return [`rien n’est pris tout de suite, mais en ${Math.floor(y.i / 2) + 1} coups il peut gagner <b>${ton(g, y.s)}</b>.`, { h: name(y.s) }];
+  const D = cases(s => g.b[s] * c > 1 && enPrise(g, s)); if (D.length) return [`${liste(D.slice(0, 2).map(s => ton(g, s)))} ${D.length > 1 ? 'sont attaqués' : `est attaqué${ACC(Math.abs(g.b[D[0]]))}`} par ${liste(attq(g, D[0], -c).slice(0, 2).map(s => son(g, s)))}.`, { h: cle(D.slice(0, 2)) }];
+  const w = pris(h, h.find(x.uci)); if (g.b[w]) return [`il vise <b>${ton(g, w)}</b>. S’il ${le(Math.abs(g.b[w]))} prend, la suite l’arrange, même si tu reprends.`, { h: name(w) }];
+  const R = raisons(h, x.uci, pv, x.v); return [R.length ? `rien n’est attaqué de front, mais s’il pouvait rejouer, son coup serait fort : ${listeR(R.slice(0, 2))}.` : 'rien n’est attaqué de front : c’est ta position qui peut s’abîmer d’un coup. Cherche le coup le plus solide.', { h: '' }];
+}
+function parade(g, m, x) { // de quelle façon le bon coup répond à la menace x
+  const c = g.t, a = from(m), z = to(m), h = new Game(g.fen()), A = from(x), C = to(x), p = Math.abs(g.b[a]), k0 = fuites(g, c).libre.length; h.make(h.find(g.uci(m)));
+  if (pris(g, m) === A && g.b[A]) return 'prends la pièce qui menace.'; if (h.check()) return 'réponds par un échec. Il devra s’en occuper avant d’attaquer.';
+  if (a === C) return p === 1 ? 'avance le pion qu’il vise.' : 'mets la pièce visée à l’abri.'; if (entre(A, C).includes(z)) return 'coupe-lui la route : mets une pièce entre les deux.';
+  if (g.b[pris(g, m)]) return 'contre-attaque : prends quelque chose, toi aussi.'; if (p === 6) return 'écarte ton roi avant qu’il ne frappe.'; if (attq(h, C, c).length > attq(g, C, c).length) return 'protège la case qu’il vise.';
+  if (fuites(h, c).libre.length > k0) return 'donne une case de fuite à ton roi.'; const v = vise(h, z); if (v.length && !enPrise(h, z)) return `contre-attaque : vise ${son(g, v[0])}, qui vaut au moins autant.`; return 'change la position pour que son coup ne marche plus.';
+}
+
+/* ---------- L'aide en quatre étapes : où regarder, l'idée, la pièce, le coup ---------- */
+const LAQ = { Déviation: 'Une de ses pièces garde quelque chose de vital. Oblige-la à partir.', Attraction: 'Attire son roi ou sa dame sur une mauvaise case, même en donnant une pièce.', 'Défenseur éliminé': 'Supprime la pièce qui protège ta cible.', Interception: 'Mets-toi entre la pièce qui protège et ce qu’elle protège.', 'Coup intermédiaire': 'Ne reprends pas par réflexe : un coup plus urgent passe avant.', Dégagement: 'Une de tes propres pièces gêne. Fais-la partir en créant une menace.', 'Rayons X': 'Regarde ce que voient ta tour, ton fou ou ta dame derrière la première pièce rencontrée.', 'Pièce enfermée': 'Cette pièce n’a presque plus de cases : enlève-lui les dernières.', 'Échec double': 'Écarte une pièce en donnant échec, pendant que celle de derrière donne échec aussi.', Sacrifice: 'Tu vas donner une pièce, et recevoir plus ensuite.', 'Coup tranquille': 'Ni échec ni prise : un coup calme qu’il ne pourra pas parer.', Zugzwang: 'S’il pouvait passer son tour, tout irait bien pour lui. Oblige-le à jouer.', 'Roi exposé': 'Son roi est à découvert. Choisis l’échec qui lui laisse le moins de cases.', 'Pièce en prise': 'Son dernier coup vient de laisser une pièce mal protégée.', Pions: 'Compte les coups jusqu’à la dernière rangée, pour toi puis pour lui.', Tours: 'Ta tour peut passer derrière un pion, couper le roi, ou donner échec par le côté.', Fous: 'Regarde la couleur des cases importantes.', Cavaliers: 'Cherche l’échec de cavalier qui te fait gagner un temps.', Dames: 'Cherche l’échec qui rapproche ta dame, ou qui force l’échange des dames.' };
+const PISTE = [[/sort une nouvelle pièce/, 'une de tes pièces n’a pas encore joué. C’est elle qui t’aidera.'], [/met le roi à l’abri/, 'ton roi est encore au milieu. Est-il en sécurité ?'], [/colonne ouverte/, 'regarde les colonnes sans aucun pion : une tour y serait bien.'], [/7e rangée/, 'regarde l’avant-dernière rangée, là où sont ses pions.'], [/pion passé/, 'un de tes pions n’a plus aucun pion adverse devant lui.'], [/active le roi/, 'il reste peu de pièces : ton roi peut venir aider.'], [/centre|contrôle/, 'regarde les quatre cases du milieu : qui les tient ?'], [/libère le petit roque/, 'qu’est-ce qui empêche encore ton roi de roquer ?']];
+function regarder(g, l, v) { // aide 1 d'un gain : la cible, et qui la protège
+  const c = g.t, B = butin(g, l), M = B.filter(x => x.moi), x = gros(M), u = l[0];
+  if (x && x.pion) { const n = c > 0 ? 7 - (x.s >> 4) : x.s >> 4; return [`${ton(g, x.s)}. Il est à <b>${plu(n, 'case')}</b> du bout, où il devient une dame. Comment lui ouvrir la route ?`, { h: name(x.s) }]; }
+  { const a = from(g.find(u)), n = c > 0 ? 7 - (a >> 4) : a >> 4; if (g.b[a] === c && n < 4 && /pion passé/.test(raisons(g, u, l, v).join(' '))) return [`${ton(g, a)}. Plus aucun pion ne lui barre la route, et il n’est qu’à <b>${plu(n, 'case')}</b> du bout, où il devient une dame.`, { h: name(a) }]; }
+  if (x && x.i) {
+    const p = Math.abs(g.b[x.s]), D = attq(g, x.s, -c), K = cloues(g, -c), libres = D.filter(s => !K.includes(s)), A = attq(g, x.s, c);
+    return [`ta cible est <b>${son(g, x.s)}</b>. ${!D.length ? `Personne ne ${le(p)} protège.` : libres.length ? `${cap0(il(p))} est protégé${ACC(p)} par ${liste(D.slice(0, 3).map(s => son(g, s)))}.` : `${cap0(son(g, D[0]))} a l’air de ${le(p)} protéger, mais il est cloué devant son roi.`} ${A.length ? `Tu l’attaques déjà avec ${liste(A.slice(0, 2).map(s => ton(g, s)))}.` : 'Aucune de tes pièces ne l’attaque encore.'} Comment ${le(p)} gagner ?`, { h: name(x.s) }];
+  }
+  if (x) { const Z = [...new Set(g.moves().map(y => pris(g, y)).filter(s => g.b[s]))]; return [Z.length > 1 ? `tu peux prendre <b>${plu(Z.length, 'pièce')}</b> : ${liste(Z.map(s => son(g, s)))}. Pour chacune, compte ce que tu prends, puis ce qu’il reprend.` : `tu n’as qu’une prise possible : ${son(g, Z[0])}. Regarde bien ce qui se passe juste après.`, { h: cle(Z) }]; }
+  const D = cases(s => g.b[s] * c > 1 && enPrise(g, s)); if (D.length) return [`${ton(g, D[0])}. ${cap0(il(Math.abs(g.b[D[0]])))} est en danger, attaqué${ACC(Math.abs(g.b[D[0]]))} par ${liste(attq(g, D[0], -c).slice(0, 2).map(s => son(g, s)))}.`, { h: name(D[0]) }];
+  const R = raisons(g, u, l, v).join(' '), q = PISTE.find(y => y[0].test(R)); if (q) return [q[1], {}];
+  const F = cases(s => g.b[s] * c < -1 && Math.abs(g.b[s]) < 6 && !g.att(s, -c)); if (F.length) return [`${liste(F.slice(0, 3).map(s => son(g, s)))} ${F.length > 1 ? 'ne sont protégés par personne' : 'n’est protégé' + ACC(Math.abs(g.b[F[0]])) + ' par personne'}.`, { h: cle(F.slice(0, 3)) }];
+  return ['rien n’est à prendre pour l’instant. Cherche ta pièce la moins utile, et une meilleure case pour elle.', {}];
+}
+function idee(g, l, th, seul) { // seul : l'aide 1 parlait d'autre chose, on peut dire ici où regarder
+  // aide 2 : le mécanisme, avec les pièces concernées
+  const m = g.find(l[0]), c = g.t, T = Themes.motif(g.fen(), l[0]), ok = T && Themes.confirme(g.fen(), l), h = new Game(g.fen()), z = to(m), C = T ? [...new Set(T.cib)].filter(s => g.b[s] * c < 0) : []; h.make(h.find(l[0])); let t = '', k = [];
+  if (ok === 'Fourchette' && C.length > 1) { k = C.slice(0, 3); t = `d’un seul coup, une de tes pièces peut attaquer <b>${liste(k.map(s => son(g, s)))}</b>.`; }
+  else if (ok === 'Clouage' && C.length > 1) { k = C.slice(0, 2); const p = Math.abs(g.b[k[0]]); t = `${son(g, k[0])} est juste devant ${son(g, k[1])}, sur la même ligne. Attaque-${le(p)} : ${il(p)} ne pourra plus bouger.`; }
+  else if (ok === 'Enfilade' && C.length > 1) { k = C.slice(0, 2); t = `${son(g, k[0])} est devant ${son(g, k[1])}, sur la même ligne. Attaque la pièce de devant : elle s’écarte, et tu prends l’autre.`; }
+  else if (ok === 'Découverte' && C.length) { k = C.slice(0, 1); t = `une de tes pièces bouche la vue d’une autre, qui vise ${son(g, k[0])}. Écarte-la en créant une deuxième menace.`; }
+  else if (LAQ[th]) t = LAQ[th];
+  if (!t && seul && !g.b[pris(g, m)] && !h.check()) { const R = raisons(g, l[0], l, 0).join(' '), q = PISTE.find(y => y[0].test(R)); if (q) t = q[1]; }
+  const p = Math.abs(g.b[from(m)]), pr = g.b[pris(g, m)] ? PTS[Math.abs(g.b[pris(g, m)])] : 0, don = h.over() !== 'mat' && p > 1 && p < 6 && enPrise(h, z) && PTS[p] > pr;
+  return [`${t ? cap0(t) + ' ' : ''}${sorte(g, m)}${don && th !== 'Sacrifice' ? ' Ta pièce pourra être prise : c’est voulu.' : ''}`, { h: cle(k) }];
+}
+/* g : la position ; l : le bon coup et sa suite ; n : l'étape ; k : m1…m5 (mat), d (défense) ou t (gain) ; faute : le coup raté dans une de ses parties */
+async function aider(g, l, n, k, th, faute) {
+  const u = l[0], m = g.find(u), a = from(m), c = g.t, p = Math.abs(g.b[a]), v = k[0] === 'm' ? Chess.MATE - l.length : k === 'd' ? 0 : 200;
+  if (n === 3) { const N = g.moves().filter(x => from(x) === a).length; return [`<b>La pièce à jouer :</b> ${ton(g, a)}. ${N > 1 ? `${cap0(il(p))} a ${N} coups possibles. Lequel fait ce que tu cherches ?` : `${cap0(il(p))} n’a qu’un seul coup possible.`}`, { h: name(a) }]; }
+  if (n === 4) { const R = raisons(g, u, l, v); return [`<b>Le coup :</b> ${nc(g.san(m, 1))}${R.length ? ` : ${listeR(R.slice(0, 2))}` : ''}. Joue-le, puis regarde la suite.`, { a: name(a) + name(to(m)) }]; }
+  if (n === 1 && faute) { // une position de ses parties : on part de ce qui n'allait pas
+    const h = new Game(g.fen()), q = (await ask({ start: g.fen(), u: [faute] }, { ms: 400, pv: 1 })).list[0], D = q ? defauts(h, faute, q.pv || [q.uci], [], v, q.v) : []; if (D.length) return [`<b>Ce qui n’allait pas avec ${nc(g.san(g.find(faute), 1))} :</b> ${D[0][0]}. Trouve un coup qui n’a pas ce défaut.`, { h: '' }];
+  }
+  if (k === 'd') {
+    if (g.check()) {
+      const { A, R, k: r } = echec(g); if (n === 1) return [`<b>Le danger :</b> ton roi est en échec, attaqué par ${liste(A.map(s => son(g, s)))}. ${cap0(liste([R[0] && `tu peux t’écarter (${plu(R[0], 'case')})`, R[1] && `${R[0] ? '' : 'tu peux '}prendre l’attaquant (${plu(R[1], 'façon')})`, R[2] && `${R[0] || R[1] ? '' : 'tu peux '}te mettre entre les deux (${plu(R[2], 'façon')})`].filter(Boolean)).replace(/ et (?=[^,]*$)/, ' ou '))}.`, { h: cle([r, ...A]) }];
+      return [`<b>La parade :</b> ${A.includes(pris(g, m)) ? 'prends la pièce qui donne échec.' : a === r ? `écarte ton roi. ${R[0] > 1 ? 'Une seule case est vraiment sûre : regarde ce qu’il peut faire après chacune.' : ''}` : 'mets une pièce entre l’attaquant et ton roi.'}`, { h: cle(A) }];
+    }
+    const [h, x] = await menace(g); if (!x) return ['<b>Le danger :</b> cherche quelle pièce est la moins bien protégée chez toi.', {}];
+    if (x.v < 130 && !(n === 1 && g.b[pris(g, m)] && retard(g) > 0)) { // aucune vraie menace : le bon coup saisit une occasion qui ne se représentera pas
+      const q = (await ask({ start: g.fen(), u: [u] }, { ms: 450, pv: 1 })).list[0], L = q ? [u, ...(q.pv || [q.uci])] : l; if (n === 2) { const [t, M] = idee(g, L, th); return [`<b>L’idée :</b> ${t.replace(' : il prépare la suite tranquillement', ' : c’est un coup calme, qui remet tout en ordre')}`, M]; }
+      const [t, M] = regarder(g, L, v); return [`<b>Où regarder :</b> ${/^(ta cible|tu peux prendre)/.test(t) ? 'il ne menace rien tout de suite, mais c’est maintenant qu’il faut agir. ' + cap0(t) : t}`, M];
+    }
+    if (n === 1) { const [t, M] = danger(g, h, x, m); return [`<b>Le danger :</b> ${t}`, M]; }
+    const y = h.find(x.uci), G = (premiere(butin(h, (x.pv || [x.uci]).slice(0, 6))) || { net: 0 }).net, R = raisons(h, x.uci, x.pv || [x.uci], x.v), N = Math.ceil((Chess.MATE - x.v) / 2); return [`<b>Sa menace :</b> ${nc(h.san(y, 1))}${x.v > 29000 ? N > 1 ? `, et ce serait mat en ${N} coups` : '' : G > 0 ? `, et tu perdrais ${points(G)}` : R.length ? ', car ' + listeR(R.slice(0, 2)) : ''}. <b>Ta parade :</b> ${parade(g, m, y)}`, { b: x.uci.slice(0, 4) }];
+  }
+  if (k[0] === 'm') {
+    const r = g.k[c > 0 ? 1 : 0], f = fuites(g, -c).libre; if (n === 1) return [`<b>Où regarder :</b> son roi, en ${name(r)}. ${f.length ? `Il peut encore fuir en <b>${liste(f)}</b> : il faut l’attaquer et lui prendre ${f.length > 1 ? 'ces cases' : 'cette case'}.` : 'Il n’a <b>plus aucune case</b> pour fuir : un échec qu’il ne peut ni prendre ni bloquer suffit.'}`, { h: [name(r), ...f].join(' ') }];
+    const Q = proches(g, r, c).slice(0, 3), [t] = idee(g, l, '');
+    return [`<b>L’idée :</b> ${t}${Q.length ? ` Tes pièces qui visent déjà près de lui : ${liste(Q.map(s => ton(g, s)))}.` : ''}${PRINC[th] && th !== 'mat' ? ` Pense à ceci : ${PRINC[th].d.split('. ')[0].replace(/\.$/, '').replace(/^./, x => x.toLowerCase())}.` : ''}`, { h: cle(Q) }];
+  }
+  if (n === 1) { const [t, M] = regarder(g, l, v); return [`<b>Où regarder :</b> ${t}`, M]; }
+  const [t, M] = idee(g, l, th, faute); return [`<b>L’idée :</b> ${t}`, M];
+}
+
+/* ---------- « Montre-moi la suite » ---------- */
+const VAL = { 1: 'un pion', 2: 'deux pions', 3: 'un cavalier ou d’un fou', 5: 'une tour', 9: 'une dame' }, points = n => `${plu(n, 'point')}${VAL[n] ? `, la valeur d’${VAL[n]}` .replace('d’deux', 'de deux') : ''}`;
+function couper(O, g0, o) { // s'arrêter quand le compte est bon : ni trop tôt, ni des coups sans rapport
+  let n = O.length, min = o.faute ? 3 : 2; if (n <= min || O[n - 1].mat) return O; const s = i => O[i].s, g = new Game(g0.fen()); let k = -1; O.forEach((x, i) => { g.make(g.find(x.u)); if (calme(g)) k = i; });
+  if (k >= min) n = k + 1; let f = s(n - 1); if (Math.abs(f) < 2 && !s(min)) f = 0; // un pion grappillé très loin n'explique rien
+  if (!f && !o.faute && !o.def) min = Math.min(5, n - 1); // un coup de plan se comprend sur plusieurs coups
+  const ecart = Math.max(1, Math.abs(f) / 4), pres = i => Math.abs(s(i) - f) <= ecart; // les prises aussitôt rendues ne comptent pas
+  for (let i = min; i < n; i++) { let bon = pres(i); for (let j = i + 1; bon && j < n; j++) if (!pres(j) && (j + 1 >= n || !pres(j + 1))) bon = false; if (bon) return O.slice(0, i + 1); } return O.slice(0, n);
+}
+function etat(g, c) { // ce qui ne va pas dans la position finale, pour le camp c
+  const R = [], D = cases(s => g.b[s] * c > 1 && enPrise(g, s)), n = q => Object.values(mobi(g, q)).reduce((a, b) => a + b, 0), A = n(c), E = n(-c); if (g.t === c && g.check()) R.push('ton roi est en échec');
+  if (D.length) R.push(`${liste(D.slice(0, 2).map(s => ton(g, s)))} ${D.length > 1 ? 'restent attaqués' : 'reste attaqué' + ACC(Math.abs(g.b[D[0]]))}`); if (E - A > 11) R.push(`ses pièces ont ${E} coups possibles, les tiennes seulement ${A}`); return R;
+}
+function bilan(O, g, o, sg) { // la phrase de fin
+  const f = O[O.length - 1], d = f.s * sg, c = o.c, moi = f.w === c; if (f.mat) return moi ? '<b>Échec et mat.</b> Voilà où mène ce coup.' : '<b>Échec et mat.</b> Voilà pourquoi ce coup perd la partie.';
+  if (d < 0 && o.def) return `<b>Résultat : tu perds seulement ${points(-d)}.</b> Tous les autres coups te coûtaient bien plus cher.`;
+  if (d < 0) return `<b>Résultat : tu perds ${points(-d)}.</b>${o.mieux ? ' ' + o.mieux : ''}`; if (d > 0 && !o.faute) return `<b>Résultat : tu gagnes ${points(d)}.</b>`;
+  if (o.faute) { const E = o.v < -100 ? etat(g, c) : []; return `<b>Résultat : ${d > 0 ? `tu gagnes ${points(d)}` : 'personne ne gagne de pièce'}.</b>${E.length ? ` Mais ${liste(E.slice(0, 2))}.` : ''}${o.mieux ? ' ' + o.mieux : o.v < -100 ? ' Et c’est lui qui est mieux placé.' : ''}`; }
+  return o.def ? '<b>Résultat : tu n’as rien perdu.</b> Le danger est passé.' : `<b>Résultat : personne n’a perdu de pièce.</b> ${o.v > 29000 ? 'Et tu vas faire mat.' : o.v > 120 ? 'Mais tu es nettement mieux placé : c’est lui qui doit se défendre.' : o.v > 40 ? 'Tu es un peu mieux placé que lui.' : o.v > -40 ? 'La partie est équilibrée, et tes pièces sont bien placées.' : 'Il reste un peu mieux placé, mais tous les autres coups étaient moins bons.'}`;
+}
+/* Un coup refusé : ce qui cloche, la suite qui le montre, et ce que rapportait le bon coup. sol : le bon coup et sa suite ; k : le type de problème */
+async function refus(fen, u, sol, k) {
+  const g = new Game(fen), h = new Game(fen), nom = `<b>${cap0(EIN.mots(nc(g.san(g.find(u), 1))))} ?</b> `; h.make(h.find(u)); const o = h.over(); if (o) return { t: nom + (o === 'pat' ? 'C’est pat : il ne peut plus jouer, et la partie est nulle.' : 'La partie s’arrêterait là, sur une nulle.') };
+  const x = (await ask({ start: fen, u: [u] }, { ms: 450, pv: 1 })).list[0]; if (!x) return null; const l = x.pv || [x.uci], rep = nc(h.san(h.find(x.uci), 1)), mat = k[0] === 'm', N = Math.ceil(sol.length / 2), perd = bilanMat(h, l) > 0, R = retard(g), y0 = h.find(x.uci), a0 = from(y0), P0 = Math.abs(h.b[a0]), fuit = P0 > 1 && P0 < 6 && enPrise(h, a0) && (() => { const q = new Game(h.fen()); q.make(q.find(x.uci)); return !enPrise(q, to(y0)); })(), D = x.v > 60 ? defauts(new Game(fen), u, l, [], 0, x.v) : [];
+  let t = ''; if (x.v > 29000) t = D.length ? cap0(D[0][0]) : `Il répond ${rep}, et ton roi est mat`; else if (perd) t = (D.length ? cap0(D[0][0]) + '. ' : '') + punition(new Game(fen), u, l, x.v); else if (fuit && !mat) t = `Il répond ${rep}, et ${son(h, a0)}, que tu attaquais, se met à l’abri. Tu as laissé passer ta chance${R > 0 && x.v > 60 ? `, et il garde ${plu(R, 'point')} de plus que toi` : ''}`; else if (x.v > 60 && R > 0 && !mat) t = `Il a toujours ${plu(R, 'point')} de plus que toi, et ce coup ne ${R > 1 ? 'les' : 'le'} rattrape pas. Il répond ${rep} tranquillement`; else if (x.v > 60) t = (D.length ? cap0(D[0][0]) + '. ' : '') + punition(new Game(fen), u, l, x.v);
+  if (mat) t = `Ce n’est pas mat${N > 1 ? ' à temps' : ''} : il répond ${rep}. ${t}`; else if (!t) t = x.v < -150 ? `Ton coup garde l’avantage, mais il y a bien plus fort. Après ${rep}, il s’en sort trop bien` : `Il répond ${rep}, et tu n’as rien gagné. Il y a plus fort`;
+  let G = 0; if (!mat) { let S1 = sol; if (sol.length < 3) { const y = (await ask({ start: fen, u: sol.slice(0, 1) }, { ms: 250, pv: 1 })).list[0]; if (y) S1 = [sol[0], ...(y.pv || [y.uci]).slice(0, 5)]; } G = sol.length < 3 ? bilanMat(g, S1) : gain(butin(g, S1)); }
+  return { t: nom + t.trim().replace(/([^.!?>])$/, '$1.'), l: [u, ...l], v: -x.v, mieux: mat ? `Le bon coup, lui, fait mat ${N > 1 ? `en ${N} coups` : 'tout de suite'}.` : G > 1 || G > 0 && sol.length > 2 ? `Le bon coup, lui, te fait gagner ${points(G)}.` : perd ? 'Un autre coup évite ça.' : 'Un autre coup te laisse une position solide.' };
+}
+let F = null; // lecture en cours
+/* B : l'échiquier ; fen, l : la position et les coups ; o : { c: mon camp, faute: le premier coup est une erreur, v: évaluation finale pour moi, mieux: ce que rapportait le bon coup, def, fin: texte du dernier bouton } */
+function film(B, fen, l, o) {
+  if (F) F.fermer(); if (CRAY.on) crayon(0); const z = $('.cote>.outils'), bas = $('.bas'), P = $('.prof'), g0 = new Game(fen), sg = g0.t === o.c ? 1 : -1, O = couper(pasApas(g0, l, 14), g0, o), V = EIN.vue; if (!O.length || !z || !P) return;
+  const av = { g: B.g, m: B.lastm, k: B.marks, o: { can: B.o.can, tap: B.o.tap, trace: B.o.trace, efface: B.o.efface }, p: P.innerHTML, haut: bas.scrollTop }, barre = document.createElement('div'), ruban = document.createElement('div'), q0 = new Game(fen), fig = O.map(x => { const m = q0.find(x.u), t = figurine(q0.san(m, 1), q0.t > 0); q0.make(m); return t; }); let n = 0;
+  barre.className = 'filmb'; ruban.className = 'filmr'; z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); P.after(ruban); document.body.classList.add('film');
+  function aller(x, an) {
+    x = Math.max(1, Math.min(O.length, x)); if (x === n) return; const suit = x === n + 1; n = x; const q = new Game(fen); let m = 0, d0 = 0; for (const y of O.slice(0, n)) { m = q.find(y.u); q.make(m); } if (n > 1) d0 = O[n - 2].s;
+    const y = O[n - 1], moi = y.w === o.c, d = y.s * sg, fin = n === O.length; B.marks = { [moi ? 'a' : 'b']: y.u.slice(0, 4) }; B.el.querySelectorAll('.plus').forEach(e => e.remove()); B.set(q, m, an && suit); if (an && suit) flotter(B, (y.s - d0) * sg, to(m)); if ($('#mat')) bandeau(q, o.c);
+    prof(`<b>${moi ? 'Toi' : 'Lui'} : ${y.san}.</b> ${o.faute && n === 1 ? y.t.replace(/([Ee])n acceptant d’être capturée?/, (x, e) => (e === 'E' ? 'M' : 'm') + 'ais cette pièce peut être prise') : y.t}${fin ? '<br>' + bilan(O, q, o, sg) : ''}`, fin ? (d < 0 || (y.mat && !moi) ? 'severe' : o.faute ? 'pense' : 'joie') : 'pense');
+    ruban.innerHTML = `${$('#mat') ? '' : `<span class="pts ${d > 0 ? 'av' : d < 0 ? 're' : ''}" title="Points gagnés ou perdus depuis le début de la suite">${enPoints(d) || '='}</span>`}${fig.map((t, i) => `<button data-f="${i + 1}" class="${i + 1 === n ? 'on' : i < n ? 'vu' : ''}" aria-label="Coup ${i + 1}">${t}</button>`).join('')}`;
+    barre.innerHTML = `${bi('flp', 'prev', 'Coup précédent', n < 2 ? 'disabled' : '')}<button class="btn" id="fls">${fin ? o.fin || 'J’ai compris' : 'Coup suivant'}</button><button class="btn alt" id="flf">${fin ? 'Revoir' : 'Fermer'}</button>`;
+    on('flp', () => aller(n - 1)); on('fls', () => fin ? fermer() : aller(n + 1, 1)); on('flf', () => { if (!fin) return fermer(); n = 0; depart(); });
+  }
+  const lui = { fermer, suivant: () => aller(n + 1, 1), avant: () => aller(n - 1), couper: () => { F = null; document.body.classList.remove('film'); } };
+  function fermer() { // on retrouve l'exercice exactement comme il était
+    if (F !== lui) return; lui.couper(); barre.remove(); ruban.remove(); z.style.minHeight = ''; if (window.VOIX) VOIX.taire(); if (V !== EIN.vue) return;
+    Object.assign(B.o, av.o); B.marks = av.k; B.set(av.g, av.m); if ($('#mat')) bandeau(av.g, o.c); P.innerHTML = av.p; bas.scrollTop = av.haut; if (window.VOIX && VOIX.possible) VOIX.note((P.querySelector('.bulle') || P).innerHTML, 1);
+  }
+  const depart = () => { B.marks = {}; B.set(new Game(fen), 0); setTimeout(() => { if (F === lui && !n) aller(1, 1); }, 380); };
+  Object.assign(B.o, { can: () => false, trace: null, efface: null, tap: e => { const r = B.el.getBoundingClientRect(); aller(e.clientX < r.left + r.width / 3 ? n - 1 : n + 1, 1); return true; } });
+  ruban.onclick = e => { const b = e.target.closest('[data-f]'); if (b) aller(+b.dataset.f); }; F = lui; bas.scrollTop = 0; depart();
+}
+/* Un bouton qui lance la suite. l : les coups connus ; la suite est calculée au moment où on la demande */
+function bouton(B, fen, l, o, t = 'Montre-moi la suite') {
+  const b = document.createElement('button'); b.className = 'btn alt voirs'; b.innerHTML = `${ic('film')}<span>${t}</span>`;
+  b.onclick = async () => {
+    if (b.disabled) return; const V = EIN.vue, q = { ...(typeof o === 'function' ? o() : o) }, g = new Game(fen), L = []; for (const u of typeof l === 'function' ? l() : l) { const m = g.find(u); if (!m) break; g.make(m); L.push(u); }
+    for (let i = 0; i < 3 && !g.over() && (L.length < 6 || L.length < 12 && !calme(g)); i++) { // on prolonge jusqu'à une position calme
+      b.disabled = true; b.lastChild.textContent = 'Je calcule la suite…'; const x = (await ask({ start: fen, u: L }, { ms: 500, pv: 1 })).list[0]; b.disabled = false; b.lastChild.textContent = t; if (V !== EIN.vue || !b.isConnected) return; if (!x) break;
+      q.v = x.v * (g.t === q.c ? 1 : -1); for (const u of (x.pv || [x.uci]).slice(0, L.length > 2 ? 3 : 7)) { const m = g.find(u); if (!m) break; g.make(m); L.push(u); }
+    }
+    film(B, fen, L, q);
+  }; return b;
+}
+return { aider, refus, film, bouton, gain: (g, l) => gain(butin(g, l)), menace, get en() { return F; }, couper: () => { if (F) F.couper(); } };
+})();

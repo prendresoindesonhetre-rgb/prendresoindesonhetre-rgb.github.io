@@ -30,14 +30,15 @@ window.VOIX = (() => {
   const maVoix = () => { const L = voix(); return L.find(x => x.nom === R.nom) || L[0]; };
 
   /* ---------- Parler, se taire ---------- */
+  let secours = 0; // si la voix ne dit jamais qu'elle a fini, le visage s'arrête quand même
   const parle = v => document.body.classList.toggle('parle', !!v);
   function taire() { clearTimeout(tm); no++; parle(0); if (C) C.taire(); else if (W) W.cancel(); }
   function lire(L, suite) {
-    if (!L.length) return; const x = maVoix(), n = suite ? no : ++no, fin = () => { if (n === no) parle(0); }; parle(1);
+    if (!L.length) return; const x = maVoix(), n = suite ? no : ++no, fin = () => { if (n === no) parle(0); }; parle(1); clearTimeout(secours); secours = setTimeout(() => parle(0), 9000 + L.join(' ').length * 120);
     if (C) return C.dire(JSON.stringify(L), R.lent ? .82 : 1, .88, (x && x.nom) || '', !!suite);
     if (!suite) W.cancel(); L.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = 'fr-FR'; if (x && x.v) u.voice = x.v; u.rate = R.lent ? .82 : 1; u.pitch = .88; if (i === L.length - 1) u.onend = u.onerror = fin; W.speak(u); });
   }
-  const PASSE = /^(Je réfléchis|Je calcule|Une seconde|Position (actuelle|de départ)|Coup \d+\.?$|Je cherche tes)/;
+  const PASSE = /^(Je réfléchis|Je calcule|Une seconde|Position (actuelle|de départ)|Coup \d+\.?$|Je cherche tes|Je regarde ce)/;
   function dire(h, brut) { // appelé à chaque nouvelle bulle
     der = [h, brut]; if (!R.on) return; const t = texte(h, brut); if (PASSE.test(t)) return; clearTimeout(tm); if (C) C.taire(); else if (W) W.cancel(); no++; parle(0);
     if (!document.body.classList.contains('jeu')) { if (lus.has(t)) return; lus.add(t); } // dans les menus, une seule fois
