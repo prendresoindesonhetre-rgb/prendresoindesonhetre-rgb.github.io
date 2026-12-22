@@ -57,6 +57,9 @@ function lancer() { // commence, continue ou termine : toujours le même bouton
   const s = seance(), i = ici(); if (!en) { en = 1; if (!t0) t0 = Date.now(); } if (i < 0) return terminer(); const [k, n] = s.e[i]; etape = k; no = i; garde = 1; try { ETA[k].go(n); } finally { garde = 0; } save(); fil(); annonce(`Étape ${i + 1} sur ${s.e.length}`, ETA[k].t(n, s.e[i][2]));
 }
 const bout = k => { if (!en || etape !== k) return null; const x = seance().e[no]; fil(); if (!x || x[0] !== k || !faite(x)) return null; return [ici() < 0 ? 'Finir ma séance' : 'Étape suivante', lancer]; }; // le bouton à montrer quand l'étape est faite
+function apresOeil() { // dans la séance : d'abord repérer les pièces sans défense, puis les prendre en vrai
+  if (!en || etape !== 'pb') return false; const x = seance().e[no]; if (!x) return false; if (faite(x)) { lancer(); return true; } if (nb(auj().p) * 2 < x[1]) return false; EIN.probleme('Pièce en prise'); return true;
+}
 function passe(t) { if (!garde && en && !(t === 'pb' && etape === 'pb')) { en = 0; fil(); } } // tu es parti ailleurs : la séance attend sur l'accueil
 function fil() { // un trait par étape, tout en haut
   let f = $('#fil'); if (!en) { if (f) f.remove(); return; } if (!f) { f = document.createElement('div'); f.id = 'fil'; f.setAttribute('aria-hidden', 'true'); document.body.append(f); }
@@ -139,5 +142,5 @@ ${i < PAL.length ? `<section class="pal"><div class="palt"><span><small>Palier $
 const tuile = () => { const i = palier(); return i >= PAL.length ? 'Tous les paliers franchis' : `Palier ${i + 1}, ${avance(i)} %`; };
 /* Un palier vient d'être franchi ? On le fête une seule fois */
 function fete() { const i = palier(); if (S.pal === undefined) { S.pal = i; return; } if (i <= S.pal) return; S.pal = i; save(); setTimeout(() => { if ($('.lex') || EIN.sub) return; fenetre(`Palier franchi : ${PAL[i - 1][0]}`, `<p>${PAL[i - 1][1]} : c’est ton nouveau niveau de travail.</p>${PAL[i] ? `<p>Prochain palier : <b>${PAL[i][0]}</b>. ${Object.entries(PAL[i][2]).filter(([k, n]) => valeurs()[k] < n).slice(0, 3).map(([k, n]) => `${CRI[k][0].toLowerCase()} : ${n}`).join(', ')}.</p>` : ''}`); }, 600); }
-return { theme, accueil, brancher, lancer, bout, passe, reste, journal, plus, probleme, noter, finPassage, ligneSerie, serie, due, attente, serieFiche, semaine, chemin, tuile, fete, seance, composer, palier, avance, PAL, CRI, valeurs, creer, suite, sem, get en() { return en; } };
+return { theme, accueil, brancher, lancer, bout, apresOeil, passe, reste, journal, plus, probleme, noter, finPassage, ligneSerie, serie, due, attente, serieFiche, semaine, chemin, tuile, fete, seance, composer, palier, avance, PAL, CRI, valeurs, creer, suite, sem, get en() { return en; } };
 })();
