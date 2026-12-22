@@ -25,8 +25,8 @@ const REUNIR = (() => {
   const tete = seul((b, m, l) => { m = m || {}; l = l || {}; const o = { ...l, ...m }, B = b || {}; for (const k of ['niv', 'serie', 'cases']) if (m[k] || l[k]) o[k] = Math.max(nb(m[k]), nb(l[k])); if (m.cav || l.cav) o.cav = somme(b === null ? null : nb(B.cav), m.cav, l.cav); return o; });
   const quand = d => String(d || '').split('-').reduce((t, x) => t * 100 + nb(x), 0);
   const journee = seul((b, m, l) => { m = m || {}; l = l || {}; const a = quand(m.d), z = quand(l.d); if (a !== z) return a > z ? m : l; const o = { ...l, ...m }, B = b && b.d === m.d ? b : b === null ? null : {}; for (const k of ['l', 'g']) if (m[k] || l[k]) o[k] = Math.max(nb(m[k]), nb(l[k])); for (const k of ['p', 'r', 'c']) if (m[k] !== undefined || l[k] !== undefined) o[k] = somme(B === null ? null : nb(B[k]), m[k], l[k]); return o; });
-  const REGLES = { les: tout, exam: tout, pz: tout, ouv: tout, ouv2: tout, fin: tout, imp: tout, best: plusGrand, oeil: plusGrand, ch: records, w: somme, n: somme, p: somme, acquis: somme, miss: liste, fautes: journal(120), hist: journal(200), rev: revisions, pt: themes, pe: niveau, nivE: elo, tete, jour: journee };
-  const DERNIER = ['partie', 'che', 'serie', 'elo', 'look', 'noms', 'cam', 'cad', 'guide', 'mots', 'pseu']; // le changement le plus récent l'emporte, à l'heure notée dans tk
+  const REGLES = { les: tout, exam: tout, pz: tout, ouv: tout, ouv2: tout, fin: tout, imp: tout, best: plusGrand, oeil: plusGrand, ch: records, w: somme, n: somme, p: somme, acquis: somme, miss: liste, fautes: journal(120), hist: journal(200), rev: revisions, pt: themes, cp: themes, pe: niveau, nivE: elo, tete, jour: journee };
+  const DERNIER = ['partie', 'che', 'serie', 'elo', 'look', 'noms', 'cam', 'cad', 'guide', 'mots', 'pseu', 'cpc']; // le changement le plus récent l'emporte, à l'heure notée dans tk
   const CLES = [...Object.keys(REGLES), ...DERNIER];
   const extrait = S => { const o = {}; for (const k of CLES) if (S[k] !== undefined) o[k] = S[k]; o.tk = { ...(S.tk || {}) }; return JSON.parse(JSON.stringify(o)); };
   function reunir(base, moi, lui) {

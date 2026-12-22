@@ -8,7 +8,7 @@ window.VOIX = (() => {
   /* ---------- Du texte affiché au texte dit ---------- */
   const LET = { a: 'a', b: 'bé', c: 'cé', d: 'dé', e: 'e', f: 'effe', g: 'gé', h: 'ache' };
   function texte(h, brut) {
-    let t = brut ? String(h) : EIN.mots(h, 1); const z = document.createElement('textarea');
+    let t = brut ? String(h) : EIN.mots(String(h).replace(/<div class="dj">[^]*?<\/div>/, ''), 1); const z = document.createElement('textarea');
     t = t.replace(/<button[^>]*>[^]*?<\/button>/g, ' ').replace(/<i class="ia">[^]*?<\/i>/g, '').replace(/(<span class="avis[^>]*>[^<]*)<\/span>/g, '$1, ').replace(/<br\s*\/?>|<\/(p|li|h\d|div|tr|small)>/g, '. ').replace(/<[^>]+>/g, '');
     z.innerHTML = t; t = z.value.replace(/[\u00a0\u202f\s]+/g, ' ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1');
     return t.replace(/(^|[^\d])\d{1,3}(\.|…) ?(?=(pion|cavalier|fou|tour|dame|roi|petit|grand)(?![\wÀ-ÿ]))/gi, '$1').replace(/ ?\(([^)]*)\)/g, ', $1,')
@@ -38,7 +38,7 @@ window.VOIX = (() => {
     if (C) return C.dire(JSON.stringify(L), R.lent ? .82 : 1, .88, (x && x.nom) || '', !!suite);
     if (!suite) W.cancel(); L.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = 'fr-FR'; if (x && x.v) u.voice = x.v; u.rate = R.lent ? .82 : 1; u.pitch = .88; if (i === L.length - 1) u.onend = u.onerror = fin; W.speak(u); });
   }
-  const PASSE = /^(Je réfléchis|Je calcule|Une seconde|Position (actuelle|de départ)|Coup \d+\.?$|Je cherche tes|Je regarde (ce|la position))/;
+  const PASSE = /^(Je réfléchis|Je calcule|Une seconde|Position (actuelle|de départ)|Coup \d+\.?$|Je cherche tes|Je te cherche|Je choisis|Je regarde (ce|la position))/;
   function dire(h, brut) { // appelé à chaque nouvelle bulle
     der = [h, brut]; if (!R.on) return; const t = texte(h, brut); if (PASSE.test(t)) return; clearTimeout(tm); if (C) C.taire(); else if (W) W.cancel(); no++; parle(0);
     if (!document.body.classList.contains('jeu')) { if (lus.has(t)) return; lus.add(t); } // dans les menus, une seule fois
