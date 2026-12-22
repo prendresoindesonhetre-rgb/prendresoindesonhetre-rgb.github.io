@@ -1,2 +1,2 @@
-/* Adresse de l'espace en ligne qui relie mes appareils. Sans le code secret, elle n'ouvre rien. */
-window.SERVEUR = null;
+/* Espace en ligne qui relie mes appareils. Cette clé est faite pour être publique : sans mon code secret, elle n'ouvre rien. */
+window.SERVEUR = { url: 'https://kzviewbnnnzdyocdjtah.supabase.co', cle: 'sb_publishable_QvhWF5jOnfHJ7Y7k6qGPYA_rdyMXSQh' };

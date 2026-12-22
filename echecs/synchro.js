@@ -2,7 +2,7 @@
    Chaque appareil garde tout chez lui et marche sans Internet ; l'espace en ligne sert seulement à se retrouver.
    Un code secret relie les appareils. Le serveur n'en garde que l'empreinte. */
 window.APPAREILS = (() => {
-  const CLE = 'echecs-einstein-lien', ALPHA = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', SRV = window.SERVEUR && window.SERVEUR.url ? window.SERVEUR : null, ADRESSE = 'prendresoindesonhetre-rgb.github.io/echecs';
+  const CLE = 'echecs-einstein-lien', ALPHA = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', SRV = window.SERVEUR && window.SERVEUR.url && window.SERVEUR.cle ? window.SERVEUR : null, ADRESSE = 'prendresoindesonhetre-rgb.github.io/echecs';
   const hote = location.hostname, APPLI = hote === 'echecs.local', SITE = /\.github\.io$/.test(hote) || hote === 'localhost' || hote === '127.0.0.1', possible = !!SRV && (APPLI || SITE);
   const { reunir, extrait, pareil, memes, CLES, DERNIER } = REUNIR, { $, app, S, ic, bi, chev, prof, on, show } = EIN;
   const hasard = n => { const u = new Uint32Array(n); crypto.getRandomValues(u); return [...u].map(x => ALPHA[x % ALPHA.length]).join(''); };
@@ -16,12 +16,9 @@ window.APPAREILS = (() => {
   function heures() { if (!vus) return photo(); for (const k of DERNIER) { const j = JSON.stringify(S[k]); if (j !== vus[k]) { vus[k] = j; (S.tk = S.tk || {})[k] = Date.now(); } } } // appelé avant chaque sauvegarde
 
   /* ---------- Échanges avec l'espace en ligne ---------- */
-  async function rpc(f, { code, doc, base, contenu, clef }, bref) {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000), h = { 'X-Code': code }; if (doc) h['X-Doc'] = doc; if (base != null) h['X-Base'] = String(base); if (clef) h['X-Clef'] = clef;
-    try {
-      const r = await fetch(`${SRV.url}/${f}`, { method: contenu === undefined ? 'GET' : 'POST', headers: h, body: contenu, signal: c.signal, cache: 'no-store', keepalive: !!bref && contenu.length < 50000 }); if (r.status === 404 && f === 'lire') return null;
-      if (!r.ok) { const e = Error('réponse ' + r.status); e.code = r.status; try { e.dit = (await r.json()).message; } catch (x) {} throw e; } return f === 'lire' ? { v: +r.headers.get('X-V'), donnees: await r.text() } : await r.json();
-    } finally { clearTimeout(t); }
+  async function rpc(f, corps, bref) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000), body = JSON.stringify({ jeu: 'echecs', ...corps });
+    try { const r = await fetch(`${SRV.url}/rest/v1/rpc/progression_${f}`, { method: 'POST', headers: { apikey: SRV.cle, 'Content-Type': 'application/json' }, body, signal: c.signal, cache: 'no-store', keepalive: !!bref && body.length < 50000 }); if (!r.ok) { const e = Error('réponse ' + r.status); e.code = r.status; try { e.dit = (await r.json()).message; } catch (x) {} throw e; } return await r.json(); } finally { clearTimeout(t); }
   }
   const OBJ = ['les', 'exam', 'pz', 'ouv', 'ouv2', 'fin', 'imp', 'ch', 'rev', 'pt', 'tete', 'jour', 'tk', 'pseu', 'env'], TAB = ['miss', 'fautes', 'hist', 'noms'], NBR = ['serie', 'best', 'w', 'n', 'p', 'acquis', 'elo', 'oeil'];
   const valide = o => { const non = () => { throw Error('illisible'); }; if (!o || typeof o !== 'object' || Array.isArray(o)) non(); for (const k of OBJ) if (o[k] != null && (typeof o[k] !== 'object' || Array.isArray(o[k]))) non(); for (const k of TAB) if (o[k] != null && !Array.isArray(o[k])) non(); for (const k of NBR) if (o[k] != null && !Number.isFinite(o[k])) non(); return o; };
@@ -74,7 +71,7 @@ window.APPAREILS = (() => {
   const duree = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${Math.max(1, m)} minute${m > 1 ? 's' : ''}` : m < 1440 ? `${Math.floor(m / 60)} heure${m > 119 ? 's' : ''}` : `${Math.floor(m / 1440)} jour${m > 2879 ? 's' : ''}`; };
   const ilya = t => !t ? 'pas encore' : Date.now() - t < 60000 ? 'à l’instant' : 'il y a ' + duree(t);
   const dort = () => essais > 1 && navigator.onLine !== false && Date.now() - L.pb > 6e4;
-  const etat = () => en ? 'Mise à jour en cours…' : essais && L.muet === 'code inconnu' ? 'Ton espace en ligne a été vidé. Ouvre l’appli sur ton téléphone : elle le remplira de nouveau.' : dort() ? `L’espace en ligne ne répond pas depuis ${duree(L.pb)}. Je réessaie tout seul, et ici rien n’est perdu.` : essais ? 'Pas de connexion pour l’instant. Tout est gardé ici, je réessaie tout seul.' : `Dernière mise à jour : ${ilya(L.ok)}.`;
+  const etat = () => en ? 'Mise à jour en cours…' : essais && L.muet === 'code inconnu' ? 'Ton espace en ligne a été vidé. Ouvre l’appli sur ton téléphone : elle le remplira de nouveau.' : dort() ? `L’espace en ligne ne répond pas depuis ${duree(L.pb)}. Si Internet marche, il s’est sans doute endormi : ouvre Supabase, puis le projet Mon Hêtre, et touche « Resume project ». Ici, rien n’est perdu.` : essais ? 'Pas de connexion pour l’instant. Tout est gardé ici, je réessaie tout seul.' : `Dernière mise à jour : ${ilya(L.ok)}.`;
   const court = () => !possible ? 'Copier ma progression' : !L.code ? 'Retrouver ma progression partout' : dort() ? 'L’espace en ligne ne répond pas' : essais ? 'En attente d’Internet' : 'Reliés, mise à jour ' + ilya(L.ok);
   const dire = () => { const e = $('#etl'), m = $('#mesa small'); if (e) e.textContent = etat(); if (m && !en) m.textContent = court(); };
   function ecran(mot, h = 'joie') {
