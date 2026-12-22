@@ -83,5 +83,5 @@ h3+p,.pad p+p{margin-top:6px}.appa{max-width:560px;display:grid;gap:10px}.appa>d
 <nav id="nav" aria-label="Rubriques"></nav>
 <script src="reglages.js"></script><script src="pieces.js"></script><script src="look.js"></script><script src="engine.js"></script><script src="themes.js"></script><script src="data.js"></script><script src="strategie.js"></script><script src="finales.js"></script><script src="ouvertures.js"></script><script src="puzzles.js"></script><script src="problemes.js"></script><script src="champions.js"></script><script src="reunir.js"></script><script src="app.js"></script><script src="parties.js"></script><script src="calcul.js"></script><script src="devine.js"></script><script src="enligne.js"></script><script src="synchro.js"></script>
 <script>EIN.show('cours');for(const x of [window.APPAREILS,window.ENLIGNE])try{x.demarrer()}catch(e){}</script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>if('serviceWorker' in navigator){const n=navigator.serviceWorker,deja=n.controller;n.register('sw.js').catch(()=>{});n.addEventListener('controllerchange',()=>{if(deja&&!EIN.sub&&!document.body.classList.contains('jeu'))location.reload()})}</script>
 </body></html>
