@@ -2,8 +2,8 @@
    Chaque appareil garde tout chez lui et marche sans Internet ; l'espace en ligne sert seulement à se retrouver.
    Un code secret relie les appareils. Le serveur n'en garde que l'empreinte. */
 window.APPAREILS = (() => {
-  const CLE = 'echecs-einstein-lien', ALPHA = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', SRV = window.SERVEUR && window.SERVEUR.url && window.SERVEUR.cle ? window.SERVEUR : null, ADRESSE = 'prendresoindesonhetre-rgb.github.io/echecs';
-  const hote = location.hostname, APPLI = hote === 'echecs.local', SITE = /\.github\.io$/.test(hote) || hote === 'localhost' || hote === '127.0.0.1', possible = !!SRV && (APPLI || SITE);
+  const CLE = 'echecs-einstein-lien', ALPHA = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', SRV = window.SERVEUR && window.SERVEUR.url && window.SERVEUR.cle ? window.SERVEUR : null, ADRESSE = 'echestein.vercel.app';
+  const hote = location.hostname, APPLI = hote === 'echecs.local', SITE = /\.github\.io$|(^|\.)echestein\.(vercel\.app|fr)$/.test(hote) || hote === 'localhost' || hote === '127.0.0.1', possible = !!SRV && (APPLI || SITE);
   const { reunir, extrait, pareil, memes, CLES, DERNIER } = REUNIR, { $, app, S, ic, bi, chev, prof, on, show } = EIN;
   const hasard = n => { const u = new Uint32Array(n); crypto.getRandomValues(u); return [...u].map(x => ALPHA[x % ALPHA.length]).join(''); };
   const vierge = () => ({ code: '', moi: '', base: null, v: 0, env: {}, att: [], ok: 0, pb: 0, non: 0 }); // base : dernier état commun ; att : envois dont on n'a pas eu la réponse
@@ -71,7 +71,7 @@ window.APPAREILS = (() => {
   const duree = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${Math.max(1, m)} minute${m > 1 ? 's' : ''}` : m < 1440 ? `${Math.floor(m / 60)} heure${m > 119 ? 's' : ''}` : `${Math.floor(m / 1440)} jour${m > 2879 ? 's' : ''}`; };
   const ilya = t => !t ? 'pas encore' : Date.now() - t < 60000 ? 'à l’instant' : 'il y a ' + duree(t);
   const dort = () => essais > 1 && navigator.onLine !== false && Date.now() - L.pb > 6e4;
-  const etat = () => en ? 'Mise à jour en cours…' : essais && L.muet === 'code inconnu' ? 'Ton espace en ligne a été vidé. Ouvre l’appli sur ton téléphone : elle le remplira de nouveau.' : dort() ? `L’espace en ligne ne répond pas depuis ${duree(L.pb)}. Si Internet marche, il s’est sans doute endormi : ouvre Supabase, puis le projet Mon Hêtre, et touche « Resume project ». Ici, rien n’est perdu.` : essais ? 'Pas de connexion pour l’instant. Tout est gardé ici, je réessaie tout seul.' : `Dernière mise à jour : ${ilya(L.ok)}.`;
+  const etat = () => en ? 'Mise à jour en cours…' : essais && L.muet === 'code inconnu' ? 'Ton espace en ligne a été vidé. Ouvre l’appli sur ton téléphone : elle le remplira de nouveau.' : dort() ? `L’espace en ligne ne répond pas depuis ${duree(L.pb)}. Si Internet marche, il s’est sans doute endormi : ouvre Supabase, puis le projet Applications (l’ancien Mon Hêtre), et touche « Resume project ». Ici, rien n’est perdu.` : essais ? 'Pas de connexion pour l’instant. Tout est gardé ici, je réessaie tout seul.' : `Dernière mise à jour : ${ilya(L.ok)}.`;
   const court = () => !possible ? 'Copier ma progression' : !L.code ? 'Retrouver ma progression partout' : dort() ? 'L’espace en ligne ne répond pas' : essais ? 'En attente d’Internet' : 'Reliés, mise à jour ' + ilya(L.ok);
   const dire = () => { const e = $('#etl'), m = $('#mesa small'); if (e) e.textContent = etat(); if (m && !en) m.textContent = court(); };
   function ecran(mot, h = 'joie') {

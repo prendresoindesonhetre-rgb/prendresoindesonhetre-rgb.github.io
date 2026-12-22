@@ -2,7 +2,7 @@
    Seul le pseudo est envoyé, et seulement à ces deux sites. Les parties y sont publiques. */
 window.ENLIGNE = (() => {
   const { $, app, esc, S, save, on, prof, chev, dateFr } = EIN, { Game, START } = Chess, hote = location.hostname;
-  const possible = hote === 'echecs.local' || /\.github\.io$/.test(hote) || hote === 'localhost' || hote === '127.0.0.1';
+  const possible = hote === 'echecs.local' || /\.github\.io$|(^|\.)echestein\.(vercel\.app|fr)$/.test(hote) || hote === 'localhost' || hote === '127.0.0.1';
   const CLE = 'echecs-einstein-nouv', MAXI = 20, SITE = { l: 'Lichess', c: 'Chess.com' }; let N = { p: [], vu: {}, quand: 0, err: {} }; try { N = { ...N, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; } catch (e) {} // vu[site] = { nom, d } : jusqu'où on a déjà cherché
   const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(N)); } catch (e) {} };
   const nouvelles = () => possible ? N.p.filter(x => !(S.imp || {})[x.i]).sort((a, b) => b.d - a.d) : [];
