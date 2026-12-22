@@ -1,5 +1,5 @@
 /* Garde le jeu dans l'ordi pour qu'il marche sans Internet. La progression n'est pas concernée. */
-const V = 'echecs-3cf88a3ceee9', F = ["./", "app.js", "calcul.js", "champions.js", "data.js", "devine.js", "engine.js", "enligne.js", "finales.js", "icone-192.png", "icone-512.png", "look.js", "manifest.webmanifest", "ouvertures.js", "parties.js", "pieces.js", "problemes.js", "puzzles.js", "reglages.js", "reunir.js", "stockfish-19.js", "stockfish-19.wasm", "strategie.js", "synchro.js", "themes.js", "titre.woff2"];
+const V = 'echecs-a2a7fc4b6aca', F = ["./", "app.js", "calcul.js", "champions.js", "data.js", "devine.js", "engine.js", "enligne.js", "finales.js", "icone-192.png", "icone-512.png", "look.js", "manifest.webmanifest", "ouvertures.js", "parties.js", "pieces.js", "problemes.js", "puzzles.js", "reglages.js", "reunir.js", "stockfish-19.js", "stockfish-19.wasm", "strategie.js", "synchro.js", "themes.js", "titre.woff2"];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(F.map(f => new Request(f, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('echecs-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

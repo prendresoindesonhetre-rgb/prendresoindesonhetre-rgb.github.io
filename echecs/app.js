@@ -19,6 +19,7 @@ const I = {
   cours: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>', pb: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3z"/>',
   jouer: '<path d="M8 21h8M9 18h6l-1-7h-4zM12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/>', ouv: '<path d="M6 3v18M6 8h6a4 4 0 0 1 4 4v9M6 14h4M13 18l3 3 3-3"/>', fin: '<path d="M5 21V4M5 4h13l-3 4 3 4H5"/>',
   back: '<path d="M15 5l-7 7 7 7"/>', prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', first: '<path d="M18 5l-7 7 7 7M7 5v14"/>', last: '<path d="M6 5l7 7-7 7M17 5v14"/>',
+  cote: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M13 5v14M7 10l-2 2 2 2M5 12h5"/>',
   undo: '<path d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/>', flip: '<path d="M7 4v14M4 7l3-3 3 3M17 20V6M14 17l3 3 3-3"/>', idea: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3z"/>',
   bar: '<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>', flag: '<path d="M6 21V4h12l-3 4 3 4H6"/>', copy: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>', redo: '<path d="M20 12a8 8 0 1 1-3-6l3 2M20 3v5h-5"/>', ok: '<path d="M4 12l5 6L20 6"/>', lire: '<path d="M4 7V4h16v3M12 4v16M9 20h6"/>', bous: '<circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/>', aide: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.4-1 .9-1 1.700M12 16.500v.01"/>', croix: '<path d="M6 6l12 12M18 6L6 18"/>', epee: '<path d="M20 4l-9 9M20 4l-1 5-8 7-3-3 7-8zM6 12l6 6M8 16l-4 4"/>', coupe: '<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 14v4M8 21h8M9.500 18h5v3h-5z"/>', coach: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8M16 3l3 2"/>', arch: '<path d="M4 5h16v4H4zM6 9v11h12V9M10 13h4"/>', lien: '<rect x="2" y="4" width="14" height="11" rx="1.500"/><path d="M5 19h6M8 15v4"/><rect x="15" y="9" width="7" height="12" rx="1.500" fill="var(--pan)"/><path d="M18 18h1"/>', pal: '<path d="M12 3a9 9 0 1 0 0 18c2 0 2-2 1-3s0-3 2-3h3a3 3 0 0 0 3-3c0-5-4-9-9-9z"/><path d="M7.500 11v.01M11 7.500v.01M15.500 9v.01" stroke-width="3"/>'
 };
@@ -192,10 +193,11 @@ function nav() { $('#nav').innerHTML = TABS.map(([k, l]) => `<button data-t="${k
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.t); });
 window.appBack = () => { if ($('.lex')) { window.lexFermer(); return true; } if (sub) { const b = $('#ret'); if (b) b.click(); else show(tab); return true; } if (tab !== 'cours') { show('cours'); return true; } return false; };
 let tm = 0; const later = (f, ms) => { const v = vue; clearTimeout(tm); tm = setTimeout(() => { if (v === vue) f(); }, ms); };
+const aDroite = () => S.cot === undefined ? location.hostname !== 'echecs.local' : !!S.cot; // écran large : explication à gauche, échiquier à droite (réglage propre à l'appareil)
 function ecran(titre, outils, bas = '') { // écran avec échiquier
   sub = true; vue++; clearTimeout(tm); scrollTo(0, 0);
-  app.innerHTML = `<div class="top">${bi('ret', 'back', 'Retour')}<h2>${esc(titre)}</h2>${bi('lire', 'lire', 'Agrandir le texte')}${bi('aide', 'aide', 'Aide : pièces et symboles')}</div><div class="scene"><div id="ech"></div><div class="cote"><div class="outils">${outils}</div><div class="bas"><div class="prof"></div>${bas}</div></div></div>`;
-  document.body.classList.add('jeu'); const lr = () => { document.body.classList.toggle('lire', !!S.lire); $('#lire').classList.toggle('on', !!S.lire); }; lr(); on('lire', () => { S.lire = S.lire ? 0 : 1; save(); lr(); }); window.relire = null; on('aide', lexique);
+  app.innerHTML = `<div class="top">${bi('ret', 'back', 'Retour')}<h2>${esc(titre)}</h2>${bi('cot', 'cote', 'Changer l’échiquier de côté')}${bi('lire', 'lire', 'Agrandir le texte')}${bi('aide', 'aide', 'Aide : pièces et symboles')}</div><div class="scene"><div id="ech"></div><div class="cote"><div class="outils">${outils}</div><div class="bas"><div class="prof"></div>${bas}</div></div></div>`;
+  document.body.classList.add('jeu'); const lr = () => { document.body.classList.toggle('lire', !!S.lire); $('#lire').classList.toggle('on', !!S.lire); }; lr(); on('lire', () => { S.lire = S.lire ? 0 : 1; save(); lr(); }); const cot = () => document.body.classList.toggle('droite', aDroite()); cot(); on('cot', () => { S.cot = aDroite() ? 0 : 1; save(); cot(); }); window.relire = null; on('aide', lexique);
   $('#ret').onclick = () => show(tab); return $('#ech');
 }
 /* Au clavier (ordi) : flèches pour avancer et reculer dans une partie, Échap pour revenir */
@@ -426,10 +428,13 @@ function classe(av, u, l, rv, g, seul, th) { // av : position avant, l : coups a
   if (!seul && d >= .1 && cote(x.v) >= .68 && apres >= .4) k = 'mi';
   if (!seul && d < .02) {
     const m = av.find(u), z = to(m), don = PTS[Math.abs(g.b[z])] - (av.b[z] ? PTS[Math.abs(av.b[z])] : 0), y = l.find(q => q.uci !== u), ecart = y ? cote(x.v) - cote(y.v) : 0, st = av.st, repr = st.length && to(st[st.length - 1][0]) === z && av.b[z];
-    if (don >= 2 && Math.abs(g.b[z]) !== 6 && !promo(m) && enPrise(g, z) && apres >= .5 && (!y || cote(y.v) < .9)) k = 'br';
+    if (don >= 2 && Math.abs(g.b[z]) !== 6 && !promo(m) && enPrise(g, z) && echange(g, z) > (av.b[z] ? PTS[Math.abs(av.b[z])] : 0) && apres >= .5 && (!y || cote(y.v) < .9)) k = 'br';
     else if (best && ecart >= .12 && !repr && !mat) k = 'gr';
   }
   if (th && d < .1 && k !== 'br') k = 'th'; return [k, d];
+}
+function echange(g, z) { // ce que le camp au trait gagne en prenant sur z, toutes les reprises comprises
+  const v = PTS[Math.abs(g.b[z])]; if (!v || v > 9) return 0; const L = g.moves().filter(m => to(m) === z).sort((a, b) => PTS[Math.abs(g.b[from(a)])] - PTS[Math.abs(g.b[from(b)])]); if (!L.length) return 0; g.make(L[0]); const r = v - echange(g, z); g.undo(); return Math.max(0, r);
 }
 const cote2 = v => 1 / (1 + Math.exp(-Math.max(-3000, Math.min(3000, v)) / 700)), perte = (a, b) => Math.max(0, cote(a) - cote(b), a < 0 ? .85 * (cote2(a) - cote2(b)) : 0); // compte aussi ce qu'on aggrave quand on est déjà mal
 const NOM = ['', 'pion', 'cavalier', 'fou', 'tour', 'dame', 'roi'], LE = ['', 'le pion', 'le cavalier', 'le fou', 'la tour', 'la dame', 'le roi'], UN = ['', 'un pion', 'un cavalier', 'un fou', 'une tour', 'la dame', ''], PTS = [0, 1, 3, 3, 5, 9, 99];

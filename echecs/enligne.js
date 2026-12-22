@@ -39,7 +39,7 @@ window.ENLIGNE = (() => {
   let en = null;
   function chercher(force) { // au plus toutes les 10 minutes, sauf demande
     if (en) return en; const P = pseu(); if (!relie() || (!force && Date.now() - N.quand < 6e5)) return Promise.resolve(0);
-    en = (async () => { let n = 0; const err = {}; for (const [k, f] of [['l', lichess], ['c', chesscom]]) if (P[k]) try { n += await f(P[k]); } catch (e) { err[k] = e.code === 404 ? 'inconnu' : e.code === 429 ? 'pause' : e.code ? 'muet' : 'reseau'; } N.err = err; if (Object.keys(err).length < (P.l ? 1 : 0) + (P.c ? 1 : 0)) N.quand = Date.now(); N.p = N.p.filter(x => !(S.imp || {})[x.i]).sort((a, b) => b.d - a.d).slice(0, MAXI); garder(); en = null; if (n) rafraichir(); return n; })(); return en;
+    en = (async () => { let n = 0; const err = {}; for (const [k, f] of [['l', lichess], ['c', chesscom]]) if (P[k]) try { n += await f(P[k]); } catch (e) { err[k] = e.code === 404 ? 'inconnu' : e.code === 429 ? 'pause' : e.code ? 'muet' : 'reseau'; } N.err = err; if (Object.keys(err).length < (P.l ? 1 : 0) + (P.c ? 1 : 0)) N.quand = Date.now(); const T = N.p.filter(x => !(S.imp || {})[x.i]).sort((a, b) => b.d - a.d); N.p = ['l', 'c'].flatMap(k => T.filter(x => x.i[0] === k).slice(0, MAXI)); garder(); en = null; if (n) rafraichir(); return n; })(); return en;
   }
   const ERR = { inconnu: k => `Je ne trouve pas ce pseudo sur ${SITE[k]}. Vérifie-le.`, pause: k => `${SITE[k]} me demande de patienter une minute.`, muet: k => `${SITE[k]} ne répond pas. Je réessaierai.`, reseau: () => 'Pas de connexion pour l’instant. Je réessaierai.' };
   const soucis = () => [...new Set(Object.entries(N.err || {}).filter(([k]) => pseu()[k]).map(([k, e]) => ERR[e] ? ERR[e](k) : '').filter(Boolean))];
