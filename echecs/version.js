@@ -1,5 +1,8 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 120, d: '2026-12-22', q: [
-  ['pal', 'Loups, renards, ours et chats', 'Dans « Apparence », choisis tes figurines, en pièces classiques ou en animaux entiers, et ton fond parmi huit. Le roi est le mâle alpha, la dame la louve, la tour leur tanière, et les pions des louveteaux. Touche une pièce pour savoir comment elle avance.'],
-  ['ouv', 'Tes ouvertures, pas à pas', 'Commence par les plus simples et choisis celles que tu travailles. Quand tu en connais assez, les suivantes se débloquent. Tu peux aussi les ranger par technique ou par nom.']
+window.VERSION = { n: 121, d: '2026-12-22', q: [
+  ['pb', 'Ta séance s’enchaîne toute seule', 'Choisis 10, 20 ou 40 minutes et touche « Commencer ». Tes erreurs à revoir, des problèmes, une leçon, une ouverture : tout se suit, tu n’as plus rien à chercher.'],
+  ['loup', 'La meute à gravir', 'Quatorze loups, du louveteau au chef. Bats-en un deux fois sans aide, et le suivant accepte de jouer. Ils se trompent comme de vrais joueurs.'],
+  ['redo', 'Ta série de 20 problèmes', 'Les mêmes problèmes reviennent le lendemain, puis trois jours après, de plus en plus vite. C’est ce qui apprend à voir les bonnes idées d’un coup d’œil.'],
+  ['mont', 'Ton chemin et ta semaine', 'Dix paliers, du louveteau au maître. Tu vois toujours ce qu’il te manque, et chaque lundi je te fais le bilan avec tes objectifs.'],
+  ['pal', 'Des familles sur l’échiquier', 'Dans « Apparence » : le roi mâle alpha, la louve, la tanière et les louveteaux. Il y a aussi les renards, les ours, et les siamois face aux chats noirs.']
 ] };
