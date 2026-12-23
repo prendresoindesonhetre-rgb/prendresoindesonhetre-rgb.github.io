@@ -20,10 +20,11 @@ function pieces(t) {
 /* x : { g: la position, F: [[départ, arrivée, 1 moi | -1 lui | 0]], ori } */
 async function peindre(cv, x) {
   const w = cv.clientWidth || 150, r = Math.min(3, window.devicePixelRatio || 1), t = Math.max(6, Math.round(w * r / 8)), P = await pieces(t); if (!cv.isConnected) return; cv.width = cv.height = t * 8;
+  const rs = getComputedStyle(document.documentElement), CL = rs.getPropertyValue('--clair').trim() || LOOK.cl, FO = rs.getPropertyValue('--fonce').trim() || LOOK.fo; // les mêmes couleurs que le grand échiquier, univers compris
   const d = cv.getContext('2d'), XY = s => x.ori > 0 ? [s & 7, 7 - (s >> 4)] : [7 - (s & 7), s >> 4], VERT = '#00a45f', ROUGE = '#d92f56', tc = c => c > 0 ? VERT : c < 0 ? ROUGE : '#d99a00', lit = {};
   for (const [a, z, c] of x.F || []) { lit[a] = lit[a] || [c, 0]; lit[z] = [c, 1]; }
   for (let s = 0; s < 120; s++) {
-    if (s & 136) continue; const [X, Y] = XY(s); d.fillStyle = ((s >> 4) + (s & 7)) % 2 ? LOOK.cl : LOOK.fo; d.fillRect(X * t, Y * t, t, t);
+    if (s & 136) continue; const [X, Y] = XY(s); d.fillStyle = ((s >> 4) + (s & 7)) % 2 ? CL : FO; d.fillRect(X * t, Y * t, t, t);
     if (lit[s]) { const c = lit[s][0]; d.fillStyle = c > 0 ? 'rgba(53,240,154,.74)' : c < 0 ? 'rgba(255,111,143,.7)' : 'rgba(255,210,74,.72)'; d.fillRect(X * t, Y * t, t, t); d.strokeStyle = tc(c); d.lineWidth = Math.max(1.5, t * .09); d.strokeRect(X * t + d.lineWidth / 2, Y * t + d.lineWidth / 2, t - d.lineWidth, t - d.lineWidth); }
   }
   for (let s = 0; s < 120; s++) { if (s & 136 || !x.g.b[s]) continue; const v = x.g.b[s], q = P[(v > 0 ? 'w' : 'b') + LETTRE[Math.abs(v)]], [X, Y] = XY(s); if (q) d.drawImage(q, X * t, Y * t); }

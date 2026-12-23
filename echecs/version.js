@@ -1,5 +1,5 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 131, d: '2026-12-23', q: [
+window.VERSION = { n: 132, d: '2026-12-23', q: [
   ['grille', 'Les ouvertures en images', 'Chaque ouverture devient un petit film : une image par coup, les tiens en vert, les siens en rouge. Touche une image, et Einstein t’explique le coup. Dans la leçon, touche « Voir les coups en images ».'],
   ['idea', 'Le jeu des images', 'Quatre images, une seule est la suite. Tu retiens l’ouverture avec les yeux, puis tu la récites sur l’échiquier.'],
   ['pb', 'Tes erreurs en images', 'À la fin d’une partie, chaque erreur devient une image : en rouge ton coup, en vert le meilleur. Touche-la pour comprendre.'],
