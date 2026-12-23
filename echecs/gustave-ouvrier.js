@@ -70,7 +70,8 @@ function trier(a) { // coupe les blancs du début et de la fin de chaque phrase,
 const monte = a => { for (let i = 0; i < 120 && i < a.length; i++) a[i] *= i / 120; return a; };
 function finMorceau() { const c = D.calme.slice(0, 3); D.calme = []; if (D.parti) c.forEach(a => pousser(a)); D.parti = 0; }
 function pret() { // assez d'avance pour ne pas s'arrêter en route ?
-  if (D.lance) return; const k = D.et ? 1.2 : 1, s = D.g / 24000, tot = Math.max(s, D.prevu * .088 * k), v = Math.min(vite, D.faits > 1 ? (D.faits - 1) * 80 / Math.max(1, Date.now() - D.t1) : 9) * k; if (s >= Math.max(0, 1 - v * .92) * tot + (v > 2 ? .16 : .4)) { D.lance = 1; sortie.postMessage({ n: D.n, joue: 1 }); }
+  if (D.lance) return; const k = D.et ? 1.2 : 1, s = D.g / 24000, tot = Math.max(s, D.prevu * .088 * k), v = Math.min(vite, D.faits > 1 ? (D.faits - 1) * 80 / Math.max(1, Date.now() - D.t1) : 9) * k; if (s >= Math.max(0, 1 - v * .92) * tot + (v > 2 ? .16 : .4) || (s > 3 && Date.now() - D.t > 9000)) { // jamais plus de 9 secondes de silence, quitte à souffler entre deux phrases
+    D.lance = 1; sortie.postMessage({ n: D.n, joue: 1 }); }
 }
 function relais(d) { // « bas » : la moitié grave du travail, puis on passe la suite
   if (d.n < n0) return; if (d.debut) x.mimi_debut(); if (!d.z) return sortie.postMessage(d); F().set(d.z, QZ >> 2); x.mimi_bas(QZ, QT); const t = F().slice(QT >> 2, (QT >> 2) + 8192); sortie.postMessage({ n: d.n, t }, [t.buffer]);

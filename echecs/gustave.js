@@ -35,19 +35,19 @@ window.GUSTAVE = (() => {
     throw err;
   }
   async function telecharger() {
-    if (!possible || etat === 'charge' || etat === 'prete') return etat === 'prete'; etat = 'charge'; faute = ''; arret = new AbortController(); recu = P.map(() => 0); dit(); const s = arret.signal, file = P.map((_, i) => i).reverse();
+    if (!possible || etat === 'charge' || etat === 'prete') return etat === 'prete'; etat = 'charge'; faute = ''; R.encours = 1; garder(); arret = new AbortController(); recu = P.map(() => 0); dit(); const s = arret.signal, file = P.map((_, i) => i).reverse();
     try {
       for (const k of await caches.keys()) if (k.startsWith('voix-einstein-') && k !== BOITE) await caches.delete(k);
       const e = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null; if (e && e.quota && e.quota - e.usage < 6e7) throw Object.assign(Error('place'), { name: 'QuotaExceededError' });
       if (navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); // qu'elle ne soit pas effacée toute seule
-      const boite = await caches.open(BOITE), un = async () => { while (file.length) await prendre(boite, file.pop(), s); }; await Promise.all([un(), un()]); if (s.aborted) throw Error('arrêt'); R.ok = V; garder(); etat = 'prete'; dit(); return true;
-    } catch (e) { const voulu = s.aborted && !faute; arret.abort(); etat = ''; faute = voulu ? '' : e && e.name === 'QuotaExceededError' ? 'place' : 'reseau'; dit(); return false; }
+      const boite = await caches.open(BOITE), un = async () => { while (file.length) await prendre(boite, file.pop(), s); }; await Promise.all([un(), un()]); if (s.aborted) throw Error('arrêt'); R.ok = V; R.encours = 0; garder(); etat = 'prete'; dit(); return true;
+    } catch (e) { const voulu = s.aborted && !faute; arret.abort(); if (voulu) { R.encours = 0; garder(); } etat = ''; faute = voulu ? '' : e && e.name === 'QuotaExceededError' ? 'place' : 'reseau'; dit(); return false; }
   }
   const arreter = () => { if (arret) arret.abort(); };
-  async function effacer() { arreter(); eteindre(); R.ok = ''; garder(); etat = ''; faute = ''; dit(); await caches.delete(BOITE).catch(() => {}); }
+  async function effacer() { arreter(); eteindre(); R.ok = ''; R.encours = 0; garder(); etat = ''; faute = ''; dit(); await caches.delete(BOITE).catch(() => {}); }
 
   /* ---------- 2. La réveiller ---------- */
-  let ctx = null, noeud = null, W = [], A = null, B = null, pret = null, n = 0, ev = null, repos = 0, lent = 1; const temoin = [];
+  let ctx = null, noeud = null, W = [], A = null, B = null, pret = null, n = 0, ev = null, repos = 0, veille = 0, lent = 1; const temoin = [];
   const contexte = () => { if (!ctx) { ctx = new AudioContext({ sampleRate: 24000, latencyHint: 'balanced' }); } return ctx; };
   function debloquer() { // les navigateurs ne laissent sortir le son qu'après un premier geste
     if (etat !== 'prete') return; const c = contexte(); if (c.state !== 'running') c.resume().catch(() => {});
@@ -69,13 +69,14 @@ window.GUSTAVE = (() => {
   }
 
   /* ---------- 3. La faire parler ---------- */
-  function sorti({ data: d }) { if (d.son) return temoin.push(d.son); if (d.trou) { api.trous++; return; } if (!ev || ev.n !== (d.debut || d.fini)) return; if (d.debut) { if (ev.debut) ev.debut(); } else { const e = ev; ev = null; if (e.fini) e.fini(); clearTimeout(repos); repos = setTimeout(() => { if (!ev && ctx.state === 'running') ctx.suspend(); }, 5000); } }
+  function sorti({ data: d }) { if (d.son) return temoin.push(d.son); if (d.trou) { api.trous++; return; } if (!ev || ev.n !== (d.debut || d.fini)) return; if (d.debut) { ev.parti = 1; if (ev.debut) ev.debut(); } else { const e = ev; ev = null; if (e.fini) e.fini(); clearTimeout(repos); repos = setTimeout(() => { if (!ev && ctx.state === 'running') ctx.suspend(); }, 5000); } }
   function dire(t, o = {}) { // o : { lent, suite, fois, debut(), fini(), rate() }
-    if (!(o.suite && ev)) { taire(); ev = { ...o, n }; } const moi = ev; clearTimeout(repos); debloquer();
+    if (!(o.suite && ev)) { taire(); ev = { ...o, n }; } const moi = ev; clearTimeout(repos); clearTimeout(veille); veille = setTimeout(() => { if (ev !== moi || moi.parti) return; taire(); if (ctx && ctx.state === 'running') { if (moi.rate) moi.rate('muette'); } else if (moi.fini) moi.fini(); }, 45000); debloquer();
     reveiller().then(() => { if (ev !== moi) return; const v = o.lent ? .84 : 1; if (v !== lent) { lent = v; B.postMessage({ lent: v }); } A.postMessage({ n: moi.n, t, temp: .45, pas: 2, fois: o.fois || 0 }); }, e => { if (ev === moi) { ev = null; if (o.rate) o.rate(String(e)); } });
   }
   function taire() { n++; ev = null; if (A) W.forEach(w => w.postMessage({ stop: n })); if (noeud) noeud.port.postMessage({ stop: n }); }
   if (possible && !etat) caches.has(BOITE).then(h => h ? caches.open(BOITE).then(c => c.keys()) : []).then(k => { if (k.length && !etat && !faute) { faute = 'reste'; dit(); } }).catch(() => {}); // commencé, jamais fini
   if (possible) { let part = 0; document.addEventListener('visibilitychange', () => { clearTimeout(part); if (document.hidden) part = setTimeout(eteindre, 90000); }); } // rendre la mémoire quand le jeu n'est plus à l'écran
-  const api = { possible, telecharger, arreter, effacer, reveiller, debloquer, dire, taire, trous: 0, temoin, ecouter: () => noeud.port.postMessage({ temoin: 1 }), get prete() { return etat === 'prete'; }, get etat() { return etat; }, get faute() { return faute; }, get part() { return recu.reduce((a, b) => a + b, 0) / TOTAL; }, get recu() { return Mo(recu.reduce((a, b) => a + b, 0)); }, total: Mo(TOTAL), get vite() { return R.vite; }, get actif() { return !!ev; } }; return api;
+  const cher = () => { const c = navigator.connection; return !!(c && c.type === 'cellular'); }; // pas de reprise toute seule sur le forfait
+  const api = { possible, get enCours() { return possible && !etat && !!R.encours && !cher(); }, telecharger, arreter, effacer, reveiller, debloquer, dire, taire, trous: 0, temoin, ecouter: () => noeud.port.postMessage({ temoin: 1 }), get prete() { return etat === 'prete'; }, get etat() { return etat; }, get faute() { return faute; }, get part() { return recu.reduce((a, b) => a + b, 0) / TOTAL; }, get recu() { return Mo(recu.reduce((a, b) => a + b, 0)); }, total: Mo(TOTAL), get vite() { return R.vite; }, get actif() { return !!ev; } }; return api;
 })();

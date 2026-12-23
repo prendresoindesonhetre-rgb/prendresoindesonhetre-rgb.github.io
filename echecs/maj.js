@@ -4,7 +4,7 @@ window.MAJ = (() => {
   const V = window.VERSION, C = window.COQUE, CLE = 'echestein-vu', { $, ic, fenetre } = EIN; let attend = 0, vieille = 0, vu = 0; try { vu = +localStorage.getItem(CLE) || 0; } catch (e) {}
   const noter = () => { vu = V.n; try { localStorage.setItem(CLE, V.n); } catch (e) {} };
   const debut = !Object.keys(EIN.S.les).length && !Object.keys(EIN.S.pz).length && !EIN.S.w && !EIN.S.p && !EIN.S.n && !EIN.S.partie; if (debut && !vu) noter(); // tout neuf : rien à annoncer
-  const calme = () => !EIN.sub && !document.body.classList.contains('jeu') && !$('.lex') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  const calme = () => !(window.GUSTAVE && GUSTAVE.etat === 'charge') && !EIN.sub && !document.body.classList.contains('jeu') && !$('.lex') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
   function essai() { if (attend && calme()) { attend = 0; location.reload(); } }
   window.nouvelleVersion = () => { attend = 1; essai(); }; // appelé par la coque Android ou par le navigateur
   window.coqueVieille = () => { if (vieille) return; vieille = 1; if (calme()) EIN.show(EIN.tab); };

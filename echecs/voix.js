@@ -88,9 +88,9 @@ window.VOIX = (() => {
       const q = s => z.querySelector(s); if (q('#gt')) q('#gt').onclick = installer; if (q('#ga')) q('#ga').onclick = G.arreter; if (q('#gx')) q('#gx').onclick = () => { if (q('#gx').dataset.sur) { taire(); if (R.nom === VRAIE) R.nom = ''; garder(); G.effacer(); const p = z.parentNode; if (p && p.id === 'lvo') reglages(p); } else { q('#gx').dataset.sur = 1; q('#gx').textContent = 'Toucher encore pour l’effacer'; } };
     }; addEventListener('gustave', vue); vue();
   }
-  async function installer() { // puis il dit bonjour
-    G.debloquer(); if (!await G.telecharger()) return; R.nom = VRAIE; R.on = 1; garder(); boutons(); try { localStorage.removeItem('echestein-offre'); } catch (e) {} const p = document.querySelector('#lvo'); if (p) reglages(p); const b = document.querySelector('#bg'); if (b) b.remove();
-    if (!document.hidden && !document.body.classList.contains('jeu')) { der = ['Ah ! J’ai enfin retrouvé ma voix. Assieds-toi, mon ami. À partir de maintenant, je t’explique tout.']; lire(phrases(texte(der[0]))); }
+  async function installer(seul) { // puis il dit bonjour ; seul : on finit un téléchargement interrompu par une fermeture
+    seul = seul === 1; if (!seul) G.debloquer(); if (!await G.telecharger()) return; R.nom = VRAIE; R.on = 1; garder(); boutons(); try { localStorage.removeItem('echestein-offre'); } catch (e) {} const p = document.querySelector('#lvo'); if (p) reglages(p); const b = document.querySelector('#bg'); if (b) b.remove();
+    if (!seul && !document.hidden && !document.body.classList.contains('jeu')) { der = ['Ah ! J’ai enfin retrouvé ma voix. Assieds-toi, mon ami. À partir de maintenant, je t’explique tout.']; lire(phrases(texte(der[0]))); }
   }
   function offre(autre) { // autre : l'appareil n'a pas de voix française, on peut aussi prendre celle d'Android
     const d = EIN.fenetre('La voix d’Einstein', '<div id="ofg"></div>' + (autre && C ? '<p style="margin-top:12px"><button class="lien" id="vi">Ou installer la voix d’Android</button></p>' : '')), v = d.querySelector('#vi'); carte(d.querySelector('#ofg'), 1); if (v) v.onclick = () => { C.installerVoix(); window.lexFermer(); };
@@ -102,7 +102,7 @@ window.VOIX = (() => {
     return `<div class="band" id="bg"><button id="bgo"><b>Einstein a sa propre voix</b><small></small></button><button class="ico" id="bgx" aria-label="Fermer" title="Fermer">${EIN.ic('croix')}</button></div>`;
   }
   if (C || W || G) {
-    if (G) { for (const g of ['click', 'touchend', 'keydown']) document.addEventListener(g, () => { if (R.on && sienne()) G.debloquer(); }, true); if (R.on && sienne()) setTimeout(() => G.reveiller().catch(() => {}), 900); }
+    if (G) { for (const g of ['click', 'touchend', 'keydown']) document.addEventListener(g, () => { if (R.on && sienne()) G.debloquer(); }, true); if (R.on && sienne()) setTimeout(() => G.reveiller().catch(() => {}), 900); if (G.enCours) setTimeout(() => installer(1), 1500); }
     document.addEventListener('click', e => { if (e.target.closest('.ein')) basculer(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) taire(); }); addEventListener('pagehide', taire);
     window.voixFinie = () => parle(0); window.voixAbsente = () => { if (!R.on || sienne()) return; R.on = 0; garder(); boutons(); parle(0); absente(); }; if (W) try { W.getVoices(); W.onvoiceschanged = () => {}; } catch (e) {} if (C && R.on && !sienne()) C.reveiller();
   }
