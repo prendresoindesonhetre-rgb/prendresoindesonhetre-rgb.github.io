@@ -56,7 +56,8 @@ function lire(g0, m, t, c) {
     let sujet = z; const debut = E[0] && E[0].p && E[0].i < 4 && E[0].q < 0 ? E[0] : null; if (debut && debut.s === z) sujet = z;
     for (let i = 0; i < E.length; i++) { const e = E[i], v = verbe(e.i), av = E[i - 1], avant = E.slice(0, i).reverse().find(x => x.p && x.s >= 0 && (!v || x.j <= v.i)), act = v && avant && !avant.ce && !/^(ouvre|clou)$/.test(v.v) && phrase.slice(avant.j, v.i).length < 34 && !/^\s*(?:,\s*)?(?:et|ou|puis|mais|donc)\b|\b(?:il|elle)\s/.test(phrase.slice(avant.j, v.i)) ? avant.s : sujet;
       if (e.p) {
-        if (e.s < 0 || e.vu) continue; if (e.part) { rond(e.s); if (v && v.v === 'non') interdit(e.vers); else fl(e.s, e.vers, 1); e.but = but = e.vers; dern = e.s; continue; }
+        if (e.s < 0 || e.vu) continue; { const pr = /,\s+que\s+$/.test(phrase.slice(0, e.i)) && /^\s+attaqu/.test(phrase.slice(e.j)) ? E.slice(0, i).reverse().find(x => x.p && x.s >= 0 && x.s !== e.s) : null; if (pr) { rond(pr.s); rond(e.s); if (voit(g, e.s, pr.s)) fl(e.s, pr.s); continue; } } // « ton pion d5, que son pion c4 attaque » : la flèche part de l'attaquant
+        if (e.part) { rond(e.s); if (v && v.v === 'non') interdit(e.vers); else fl(e.s, e.vers, 1); e.but = but = e.vers; dern = e.s; continue; }
         if (e.s === z) continue; const nue = e.q < 0 && e.vers < 0 && e.col < 0;
         if (v && v.v === 'clou' && z >= 0) { let der = -1; for (const l of lignes(g, z)) { const n = l.indexOf(e.s); if (n < 0) continue; for (const x of l.slice(n + 1)) if (g.b[x]) { der = x; break; } } if (e.p === 6 || e.p === 5 && O.size) continue; rond(e.s); if (der >= 0) fl(z, der); else if (voit(g, z, e.s)) fl(z, e.s); continue; }
         if (v && v.v === 'ouvre') { rond(e.s); if (/^(enferm|bouch|ferm)/.test(v.mot) || !m) continue; const best = neuf(e.s); if (best.length) fl(e.s, best[Math.min(best.length, 4) - 1], 1); continue; }
@@ -90,6 +91,7 @@ function lire(g0, m, t, c) {
       }
     }
     /* 4. une colonne pour la tour, la grande diagonale, le roque */
+    if (/\brelie (?:tes|ses) deux tours/.test(phrase)) { const T = cases(g, x => Math.abs(g.b[x]) === 4 && g.b[x] * (s || c) > 0 && x >> 4 === ((s || c) > 0 ? 0 : 7)); if (T.length === 2) { rond(T[0]); rond(T[1]); fl(T[0], T[1]); } }
     if ((k = phrase.match(/colonne ([a-h])\b/)) && /\btour/.test(phrase)) { const f = 'abcdefgh'.indexOf(k[1]), T = E.find(e => e.p === 4 && e.s >= 0 && (e.s & 7) === f), a = T ? T.s : cases(g, x => Math.abs(g.b[x]) === 4 && (x & 7) === f && g.b[x] * (s || c) > 0)[0]; if (a >= 0) { const l = (lignes(g, a).find(l => l[0] - a === (g.b[a] > 0 ? 16 : -16)) || []), n = l.findIndex(x => g.b[x]), b = n < 0 ? l[l.length - 1] : l[n]; if (b >= 0) { rond(a); fl(a, b, 1); } } }
     if (/grande diagonale|belle diagonale/.test(phrase) && z >= 0 && Math.abs(g.b[z]) === 3 && ![...F.values()].some(x => x[0] === z)) { let b = []; const lg = /grande/.test(phrase), sur8 = x => (x & 7) === x >> 4 || (x & 7) + (x >> 4) === 7; for (const l of lignes(g, z)) { const n = l.findIndex(x => g.b[x]), v = lg ? l : l.slice(0, n < 0 ? l.length : n + 1); if ((v[0] - z) * s > 0 && (!lg || sur8(v[0])) && v.length > b.length) b = v; } if (b.length) fl(z, b[b.length - 1], 1); }
     if (/\b(prépar\w*|permet\w*|laisse la place|libèr\w*|prêt|peut|peux|pourra|pourras)\b[^.]*\broqu/i.test(phrase) || /^roque\b/i.test(phrase.trim())) { const k3 = s || c, r0 = k3 > 0 ? 4 : 116, gd = /grand roque/i.test(phrase); if (Math.abs(g.b[r0]) === 6) { rond(r0); fl(r0, r0 + (gd ? -2 : 2), 1); } }
