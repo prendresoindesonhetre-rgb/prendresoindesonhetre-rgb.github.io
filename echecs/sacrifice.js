@@ -42,15 +42,45 @@ async function voir(g0, u, suite, v, c, sure) {
     if (tot > 0) T.push(`Au bout, ${moi ? 'tu as' : 'il a'} <b>${pts(tot)} de plus</b>.`); else { comp = compense(g2, C, E, moi, b.pv); T.push(tot ? `Il ${moi ? 'te' : 'lui'} manque ${pts(-tot)}, mais ${comp.length ? `${liste(comp)}.` : `${moi ? 'tes' : 'ses'} pièces sont bien mieux placées, et la suite ${moi ? 'te' : 'lui'} donne l’avantage.`} ${b.v > 150 ? 'Ça vaut plus que la pièce.' : 'Ça vaut bien la pièce.'}` : `${moi ? 'Tu récupères' : 'Il récupère'} tous ${moi ? 'tes' : 'ses'} points${comp.length ? `. En plus, ${liste(comp.slice(0, 2))}` : ''}.`); }
   }
   /* 3. pourquoi ça marche : ce que la prise a changé */
-  const a2 = from(m2), z2 = to(m2), glisse = [3, 4, 5].includes(ab(g2.b[a2])) ? chemin(a2, z2) : []; let p = '';
-  if (k === 6) { const h = new Game(g2.fen()); h.make(h.find(b.pv[0])); const cib = vise(h, z2).filter(s => ab(h.b[s]) < 6); p = h.check() && cib.length && h.over() !== 'mat' ? `${moi ? 'Son' : 'Ton'} roi est attiré en ${name(z)}, juste là où ${M(ab(g2.b[a2]))} l’attaque en même temps que ${E(ab(h.b[cib[0]]))}.` : promo(m2) || ab(g2.b[a2]) === 1 && !h.check() ? `L’idée : éloigner ${moi ? 'son' : 'ton'} roi ${moi ? 'de ton' : 'de son'} pion.` : `L’idée : attirer ${moi ? 'son' : 'ton'} roi en ${name(z)}.`; }
-  else if (z2 !== z && garde(g1, s0, z2) && !garde(g2, z, z2)) p = `L’idée : en prenant, ${E(k)} ne garde plus ${name(z2)}.`;
-  else if (glisse.includes(from(m)) && ici) p = `L’idée : libérer ${ligne(a2, z2)} pour ${M(ab(g2.b[a2]))}.`;
-  else if (glisse.includes(s0)) p = `L’idée : en prenant, ${E(k)} ouvre ${ligne(a2, z2)} à ${M(ab(g2.b[a2]))}.`;
+  const a2 = from(m2), z2 = to(m2), glisse = [3, 4, 5].includes(ab(g2.b[a2])) ? chemin(a2, z2) : []; let p = '', id = '', aide;
+  if (k === 6) { id = 'attirer'; const h = new Game(g2.fen()); h.make(h.find(b.pv[0])); const cib = vise(h, z2).filter(s => ab(h.b[s]) < 6); p = h.check() && cib.length && h.over() !== 'mat' ? `${moi ? 'Son' : 'Ton'} roi est attiré en ${name(z)}, juste là où ${M(ab(g2.b[a2]))} l’attaque en même temps que ${E(ab(h.b[cib[0]]))}.` : promo(m2) || ab(g2.b[a2]) === 1 && !h.check() ? (id = 'eloigner', `L’idée : éloigner ${moi ? 'son' : 'ton'} roi ${moi ? 'de ton' : 'de son'} pion.`) : `L’idée : attirer ${moi ? 'son' : 'ton'} roi en ${name(z)}.`; }
+  else if (z2 !== z && garde(g1, s0, z2) && !garde(g2, z, z2)) id = 'devier', p = `L’idée : en prenant, ${E(k)} ne garde plus ${name(z2)}.`;
+  else if (z2 !== z && ici && prv && garde(g0, z, z2)) id = 'eliminer', p = `L’idée : supprimer ${E(pr)}, qui gardait ${name(z2)}.`;
+  else if (glisse.includes(from(m)) && ici) id = 'liberer', p = `L’idée : libérer ${ligne(a2, z2)} pour ${M(ab(g2.b[a2]))}.`;
+  else if (glisse.includes(s0)) id = 'ouvrir', p = `L’idée : en prenant, ${E(k)} ouvre ${ligne(a2, z2)} à ${M(ab(g2.b[a2]))}.`;
+  else if (ab(g2.b[a2]) === 1 && !g2.b[z2] && (C > 0 ? z2 >> 4 : 7 - (z2 >> 4)) > 4) id = 'eloigner', p = `L’idée : faire avancer ${M(1)}, plus rien ne l’arrête.`;
+  else if ((aide = cases(q => g1.b[q] * C > 1 && ab(g1.b[q]) < 6 && q !== a2 && q !== z && !garde(g1, q, z2) && garde(g2, q, z2))[0]) !== undefined) id = 'ouvrir', p = `L’idée : en prenant, ${E(k)} ouvre ${ligne(aide, z2)} à ${M(ab(g1.b[aide]))}, qui soutient ${M(ab(g2.b[a2]))} en ${name(z2)}.`;
+  else { const R = cases(s => g1.b[s] === -6 * C)[0], loin = (a, b) => Math.max(ab((a & 7) - (b & 7)), ab((a >> 4) - (b >> 4))); if (loin(R, z) < 3 || k === 1 && loin(R, s0) < 2) id = 'abri', p = `L’idée : casser l’abri de ${moi ? 'son' : 'ton'} roi.`; }
   if (p) T.push(p);
   /* 4. et s'il refuse */
   const r0 = suite[0] && g1.find(suite[0]); if (r0 && to(r0) !== z && !force) { const n = bilanMat(g0, [u, ...suite]); T.push(v > 29000 ? `S${moi ? '’il' : 'i tu'} refuse${moi ? '' : 's'}, c’est mat quand même.` : n > 0 ? `S${moi ? '’il' : 'i tu'} refuse${moi ? '' : 's'}, ${moi ? 'tu gagnes' : 'il gagne'} quand même ${pts(n)}.` : `S${moi ? '’il' : 'i tu'} refuse${moi ? '' : 's'}, ${M(p0)} reste là et la menace aussi.`); }
-  const q = moi ? 1 : -1; return { t: T.join(' '), s: { o: [[z, q], [s0, -q]], f: [[s0, z, -q, 0], [a2, z2, q, 1]], x: [] }, l: [u, b.w, ...b.pv], v: b.v, mat: N, tot };
+  const q = moi ? 1 : -1; return { t: T.join(' '), s: { o: [[z, q], [s0, -q]], f: [[s0, z, -q, 0], [a2, z2, q, 1]], x: [] }, l: [u, b.w, ...b.pv], v: b.v, mat: N, tot, id, ici, p0, k, promo: !!promo(m2), z, s0, a2, z2, aide, don: T[0], idee: p, comp, force, moi };
 }
-return { est, voir };
+/* Les huit grandes idées. r : comment la trouver soi-même */
+const IDEES = {
+  devier: { t: 'Éloigner un gardien', x: 'Une de ses pièces garde une case importante. Tu lui offres quelque chose : elle prend, et la case n’est plus gardée.', r: 'Cherche la case qui te ferait gagner s’il ne la gardait pas. Puis demande-toi : qu’est-ce que je peux offrir à son gardien pour qu’il parte ?' },
+  attirer: { t: 'Attirer son roi', x: 'Tu donnes une pièce pour que son roi vienne sur une case où tu peux l’attaquer.', r: 'Si son roi était une case plus loin, aurais-tu un échec gagnant ? Alors cherche la pièce qui l’oblige à y aller.' },
+  eliminer: { t: 'Supprimer le défenseur', x: 'Une seule pièce garde la case qui compte. Tu la prends, même si tu dois donner plus gros qu’elle.', r: 'Trouve la pièce qui empêche ton coup gagnant. Peux-tu la prendre, tout simplement ? Alors calcule ce qui se passe après, sans compter les points.' },
+  liberer: { t: 'Libérer le passage', x: 'Ta propre pièce bouche la route d’une autre. Tu la donnes, et la route s’ouvre.', r: 'Regarde tes dames, tes tours et tes fous : quelle pièce à toi leur bouche la vue vers son roi ? Fais-la partir avec un échec ou une prise.' },
+  ouvrir: { t: 'Lui faire ouvrir la porte', x: 'En prenant ta pièce, il ouvre lui-même la colonne ou la diagonale que tu attendais.', r: 'Repère la ligne fermée devant son roi. Quel pion la ferme ? Donne-lui quelque chose à prendre avec ce pion.' },
+  abri: { t: 'Casser l’abri du roi', x: 'Son roi se cache derrière ses pions. Tu donnes une pièce pour ouvrir le mur, et tes autres pièces entrent.', r: 'Compte tes pièces qui visent son roi, puis celles qui le défendent. Si tu en as plus que lui, cherche quel pion du mur tu peux faire sauter.' },
+  laisser: { t: 'Laisser une pièce en prise', x: 'Il attaque une de tes pièces ? Tu as mieux à faire. S’il la prend, ton coup à toi arrive avant.', r: 'Quand une de tes pièces est attaquée, ne la sauve pas tout de suite. Regarde d’abord tes échecs, tes prises et tes menaces de mat.' },
+  pion: { t: 'Faire passer un pion', x: 'Un pion tout près du but vaut plus qu’une pièce. Tu donnes ce qu’il faut pour qu’il arrive.', r: 'Ton pion est à une ou deux cases du bout ? Cherche ce qui l’arrête, et ce que tu peux donner pour l’éloigner.' }
+};
+/* La même explication, une carte à la fois, sur l'échiquier */
+function cartes(r, g0, u, c, idee) {
+  const q = r.moi ? 1 : -1, [, w, m2] = r.l, l = r.l, g1 = new Game(g0.fen()); g1.make(g1.find(u)); const mot2 = t => cap0(t), D = r.s, F2 = IDEES[idee || r.id], cible = r.z2 !== r.z && r.id === 'devier' ? [[r.z2, 0]] : [];
+  const K = [{ n: 'Le coup', u: [u], s: { o: [[r.z, q], [r.s0, -q]], f: [[r.s0, r.z, -q, 0]], x: [] }, h: 'pense', t: `<b>${cap0(EIN.mots(' ' + nc(g0.san(g0.find(u), 1))).trim())}.</b> ${r.don.replace(/<\/?b>/g, '')} ${r.force ? r.moi ? 'Il est obligé de prendre.' : 'Tu es obligé de prendre.' : r.moi ? 'Et s’il prend ?' : 'Et si tu prends ?'}` },
+    { n: 'Il prend', u: [u, w], s: { o: [[r.z, -q], ...cible], f: [[r.a2, r.z2, q, 1], ...(r.aide === undefined ? [] : [[r.aide, r.z2, q, 0]])], x: [] }, h: 'pense', t: r.idee ? `Regarde ce qui vient de changer. ${r.idee}` : r.moi ? 'Il a gagné une pièce. Mais regarde ce que tu peux jouer maintenant.' : 'Tu as gagné une pièce. Mais regarde ce qu’il peut jouer maintenant.' }];
+  const g = new Game(g0.fen()), M = ['', 'pion', 'cavalier', 'fou', 'tour', 'dame', 'roi']; g.make(g.find(u)); g.make(g.find(w)); let i = 2, fini = false; const max = r.mat ? 2 + 2 * r.mat - 1 : Math.min(l.length, 7);
+  while (i < max && !fini) { const x = g.find(l[i]); if (!x) break; const moi = g.t === g0.t, h = new Game(g.fen()); h.make(h.find(l[i])); fini = h.over() === 'mat' || !!promo(x); const suite = l.slice(0, i + 1), y = l[i + 1] && !fini && h.find(l[i + 1]); K.push({ n: h.over() === 'mat' ? 'Mat' : promo(x) ? 'Dame' : moi === r.moi ? 'Toi' : 'Lui', u: suite, s: { o: [[to(x), moi ? q : -q]], f: y ? [[from(y), to(y), moi ? -q : q, 1]] : [], x: [] }, h: fini ? 'joie' : 'pense', t: `${mot2(phrase(g, x, moi === r.moi))}.${fini ? '' : h.check() && moi ? ` ${r.moi ? 'Il n’a' : 'Tu n’as'} ${h.moves().length === 1 ? 'qu’une réponse' : `que ${h.moves().length} réponses`}.` : ''}` }); g.make(x); i++; }
+  const mat = g.over() === 'mat'; if (!mat && r.tot > 0) K[K.length - 1].t += ` Au bout, ${r.moi ? 'tu as' : 'il a'} <b>${pts(r.tot)} de plus</b>.`; else if (!mat && r.comp.length) K[K.length - 1].t += ` ${cap0(liste(r.comp))} : ça vaut plus que la pièce.`;
+  if (F2) K.push({ n: 'À retenir', u: K[K.length - 1].u, s: null, h: 'joie', t: `<b>${F2.t}.</b> ${F2.r}` }); return K;
+}
+function phrase(g, x, moi) { // un coup en mots, vu de mon côté : « ta tour prend sa dame en d8 »
+  const p = ab(g.b[from(x)]), k = flag(x) === 1 ? 1 : ab(g.b[to(x)]), A = q => (moi ? F(q) ? 'ta ' : 'ton ' : F(q) ? 'sa ' : 'son ') + NOM[q], B2 = q => (moi ? F(q) ? 'sa ' : 'son ' : F(q) ? 'ta ' : 'ton ') + NOM[q], h = new Game(g.fen()); h.make(h.find(g.uci(x))); const e = h.over() === 'mat' ? ' : échec et mat' : h.check() ? ', échec' : '';
+  return flag(x) === 2 ? (moi ? 'tu roques' : 'il roque') + e : `${A(p)} ${k ? `prend ${B2(k)} en` : 'va en'} ${name(to(x))}${promo(x) ? ' et devient une ' + NOM[promo(x)] : ''}${e}`;
+}
+const genre = r => !r ? '' : r.promo || r.id === 'eloigner' ? 'pion' : !r.ici ? 'laisser' : r.id; // l'idée du sacrifice
+return { est, voir, cartes, IDEES, genre };
 })();
