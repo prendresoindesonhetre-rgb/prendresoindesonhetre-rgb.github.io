@@ -1,4 +1,4 @@
-/* La voix d'Einstein, dans l'ombre : deux ouvriers se passent le relais. « parole » choisit les sons d'après le texte, « son » en fait une voix.
+/* La voix d'Einstein, dans l'ombre : trois ouvriers à la chaîne. « parole » choisit les sons d'après le texte, « bas » puis « haut » en font une voix.
    Le calcul est dans gustave.wasm. Modèle : Pocket TTS, de Kyutai (CC BY 4.0), arrondi pour tourner ici. */
 'use strict';
 let x, role, port, n0 = 0; const F = () => new Float32Array(x.memory.buffer), dire = m => postMessage(m), pause = new MessageChannel();
@@ -7,7 +7,7 @@ const aligne = (a, b) => { new Uint8Array(x.memory.buffer).set(a, b); return b +
 async function charger(d) { // les morceaux gardés sur l'appareil vont dans la mémoire du calcul
   x = (await WebAssembly.instantiate(d.module, { m: { cos: Math.cos, sin: Math.sin, exp: Math.exp } })).exports; const p = x.prendre(d.taille + 64), c = await caches.open(d.boite); let q = p;
   for (const u of d.morceaux) { const r = await c.match(u); if (!r) throw Error('manque ' + u); q = aligne(new Uint8Array(await r.arrayBuffer()), q); }
-  if (q - p !== d.taille || (role === 'parole' ? x.lm_pret(p) : x.mimi_pret(p)) !== d.taille) throw Error('voix abîmée');
+  const lu = role === 'parole' ? x.lm_pret(p) : x.mimi_pret(p, role === 'bas' ? 1 : 2); if (q - p !== d.taille || (role === 'bas' ? lu < d.taille / 2 : lu !== d.taille)) throw Error('voix abîmée');
 }
 
 /* ---------- 1. La parole ---------- */
@@ -47,7 +47,7 @@ function parler(d) { // d : { n, t, temp, pas, fois }
 }
 
 /* ---------- 2. Le son ---------- */
-let QZ, QS, sortie, vite = 1.5, D = null; const FORT = 2.3;
+let QZ, QT, QS, sortie, vite = 1.5, D = null; const FORT = 2.3;
 function etireur(v) { // plus lent sans changer la voix : on répète de tout petits bouts, là où ils se ressemblent
   const H = 360, W = 720, C = 200, S = Math.round(H * v), f = Float32Array.from({ length: W }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / W)); let e = new Float32Array(0), p = 0, q = null, o = new Float32Array(W);
   return (a, fin) => {
@@ -72,11 +72,14 @@ function finMorceau() { const c = D.calme.slice(0, 3); D.calme = []; if (D.parti
 function pret() { // assez d'avance pour ne pas s'arrêter en route ?
   if (D.lance) return; const k = D.et ? 1.2 : 1, s = D.g / 24000, tot = Math.max(s, D.prevu * .088 * k), v = Math.min(vite, D.faits > 1 ? (D.faits - 1) * 80 / Math.max(1, Date.now() - D.t1) : 9) * k; if (s >= Math.max(0, 1 - v * .92) * tot + (v > 2 ? .16 : .4)) { D.lance = 1; sortie.postMessage({ n: D.n, joue: 1 }); }
 }
+function relais(d) { // « bas » : la moitié grave du travail, puis on passe la suite
+  if (d.n < n0) return; if (d.debut) x.mimi_debut(); if (!d.z) return sortie.postMessage(d); F().set(d.z, QZ >> 2); x.mimi_bas(QZ, QT); const t = F().slice(QT >> 2, (QT >> 2) + 8192); sortie.postMessage({ n: d.n, t }, [t.buffer]);
+}
 function recu(d) {
   if (d.n < n0) return; if (!D || D.n !== d.n) { D = neuf(d.n); D.et = lent < 1 ? etireur(lent) : null; }
   if (d.prevu !== undefined) { D.g = D.lance = 0; D.prevu = d.prevu; D.t = D.t || Date.now(); return; } // un texte de plus
   if (d.debut) { x.mimi_debut(); return; }
-  if (d.z) { F().set(d.z, QZ >> 2); x.mimi_pas(QZ, QS); if (!D.faits++) D.t1 = Date.now(); trier(F().slice(QS >> 2, (QS >> 2) + 1920)); return pret(); }
+  if (d.t) { F().set(d.t, QT >> 2); x.mimi_haut(QT, QS); if (!D.faits++) D.t1 = Date.now(); trier(F().slice(QS >> 2, (QS >> 2) + 1920)); return pret(); }
   if (d.bout) { finMorceau(); return pret(); }
   if (d.fin) { if (D.et) envoyer(D.et(new Float32Array(0), 1)); sortie.postMessage({ n: D.n, fin: 1 }); const s = (Date.now() - D.t) / 1000; if (D.faits > 20 && s > 0) { const v = D.faits * .08 / s; vite += (v - vite) * (v < vite ? .8 : .4); dire({ vite }); } D.t = D.faits = 0; }
 }
@@ -87,7 +90,7 @@ onmessage = async ({ data: d }) => {
     if (d.role) {
       role = d.role; port = d.port; await charger(d);
       if (role === 'parole') { M = new Mots(d.mots); PJ = x.prendre(1024); PZ = x.prendre(128); PN = x.prendre(128); PO = x.prendre(128); pause.port1.onmessage = pasSuivant; }
-      else { QZ = x.prendre(128); QS = x.prendre(7680); sortie = d.sortie; vite = d.vite || vite; port.onmessage = e => { try { recu(e.data); } catch (r) { dire({ erreur: String(r) }); } }; }
+      else { const f = role === 'bas' ? relais : recu; QZ = x.prendre(128); QT = x.prendre(32768); QS = x.prendre(7680); sortie = d.sortie; vite = d.vite || vite; port.onmessage = e => { try { f(e.data); } catch (r) { dire({ erreur: String(r) }); } }; }
       return dire({ pret: 1 });
     }
     if (d.stop) { n0 = d.stop; if (en && en.n < n0) en = null; return; } if (d.lent) { lent = d.lent; return; } if (d.t) parler(d);

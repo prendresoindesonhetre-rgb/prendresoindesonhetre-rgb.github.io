@@ -1,5 +1,5 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 135, d: '2026-12-23', q: [
+window.VERSION = { n: 136, s: 135, d: '2026-12-23', q: [
   ['son', 'Einstein a sa propre voix', 'C’est Gustave, la voix que tu as choisie. Sur l’accueil, touche « Einstein a sa propre voix » pour l’installer. Ensuite, elle marche sans Internet.'],
   ['tr:coup,toi', 'Des couleurs plus douces', 'Les flèches, les ronds et les cases ont des couleurs tendres. Vert pour toi, corail pour lui.'],
   ['tr:att', 'Orange, avec un cadre : attaque', 'La pièce visée est prise dans un cadre. Tu vois tout de suite qui attaque quoi.'],
