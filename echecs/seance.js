@@ -93,8 +93,8 @@ function reussi(g, a, c, pris) { // le plan précédent est-il accompli ?
 
 /* ---------- Le coach pendant la partie. A : ce que la partie lui prête ---------- */
 function suivre(A) {
-  const P = A.P, K = P.coach, C = A.C, B = A.B, O = OBJ[K.o]; let info = null, garde = null, reprise = null, T = null, no = 0, no2 = '';
-  const rendre = () => { if (garde) { Object.assign(B.o, garde); garde = null; } }, finPause = () => { if (K.pz !== undefined) { delete K.pz; save(); } document.body.classList.remove('pause'); const z = $('.pauseb'); if (z) { z.parentNode.style.minHeight = ''; z.remove(); } };
+  const P = A.P, K = P.coach, C = A.C, B = A.B, O = OBJ[K.o]; let info = null, reprise = null, T = null, no = 0, no2 = '';
+  const rendre = () => { if (QUEST.en) QUEST.en.fermer(); }, finPause = () => { if (K.pz !== undefined) { delete K.pz; save(); } document.body.classList.remove('pause'); const z = $('.pauseb'); if (z) { z.parentNode.style.minHeight = ''; z.remove(); } };
   const bouton = (icone, texte, f) => { const b = document.createElement('button'); b.className = 'btn alt voirs trait'; b.innerHTML = `${ic(icone)}<span>${texte}</span>`; b.onclick = f; return b; }, bas = (b, m, icone) => { const z = $('#cq'); z.innerHTML = ''; if (b) SUITE.poser(z, b, m, icone); }, trois = () => bas(bouton('idea', '3 possibilités à comparer', possibilites), '3 possibilités', 'idea');
   let plx, KC = null; // le plan du moment, et ses cartes d'explication
   const expliquer = (f, debut) => { const K2 = KC(debut || ''); if (K2.length) SUITE.cartes(B, f, K2, { c: C, fin: 'À moi de jouer', passer: 'Je joue' }); };
@@ -109,9 +109,8 @@ function suivre(A) {
     plx = x || null; K.pl = x ? { id: x.id, s: x.s, t: x.t } : null; const [p1, ...reste] = pas.split(', puis '), la = x && FAIT[x.id] && FAIT[x.id].test(p1); /* la : le coup qui réalise le plan, c'est maintenant */ if (x && !nv && !bien && /^(sortir|roque)$/.test(x.id) && /sortir|roquer/.test(pas)) return `<b>Ton plan :</b> ${pas}.`; return `${bien ? `<b>Plan réussi :</b> ${bien}.<br>` : ''}${x ? `<b>${nv || 'Ton plan'} : ${x.t}.</b> ${nv ? cap0(x.q) + '. ' : ''}${la ? `C’est le moment${reste.length ? '. Ensuite ' + reste.join(', puis ') : ' !'}` : `D’abord ${pas}`}${la && !reste.length ? '' : '.'}` : `<b>Ton plan :</b> ${pas}.`}`;
   }
   /* une question de temps en temps : le regard s'entraîne en cherchant soi-même */
-  function question(t, cible, humeur, suite) {
-    garde = { can: B.o.can, tap: B.o.tap }; const rep = s => { if (!garde) return; rendre(); const bon = s >= 0 && cible.includes(name(s)); K.qn = (K.qn || 0) + 1; if (bon) K.qo = (K.qo || 0) + 1; suite(bon ? '<b>Oui, bien vu !</b><br>' : s < 0 ? '' : '<b>Pas celle-là.</b><br>'); };
-    Object.assign(B.o, { can: () => false, tap: ev => { const s = B.at(ev); if (s >= 0 && B.g.b[s] && A.direct()) rep(s); return true; } }); prof(t, humeur); bas(bouton('aide', 'Je ne vois pas', () => rep(-1)), 'Je ne vois pas', 'aide');
+  function question(t, Q, humeur, suite) { // Q : les questions ; suite(ce qu'il a dit, 1 si j'ai répondu)
+    $('#cq').innerHTML = ''; if (!QUEST.ouvrir(B, Q, { c: C, k: B.marks.k, debut: t, humeur, passe: 'Passer', jouer: m => A.jouer(B.g.uci(m)), quitte: () => suite('', 0), fin: r => { K.qn = (K.qn || 0) + 1; if (r.net) K.qo = (K.qo || 0) + 1; suite(r.t + '<br>', 1); } })) suite('', 0);
   }
 
   /* À mon tour : ce qu'il prépare, puis mon plan */
@@ -129,8 +128,8 @@ function suivre(A) {
       duo(g.fen(), ouv ? 'L’idée et le plan' : 'Pourquoi ce plan ?'); const clef = ouv ? 'o:' + K.ouv : plx && no2 ? plx.id : '', W = S.plv = S.plv || {}; if (clef && (W[clef] || 0) < (ouv ? 1 : 2)) { W[clef] = (W[clef] || 0) + 1; save(); expliquer(g.fen(), ouv ? '' : dit); } // les premières fois, il explique tout sans qu'on le demande
     };
     if (reprise && reprise.n === n) { const q = reprise.q; prof(`<b>Cherche mieux.</b> ${q}`, 'pense'); trois(); if (K.vus[n] > 1) possibilites(); return; }
-    if (cible.length && (K.o === 'menace' ? espace > 3 : espace > 7 && Math.random() < .5)) return K.qd = n, question(`${intro}${dj()}<b>Attention, il prépare quelque chose.</b> Touche ta pièce qu’il vise.`, cible, 'severe', d => montrer(d, M));
-    if (X && !t.startsWith('<b>Le danger') && !cible.length && (K.o === 'tactique' ? espace > 3 : espace > 7 && Math.random() < .5)) return K.qd = n, question(`${intro}${dj()}<b>Il y a une pièce à gagner.</b> Touche sa pièce que tu peux prendre, tout de suite ou bientôt.`, [name(X.s)], 'joie', async d => { const [w, m] = await SUITE.aider(g, l, 1, 't', '', '', v, 2); if (!change()) { t = ''; montrer(d, m, w); } });
+    if (cible.length && (K.o === 'menace' ? espace > 3 : espace > 7 && Math.random() < .5)) { const Q = await QUEST.menace(g, v); if (change()) return; if (Q) return K.qd = n, question(`${intro}${dj()}<b>Attention, il prépare quelque chose.</b>`, Q, 'severe', (d, ok) => { if (ok) t = ''; montrer(d, M); }); }
+    if (X && !t.startsWith('<b>Le danger') && !cible.length && (K.o === 'tactique' ? espace > 3 : espace > 7 && Math.random() < .5)) return K.qd = n, question(`${intro}${dj()}<b>Il y a une pièce à gagner.</b>`, QUEST.cible(g, l, X.s), 'joie', async d => { const [w, m] = await SUITE.aider(g, l, 1, 't', '', '', v, 2); if (!change()) { t = ''; montrer(d, m, w); } });
     montrer(intro + dj(), M);
   }
 
@@ -155,7 +154,7 @@ function suivre(A) {
   function coup(n) {
     const e = P.ev[n], [h] = pos(P, n), f = 'er ga mi'.includes(e.k), perd = e.rv > 29000 || SUITE.solde(h, [P.u[n], ...e.rl], C, { faute: 1 }) < -1, la = info && info.n === n, premier = !K.vus[n]; if (reprise && reprise.n !== n) reprise = null; K.vus[n] = (K.vus[n] || 0) + (f ? 1 : premier ? 1 : 0);
     if (premier) { const d = e.d || 0, r = e.k === 'fo' ? null : K.o === 'prise' ? !perd : K.o === 'menace' ? la && info.menace ? !perd : null : K.o === 'tactique' ? la && info.gain ? d < .08 : null : K.o === 'ouverture' ? P.start === START && n < 24 ? d < .05 || e.k === 'th' : null : P.start !== START || n > 15 ? d < .05 : null; if (r !== null) { K.n++; if (r) K.ok++; } K.s = f ? 0 : (K.s || 0) + 1; K.m = Math.max(K.m || 0, K.s); } else if (!f && reprise) K.b++;
-    score(); if (!f) return false; K.f.push(EIN.sujet(h, e, P.u[n])); K.k.push(h.fen().split(' ').slice(0, 2).join(' ')); pause(n); return true;
+    score(); if (!f) return false; K.f.push(EIN.sujet(h, e, P.u[n])); K.k.push(h.fen().split(' ').slice(0, 2).join(' ')); const dire = t => { if (t) prof(`${t}<br>${A.motif(n).replace(/^\s*<br>/, '')}`, 'severe'); pause(n); }; K.pz = n; save(); if (!A.interroger(n, t => { if (!t) prof(A.avis(e) + A.motif(n), 'severe'); dire(t); })) pause(n); return true;
   }
   const reprendre = () => { const n = K.pz; if (n === undefined || n !== P.u.length - 1 || !P.ev[n]) { delete K.pz; return false; } prof(A.avis(P.ev[n]) + A.motif(n), 'severe'); pause(n); return true; }; // l'appli s'était fermée pendant une pause
 
@@ -170,7 +169,7 @@ function suivre(A) {
     const ouvrir = () => { if (!A.ok() || $('.lex')) return; const d = fenetre('Ton bilan', `${H}<div class="bcb">${E.length ? `<button class="btn" id="bcx">M’entraîner sur ${E.length > 1 ? 'ces ' + E.length + ' erreurs' : 'cette erreur'}</button>` : ''}<button class="btn ${E.length ? 'alt' : ''}" id="bcn">${(PROGRES.bout('jeu') || ['Une autre partie'])[0]}</button></div>`), f = (id, g) => { const b = d.querySelector('#' + id); if (b) b.onclick = () => { window.lexFermer(); g(); }; }; f('bcx', () => reviser(E, ecran)); f('bcn', () => { const q = PROGRES.bout('jeu'); if (q) return q[1](); voulu = ''; ecran(); }); f('bct', () => A.pourquoi(+F[0])); };
     const b = document.createElement('button'); b.className = 'btn'; b.style.cssText = 'width:100%;margin-bottom:10px'; b.textContent = 'Mon bilan avec le coach'; b.onclick = ouvrir; z.prepend(b); const s = $('#enc'); if (s) { s.className = 'btn alt'; const q = PROGRES.bout('jeu'); s.textContent = q ? q[0] : 'Une autre partie avec mon coach'; s.onclick = q ? q[1] : () => { voulu = ''; ecran(); }; } setTimeout(ouvrir, 1700);
   }
-  const MOI = { tour, coup, fin, possibilites, finPause, reprendre, bref, signe: '' }; return MOI;
+  const MOI = { tour, coup, fin, possibilites, finPause, reprendre, bref, signe: '', pauser: () => { no++; $('#cq').innerHTML = ''; }, boutons: trois }; return MOI;
 }
 return { ecran, avec, suivre, objectif, choisir, etapes, plans, mot, OBJ, aides: { av, maison, autour, passe } };
 })();
