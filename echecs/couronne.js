@@ -1,8 +1,8 @@
 /* Ta couronne : tes plus beaux coups, gardés pour toujours. Chaque « ! » joué dans une partie y pose une pierre bleue, chaque « !! » un rubis.
    S.joy : { clé de la position et du coup : 'k|fen|coup|jour|adversaire' } */
 window.COURONNE = (() => {
-const { $, app, S, save, ic, bi, prof, pick, Board, ecran, on, pos, nc, mots, ask, classe, chancesAvant, show, icone, JOUR, dateFr, esc, later } = EIN, { Game, from, to, flag, name, sqOf } = Chess, { fuites } = EIN.outils;
-const CAL = matchMedia('(prefers-reduced-motion: reduce)').matches, REGLE = 2; // REGLE : version des règles des signes, pour savoir quelles parties relire
+const { $, app, S, save, ic, bi, prof, pick, Board, ecran, on, pos, nc, mots, ask, classe, chancesAvant, cote, show, icone, JOUR, dateFr, esc, later } = EIN, { Game, from, to, flag, name, sqOf } = Chess, { fuites } = EIN.outils;
+const CAL = matchMedia('(prefers-reduced-motion: reduce)').matches, REGLE = 3; // REGLE : version des règles des signes, pour savoir quelles parties relire
 const cle = (f, u) => { const t = f.split(' ').slice(0, 2).join(' ') + u; let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 const lire = () => Object.entries(S.joy || {}).map(([id, t]) => { const [k, f, u, j, a] = String(t).split('|'); return { id, k, f, u, j: +j || 0, a: a || '' }; }).filter(x => x.f && x.u).sort((a, b) => b.j - a.j || (a.k === b.k ? 0 : a.k === 'br' ? -1 : 1));
 const compte = () => { let r = 0, s = 0; for (const t of Object.values(S.joy || {})) String(t).startsWith('br') ? r++ : s++; return [r, s]; };
@@ -56,16 +56,18 @@ function liste(L, tout) {
   Z.onclick = e => { if (e.target.closest('[data-tout]')) return liste(L, 1); const b = e.target.closest('[data-v]'); if (b) revoir(L, +b.dataset.v); };
 }
 /* ---------- Einstein relit les anciennes parties avec les règles des signes ---------- */
+/* Le signe d'un coup déjà analysé, avec les seuils d'aujourd'hui, sans « ! » ni « !! » : ceux-là se gagnent à la relecture */
+const signe = (e, u) => { if (e.k === 'fo' || e.k === 'th') return e.k; const best = e.bu === u || e.s && /#/.test(e.s), d = best ? 0 : +e.d || 0; if (best) return 'me'; if (d >= .1 && cote(e.bv) >= .68 && cote(-e.rv) >= .4) return 'mi'; return d < .02 ? 'ex' : d < .05 ? 'bo' : d < .1 ? 'im' : d < .2 ? 'er' : 'ga'; };
 const aRelire = () => (window.ARCHIVES ? ARCHIVES.liste : []).filter(x => x.sg !== REGLE && x.ev && Object.keys(x.ev).length && !x.obs);
 async function relire(A, V) {
   if (relit === 1) return; relit = 1; const Z = $('#rel'), vif = () => EIN.vue === V && $('#rel') === Z; Z.hidden = false; const dit = (i, n) => { if (!vif()) return; Z.querySelector('i').style.width = Math.max(2, Math.round(100 * i / A.length)) + '%'; Z.querySelector('small').textContent = `Je relis tes parties : ${Math.min(i + 1, A.length)} sur ${A.length}`; }; let N = [0, 0], fait = 0;
   for (let i = 0; i < A.length; i++) {
-    if (!vif()) break; dit(i); const x = A[i], U = x.u; let ok = true;
+    if (!vif()) break; dit(i); const x = A[i], U = x.u, vieux = {}; let ok = true; for (const n in x.ev) { const e = x.ev[n]; if (!e || !U[n] || e.bv === undefined || e.rv === undefined) continue; vieux[n] = e.k; e.k = signe(e, U[n]); } // les anciens « ! » sont remis en jeu
     for (let n = 0; n < U.length; n++) {
-      const e = x.ev[n]; if (!e || e.c !== x.c || e.k === 'fo' || e.k === 'th' || (e.d || 0) >= .02 || e.s && /#/.test(e.s)) continue; const [g0] = pos(x, n), m = g0.find(U[n]); if (!m) break; const best = U[n] === e.bu, g = new Game(g0.fen()); g.make(g.find(U[n])); const seul = g0.moves().length === 1; if (seul) continue;
+      const e = x.ev[n]; if (!e || e.c !== x.c && !/^[bg]r$/.test(vieux[n]) || e.k === 'fo' || e.k === 'th' || (e.d || 0) >= .02 || e.s && /#/.test(e.s)) continue; const [g0] = pos(x, n), m = g0.find(U[n]); if (!m) break; const best = U[n] === e.bu, g = new Game(g0.fen()); g.make(g.find(U[n])); const seul = g0.moves().length === 1; if (seul) continue;
       if (!best && !EIN.eclat(g0, U[n])) continue; // pas le meilleur coup, et pas un sacrifice : rien à y gagner
       const q = async ms => (await ask({ start: x.start, u: U.slice(0, n) }, { ms, multi: 3, pv: 1 })).list, juge = l => l.length ? classe(g0, U[n], l, e.rv, g, false, '', chancesAvant(x.ev[n - 1]))[0] : ''; let l = await q(110); if (!vif()) { ok = false; break; } let k = juge(l); if (k !== 'gr' && k !== 'br') continue; l = await q(420); if (!vif()) { ok = false; break; } k = juge(l); if (k !== 'gr' && k !== 'br') continue;
-      e.k = k; if (ajouter(g0.fen(), U[n], k, x.j || 0, x.c > 0 ? x.b : x.w)) { N[k === 'br' ? 0 : 1]++; const t = $('.trone .cour'); if (t) t.outerHTML = dessin(1); const [r, s] = compte(); $('#nru').textContent = r; $('#nsa').textContent = s; liste(lire()); prof(`<b>${k === 'br' ? 'Un « !! » !' : 'En voilà un !'}</b> Contre ${esc(chez(x.c > 0 ? x.b : x.w))}, tu avais joué ${nc(g0.san(m, 1))}.`, 'joie'); }
+      e.k = k; if (e.c !== x.c) continue; if (ajouter(g0.fen(), U[n], k, x.j || 0, x.c > 0 ? x.b : x.w)) { N[k === 'br' ? 0 : 1]++; const t = $('.trone .cour'); if (t) t.outerHTML = dessin(1); const [r, s] = compte(); $('#nru').textContent = r; $('#nsa').textContent = s; liste(lire()); prof(`<b>${k === 'br' ? 'Un « !! » !' : 'En voilà un !'}</b> Contre ${esc(chez(x.c > 0 ? x.b : x.w))}, tu avais joué ${nc(g0.san(m, 1))}.`, 'joie'); }
     }
     if (!ok) break; x.sg = REGLE; fait++; if (window.ARCHIVES && ARCHIVES.garder) ARCHIVES.garder();
   }
