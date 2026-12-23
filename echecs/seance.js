@@ -110,7 +110,7 @@ function suivre(A) {
   }
   /* une question de temps en temps : le regard s'entraîne en cherchant soi-même */
   function question(t, Q, humeur, suite) { // Q : les questions ; suite(ce qu'il a dit, 1 si j'ai répondu)
-    $('#cq').innerHTML = ''; if (!QUEST.ouvrir(B, Q, { c: C, k: B.marks.k, debut: t, humeur, passe: 'Passer', jouer: m => A.jouer(B.g.uci(m)), quitte: () => suite('', 0), fin: r => { K.qn = (K.qn || 0) + 1; if (r.net) K.qo = (K.qo || 0) + 1; suite(r.t + '<br>', 1); } })) suite('', 0);
+    $('#cq').innerHTML = ''; if (!QUEST.ouvrir(B, Q, { c: C, k: B.marks.k, debut: t, humeur, passe: 'Explique-moi', jouer: m => A.jouer(B.g.uci(m)), quitte: () => suite('', 0), fin: r => { K.qn = (K.qn || 0) + 1; if (r.net) K.qo = (K.qo || 0) + 1; suite(r.t + '<br>', 1); } })) suite('', 0);
   }
 
   /* À mon tour : ce qu'il prépare, puis mon plan */
@@ -128,6 +128,7 @@ function suivre(A) {
       duo(g.fen(), ouv ? 'L’idée et le plan' : 'Pourquoi ce plan ?'); const clef = ouv ? 'o:' + K.ouv : plx && no2 ? plx.id : '', W = S.plv = S.plv || {}; if (clef && (W[clef] || 0) < (ouv ? 1 : 2)) { W[clef] = (W[clef] || 0) + 1; save(); expliquer(g.fen(), ouv ? '' : dit); } // les premières fois, il explique tout sans qu'on le demande
     };
     if (reprise && reprise.n === n) { const q = reprise.q; prof(`<b>Cherche mieux.</b> ${q}`, 'pense'); trois(); if (K.vus[n] > 1) possibilites(); return; }
+    if (!A.parle()) { const d0 = e && (e.c || C) === C ? `<div class="dj">${A.avis(e)}</div>` : ''; B.marks = { k: B.marks.k }; B.draw(); prof(`${intro}${d0}<b>${g.check() ? 'Échec !' : ''} À toi de jouer.</b>${A.demande(() => { if (!change()) montrer(intro + dj(), M); })}${MOI.signe}`, 'joie'); MOI.signe = ''; return trois(); } // il explique seulement si je le demande
     if (cible.length && (K.o === 'menace' ? espace > 3 : espace > 7 && Math.random() < .5)) { const Q = await QUEST.menace(g, v); if (change()) return; if (Q) return K.qd = n, question(`${intro}${dj()}<b>Attention, il prépare quelque chose.</b>`, Q, 'severe', (d, ok) => { if (ok) t = ''; montrer(d, M); }); }
     if (X && !t.startsWith('<b>Le danger') && !cible.length && (K.o === 'tactique' ? espace > 3 : espace > 7 && Math.random() < .5)) return K.qd = n, question(`${intro}${dj()}<b>Il y a une pièce à gagner.</b>`, QUEST.cible(g, l, X.s), 'joie', async d => { const [w, m] = await SUITE.aider(g, l, 1, 't', '', '', v, 2); if (!change()) { t = ''; montrer(d, m, w); } });
     montrer(intro + dj(), M);
@@ -154,9 +155,9 @@ function suivre(A) {
   function coup(n) {
     const e = P.ev[n], [h] = pos(P, n), f = 'er ga mi'.includes(e.k), perd = e.rv > 29000 || SUITE.solde(h, [P.u[n], ...e.rl], C, { faute: 1 }) < -1, la = info && info.n === n, premier = !K.vus[n]; if (reprise && reprise.n !== n) reprise = null; K.vus[n] = (K.vus[n] || 0) + (f ? 1 : premier ? 1 : 0);
     if (premier) { const d = e.d || 0, r = e.k === 'fo' ? null : K.o === 'prise' ? !perd : K.o === 'menace' ? la && info.menace ? !perd : null : K.o === 'tactique' ? la && info.gain ? d < .08 : null : K.o === 'ouverture' ? P.start === START && n < 24 ? d < .05 || e.k === 'th' : null : P.start !== START || n > 15 ? d < .05 : null; if (r !== null) { K.n++; if (r) K.ok++; } K.s = f ? 0 : (K.s || 0) + 1; K.m = Math.max(K.m || 0, K.s); } else if (!f && reprise) K.b++;
-    score(); if (!f) return false; K.f.push(EIN.sujet(h, e, P.u[n])); K.k.push(h.fen().split(' ').slice(0, 2).join(' ')); const dire = t => { if (t) prof(`${t}<br>${A.motif(n).replace(/^\s*<br>/, '')}`, 'severe'); pause(n); }; K.pz = n; save(); if (!A.interroger(n, t => { if (!t) prof(A.avis(e) + A.motif(n), 'severe'); dire(t); })) pause(n); return true;
+    score(); if (!f) return false; K.f.push(EIN.sujet(h, e, P.u[n])); K.k.push(h.fen().split(' ').slice(0, 2).join(' ')); const dire = t => { if (t) prof(`${t}<br>${A.motif(n).replace(/^\s*<br>/, '')}`, 'severe'); pause(n); }; K.pz = n; save(); if (!A.sur()) return pause(n), true; if (!A.interroger(n, t => { if (!t) prof(A.avis(e) + A.motif(n), 'severe'); dire(t); })) pause(n); return true;
   }
-  const reprendre = () => { const n = K.pz; if (n === undefined || n !== P.u.length - 1 || !P.ev[n]) { delete K.pz; return false; } prof(A.avis(P.ev[n]) + A.motif(n), 'severe'); pause(n); return true; }; // l'appli s'était fermée pendant une pause
+  const reprendre = () => { const n = K.pz; if (n === undefined || n !== P.u.length - 1 || !P.ev[n]) { delete K.pz; return false; } prof(A.dire1(n), 'severe'); pause(n); return true; }; // l'appli s'était fermée pendant une pause
 
   /* Le bilan : l'objectif, ce qui est réussi, ce qui a coûté, et la suite */
   function fin() {

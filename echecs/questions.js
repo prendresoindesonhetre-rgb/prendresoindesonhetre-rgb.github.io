@@ -263,7 +263,7 @@ function faute(g0, u, e) {
 /* ---------- La conversation ---------- */
 let en = null;
 /* Q : les questions, ou une fonction qui reçoit la dernière case trouvée et donne la question. o : { c : mon camp, k : les médailles à garder, debut : ce qu'il dit d'abord, humeur, passe : le mot du bouton qui arrête,
-   jouer(m) : tu as fait glisser une pièce, donc tu joues ; fin({ t, m, coup, donne, net }) : c'est fini, net : 1 si tu as tout trouvé seul ; quitte() : tu arrêtes ; donne(q) : il a donné cette réponse } */
+   explique() : « Explique-moi », quand tu préfères l'explication ; jouer(m) : tu as fait glisser une pièce, donc tu joues ; fin({ t, m, coup, donne, net }) : c'est fini, net : 1 si tu as tout trouvé seul ; quitte() : tu arrêtes ; donne(q) : il a donné cette réponse } */
 function ouvrir(B, Q, o = {}) {
   if (en) en.fermer(); if (SUITE.en) SUITE.en.fermer(); if (window.IDEE && IDEE.en) IDEE.en.fermer(); if (CRAY.on) crayon(0); const z = $('.cote>.outils'), Z = $('.prof'), V = EIN.vue; if (!z || !Z || !Q || !Q.length) return null;
   const av = { can: B.o.can, tap: B.o.tap, trace: B.o.trace, efface: B.o.efface }, barre = document.createElement('div'), pts = document.createElement('div'); let i = -1, q = null, faux = 0, aide = 0, vus = [], occ = 0, s0 = -1, der = -1, net = 1;
@@ -271,10 +271,10 @@ function ouvrir(B, Q, o = {}) {
   function fermer() { if (en !== moi) return; en = null; document.body.classList.remove('questm'); barre.remove(); pts.remove(); z.style.minHeight = ''; delete B.down; delete B.up; Object.assign(B.o, av); if (V === EIN.vue) { B.marks = o.k ? { k: o.k } : {}; B.draw(); } }
   const montrer = m => { B.marks = { ...(m ? { s: m } : {}), ...(o.k ? { k: o.k } : {}) }; B.draw(); };
   function boutons() {
-    barre.innerHTML = `<button class="btn alt" id="qns">${aide ? 'Dis-le-moi' : 'Je ne sais pas'}</button>${q.rien ? '<button class="btn alt" id="qau">Aucune</button>' : ''}<button class="btn" id="qtr">${o.passe || 'J’ai trouvé'}</button>`; $('#qns').onclick = sais; if (q.rien) $('#qau').onclick = () => repondre(-1); $('#qtr').onclick = moi.quitter;
+    barre.innerHTML = `<button class="btn alt" id="qns">${aide ? 'Dis-le-moi' : 'Un indice'}</button>${o.explique ? '<button class="btn alt" id="qex">Explique-moi</button>' : ''}<button class="btn" id="qtr">${o.passe || 'J’ai trouvé'}</button>`; $('#qns').onclick = sais; $('#qtr').onclick = moi.quitter; if (o.explique) $('#qex').onclick = () => { fermer(); o.explique(); };
     pts.innerHTML = Q.length > 1 ? Q.map((_, j) => `<i class="${j < i ? 'ok' : j === i ? 'ici' : ''}"></i>`).join('') : '';
   }
-  const parler = (t, m, nouvelle, h) => { montrer(m); prof(nouvelle ? `${t ? t + '<br>' : ''}<b>${q.t}</b>` : `${t}<div class="dj"><small>${q.t}</small></div>`, h || 'pense'); };
+  const parler = (t, m, nouvelle, h) => { montrer(m); const A = q.rien ? '<button class="auc" id="qau" type="button">Aucune</button>' : ''; prof(nouvelle ? `${t ? t + '<br>' : ''}<b>${q.t}</b>${A && '<br>' + A}` : `${t}<div class="dj"><small>${q.t}</small></div>${A}`, h || 'pense'); if (A) $('#qau').onclick = () => repondre(-1); };
   function suivante(t, m) { i++; if (i >= Q.length) return bout({ t, m }); q = typeof Q[i] === 'function' ? Q[i](der) : Q[i]; faux = aide = 0; vus = []; boutons(); parler(t, m, 1, i ? 'joie' : o.humeur || 'pense'); if (q.prep) q.prep(); }
   function bout(r) { fermer(); if (o.fin) o.fin({ ...r, s: der, net }); }
   async function repondre(s) {
@@ -285,9 +285,9 @@ function ouvrir(B, Q, o = {}) {
   async function sais() { // un indice d'abord, la réponse ensuite
     if (occ || !q) return; net = 0; if (!aide && q.indice) { aide = 1; boutons(); return parler(`<b>Un indice.</b> ${q.indice.t}`, q.indice.m || null, 0, 'pense'); } occ = 1; const q0 = q; let r = null; try { r = await q.voir(); } catch (x) {} occ = 0; if (!vif() || q !== q0) return; if (!r) return suivante('', null); if (o.donne) o.donne(q); if (r.a !== undefined) der = r.a; else if (q.a !== undefined) der = q.a; if (r.coup) return bout({ t: r.t, m: r.m, coup: r.coup, donne: 1 }); suivante(r.t, r.m);
   }
-  Object.assign(B.o, { can: () => false, tap: null, trace: null, efface: null }); B.down = ev => { s0 = B.at(ev); }; B.up = ev => { // un toucher : c'est ta réponse ; une de tes pièces que tu fais glisser : tu as trouvé, on joue
+  B.sel = -1; Object.assign(B.o, { can: () => false, tap: null, trace: null, efface: null }); B.down = ev => { s0 = B.at(ev); }; B.up = ev => { // un toucher : c'est ta réponse ; une de tes pièces que tu fais glisser : tu as trouvé, on joue
     const s = B.at(ev), a = s0; s0 = -1; if (a < 0 || occ) return; if (s >= 0 && s !== a && o.jouer) { const m = B.g.moves().find(x => from(x) === a && to(x) === s && (!promo(x) || promo(x) === 5)); if (m) { fermer(); return o.jouer(m); } } repondre(s >= 0 ? s : a); };
   suivante(o.debut || '', null); return moi;
 }
-return { ouvrir, probleme, partie, menace, cible, faute, lireMenace, prises, outils: { sansDanger, fragile, obstacle, mais, tousMesCoups, set ms(x) { MS = x; } }, get en() { return en; }, couper: () => { if (en) { en = null; document.body.classList.remove('questm'); } } };
+return { ouvrir, probleme, partie, menace, cible, faute, lireMenace, prises, outils: { sansDanger, fragile, obstacle, mais, raison, tousMesCoups, set ms(x) { MS = x; } }, get en() { return en; }, couper: () => { if (en) { en = null; document.body.classList.remove('questm'); } } };
 })();
