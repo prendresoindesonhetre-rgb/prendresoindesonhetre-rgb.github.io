@@ -1,0 +1,8 @@
+La voix d'Einstein (« Gustave ») dans Echestein
+
+Ces fichiers contiennent le modèle de voix « Pocket TTS », version française, de Kyutai, dans sa forme ouverte à tous et sans imitation de voix
+(https://huggingface.co/kyutai/pocket-tts-without-voice-cloning), avec la voix toute prête « juergen ».
+Licence : Creative Commons Attribution 4.0 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/deed.fr
+Auteurs : Kyutai (https://kyutai.org). Modifications : poids arrondis sur 7 ou 8 bits et rangés autrement pour tourner dans un navigateur.
+
+Ce programme ne doit pas servir à imiter la voix d'une personne sans son accord, ni à faire passer une voix fabriquée pour un vrai enregistrement.
