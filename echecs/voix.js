@@ -138,5 +138,5 @@ window.VOIX = (() => {
     document.addEventListener('click', e => { if (e.target.closest('.ein')) basculer(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) taire(); }); addEventListener('pagehide', taire);
     window.voixFinie = () => { if (enFile) avancer(); else parle(0); }; window.voixAbsente = () => { if (!R.on || sienne()) return; R.on = 0; garder(); boutons(); parle(0); absente(); }; if (W) try { W.getVoices(); W.onvoiceschanged = () => {}; } catch (e) {} if (C && R.on && !sienne()) C.reveiller();
   }
-  return { possible: !!(C || W || G), dire, get peut() { return peut(); }, eveiller, proposer, suite, lireAussi, redire, annoncer, morceaux, seq, taire, apres: f => { if (R.on) apres = f; }, basculer, portrait, reglages, texte, oral, phrases, voix, bandeau, offre, installer, get sienne() { return sienne(); }, note: (h, b) => { der = [h, b]; }, get on() { return !!R.on; } };
+  return { possible: !!(C || W || G), dire, get peut() { return peut(); }, eveiller, proposer, suite, lireAussi, redire, annoncer, morceaux, seq, taire, apres: f => { if (R.on) apres = f; }, basculer, portrait, reglages, texte, oral, phrases, voix, bandeau, offre, installer, get sienne() { return sienne(); }, note: (h, b) => { der = [h, b]; }, get on() { return !!R.on; }, get suit() { return R.suit !== 0; } };
 })();

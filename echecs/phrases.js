@@ -9,10 +9,11 @@ function dessin(k, s) {
   const mieux = k.b && k.b[0] && MIEUX.test(nu(s).replace(/^Pourquoi\s*:\s*/, '')); if (mieux) k = { ...k, u: k.b[0], l: k.b.slice(1), pos: 1 }; // « il valait mieux… » : un autre coup, dans la même position
   const g = new Game(k.f), m = k.u ? g.find(k.u) : 0; if (k.u && !m) return null; const t = EIN.mots(nu(s)).replace(/\u00a0/g, ' ').replace(/^(?:Pourquoi|Conséquence|Son idée|Le danger|L’idée|À savoir|À retenir|Ton plan|Nouveau plan|D’abord)[^:.]{0,24}:\s*/, '').replace(mieux ? /^il (?:valait (?:bien )?mieux|y avait (?:bien )?mieux)\s*:?\s*/i : /^$/, ''); if (!lettre(t)) return null;
   const T = new Game(k.f); if (m) T.make(T.find(k.u)); const R = SIGNES.lire(g, m, t, k.c, { l: k.l, autre: mieux }), z = m ? to(m) : -1, w = m ? g.t * k.c : 0;
+  if (mieux) { const r = t.match(/: (?:son|sa|ton|ta) (?:pion|cavalier|fou|tour|dame|roi) ([a-h][1-8]) l’attaque/), a = r ? Chess.sqOf(r[1]) : -1; if (a >= 0 && SIGNES.voit(g, a, from(m)) === 1) R.f.push([a, from(m), Math.sign(g.b[a]) * k.c, 0, 'att']); }
   if (k.sol) R.f = R.f.filter(x => name(x[0]) + name(x[1]) !== k.sol.slice(0, 4)); const rien = !R.o.length && !R.f.length && !R.x.length && !R.q.length;
   if (m && T.b[z]) { // la pièce qui vient de jouer : entourée quand c'est elle qui agit
     const e0 = (R.e || []).find(x => x.p), autre = e0 && e0.i < 6 && e0.s >= 0 && e0.s !== z, sujet = mieux || !autre && /^(?:l’erreur ?! ?)?(?:mais |et |ensuite,? )?(?:ce|cet|cette|ton|ta|son|sa|le|la|un|une|il|elle|tu (?:prends|reprends|gagnes|menaces|attaques|donnes|forces|ouvres)|(?:écarte|sauve|recule|retire|replace) (?:ton|ta|son|sa))\s/i.test(t) || R.f.some(x => x[0] === z);
-    if (rien && !sujet) return null; if ((sujet || (R.e || []).some(x => x.z)) && !R.o.some(x => x[0] === z)) R.o.push([z, w]); if (rien) { R.f.push([from(m), z, w, 0, 'coup']); R.q.push([from(m), w], [z, w]); } // « ton fou recule » : le coup lui-même
+    const elle = (R.e || []).some(x => x.z) || /^(?:met|active|prend|gagne|installe|donne|occupe|pénètre|entre|pare|s’installe|sort|échange|reprend|force|fait|retire|libère|vise|contrôle|approche|cloue|enfile|démasque|protège|attaque)(?![\wÀ-ÿ])/i.test(t); if (rien && !sujet && !elle) return null; if ((sujet || elle) && !R.o.some(x => x[0] === z)) R.o.push([z, w]); if (rien) { R.f.push([from(m), z, w, 0, 'coup']); R.q.push([from(m), w], [z, w]); } // « ton fou recule » : le coup lui-même
   } else if (rien) return null;
   return { R, T, g, m, k };
 }
@@ -39,7 +40,7 @@ const couleurs = h => String(h).replace(MOTS, (m, b, p, r, ea, at, ed, de) => b 
 const plateau = () => ($('#ech') || {}).board, pareilles = (a, b) => { for (let s = 0; s < 120; s++) if (!(s & 136) && a.b[s] !== b.b[s]) return false; return true; };
 let interne = 0; const poser = (B, g, m) => { interne++; try { B.set(g, 0); B.lastm = m || 0; B.draw(); } finally { interne--; } };
 /* L'échiquier change tout seul (un coup vient d'être joué) : la phrase touchée s'éteint. Si c'est Einstein qui parle, elle se redessine sur la nouvelle position */
-let libre = 0, parlant = 0, cours = null; // libre : on a touché l'échiquier, il ne bouge plus tout seul jusqu'à la bulle suivante ; cours : la phrase qu'Einstein est en train de dire
+let ecl = 0, libre = 0, parlant = 0, cours = null; // libre : on a touché l'échiquier, il ne bouge plus tout seul jusqu'à la bulle suivante ; cours : la phrase qu'Einstein est en train de dire
 { const Q = EIN.Board.prototype, set0 = Q.set; Q.set = function (...a) { const v = vif && vif.B === this && !interne ? vif : null; if (v) fermer(0); const r = set0.apply(this, a); if (v && v.auto) requestAnimationFrame(() => { if (!vif && parlant && !libre && cours === v.el && v.el.isConnected) montrer(v.el, 1); }); return r; }; }
 function etiquette(B, t) { const a = $('.phpos'); if (a) a.remove(); if (!t) return; const e = document.createElement('b'), r = B.el.getBoundingClientRect(); e.className = 'phpos'; e.textContent = t; e.style.left = r.left + r.width / 2 + 'px'; e.style.top = Math.max(2, r.top - 20) + 'px'; document.body.append(e); } // à cheval sur le bord de l'échiquier, sans cacher de pièce
 function fermer(revenir) {
@@ -48,13 +49,13 @@ function fermer(revenir) {
 }
 const tout = () => fermer(1); // on revoit tout
 /* Une phrase montre un autre moment de la partie ? Le premier toucher sur l'échiquier ramène à la partie, sans rien jouer */
-const retour = B => { if (parlant) libre = 1; if (!vif || vif.B !== B) return false; if (vif.auto) { tout(); return false; } if (!vif.d) return false; tout(); return true; };
+const retour = B => { ecl++; if (parlant) libre = 1; if (!vif || vif.B !== B) return false; if (vif.auto) { tout(); return false; } if (!vif.d) return false; tout(); return true; };
 /* Pendant qu'il parle, on reste sur la partie si c'est à toi de jouer, ou si tout ce que dit la phrase se voit déjà */
 function reste(d, V, B) { let joue = false; try { joue = !!B.o.can(B.g.t); } catch (e) {} const a = adapter(d, V); return joue ? 2 : a.o.length + a.f.length >= d.R.o.length + d.R.f.length ? 1 : 0; }
 function enVue(el) { const z = el.closest('.bas'); if (!z || z.scrollHeight < z.clientHeight + 4) return; const r = el.getBoundingClientRect(), b = z.getBoundingClientRect(); if (r.top < b.top + 6 || r.bottom > b.bottom - 6) z.scrollTo({ top: z.scrollTop + r.top - b.top - Math.max(8, (b.height - r.height) / 3), behavior: 'smooth' }); }
 function montrer(el, auto) { // auto : c'est Einstein qui parle
   let k = K.get(+el.dataset.p); const B = plateau(); if (!k || !B) return; if (vif && vif.el === el) { if (auto) return; libre = 1; if (!vif.auto) return tout(); vif.auto = 0; return; } if (!auto) libre = 1; let d = null; try { d = dessin(k, el.textContent); } catch (e) {} if (!d) return auto && vif ? tout() : undefined; k = d.k;
-  const d0 = vif && vif.B === B ? vif.d : null, ici = d0 ? d0[0] : B.g, lm = d0 ? d0[1] : B.lastm; if (vif) fermer(0); const av = B.marks, avant = !!d.m && pareilles(d.g, ici), loin = k.pos ? !pareilles(d.g, ici) : !avant && !pareilles(d.T, ici), ici2 = auto && loin ? reste(d, ici, B) : 0, autre = loin && !ici2; let pos = null; el.classList.add('on');
+  const d0 = vif && vif.B === B ? vif.d : null, ici = d0 ? d0[0] : B.g, lm = d0 ? d0[1] : B.lastm; if (vif) fermer(0); const av = B.marks, avant = !!d.m && pareilles(d.g, ici), loin = k.pos ? !pareilles(d.g, ici) : !avant && !pareilles(d.T, ici), ici2 = auto && loin && !k.pos ? reste(d, ici, B) : 0, autre = loin && !ici2; let pos = null; el.classList.add('on');
   if (autre) { pos = [ici, lm]; B.marks = {}; poser(B, k.pos ? new Game(k.f) : new Game(d.T.fen()), k.pos ? 0 : d.m); } else if (d0) { B.marks = {}; poser(B, d0[0], d0[1]); }
   const k0 = pos ? null : av.k, s1 = ici2 && k.pos ? null : adapter(d, B.g), mk = s1 && s1.o.length + s1.f.length + s1.x.length + s1.q.length ? { k: k0, s: s1 } : av; B.marks = mk; vif = { el, B, av, d: pos, mk, k0, auto: !!auto }; if (mk !== av || d0) B.draw(); if (auto) enVue(el); if (pos) etiquette(B, `${k.pos ? 'Avant ce coup' : d.m ? 'Juste après ce coup' : 'La position dont je parle'} · touche pour revenir`);
   if (!auto && (S.phn || 0) < 9) { S.phn = 9; EIN.save(1); const a = $('.asph'); if (a) a.remove(); }
@@ -67,7 +68,14 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 let lu = null; const marque = b => { if (lu === b) return; if (lu) lu.classList.remove('lu'); lu = b; if (b) b.classList.add('lu'); };
 function suivre(el, bl) { cours = el && el.isConnected ? el : null; if (!parlant) return; marque(!cours && bl && bl.isConnected ? bl : null); if (lu) enVue(lu); if (libre || vif && !vif.auto) return; if (cours) montrer(cours, 1); else if (vif) tout(); }
 const debut = () => { parlant = 1; libre = 0; cours = null; marque(null); }, fin = () => { parlant = 0; cours = null; marque(null); if (vif && vif.auto) tout(); };
+/* Une faute, sans la voix : dès que c'est à moi de jouer, l'échiquier revient trois secondes sur la position d'avant et montre le bon coup. Un toucher ramène à la partie */
+const occupe = () => window.SUITE && SUITE.en || window.QUEST && QUEST.en || window.IDEE && IDEE.en || document.hidden || document.querySelector('.lex,.surp');
+function eclair(p) {
+  const no = ++ecl; if (window.VOIX && VOIX.on && VOIX.suit) return; const el = [...p.querySelectorAll('.phz')].find(e => { const k = K.get(+e.dataset.p); return k && k.b && k.b[0] && MIEUX.test(nu(e.innerHTML)); }); if (!el) return; let n = 0;
+  const bon = () => no === ecl && el.isConnected && !vif && !occupe(), pret = () => { const B = plateau(); if (!B || B.attente && B.attente() > 0 || document.querySelector('.ech .plus')) return false; if (document.body.classList.contains('pause')) return true; try { return !!B.o.can(B.g.t); } catch (e) { return true; } };
+  const essai = () => { if (!bon() || ++n > 60) return; if (!pret()) return setTimeout(essai, 250); setTimeout(() => { if (!bon() || !pret()) return; montrer(el, 1); const v = vif; if (v && v.el === el) setTimeout(() => { if (vif === v && v.auto) tout(); }, 4200); }, 650); }; setTimeout(essai, 700);
+}
 /* Une nouvelle bulle : on oublie la phrase touchée. Les premières fois, une ligne dit que l'on peut toucher */
-function bulle() { if (vif && !vif.el.isConnected) tout(); const p = $('.prof'); if (!p || (S.phn || 0) > 5 || !p.querySelector(".phz")) return; S.phn = (S.phn || 0) + 1; const a = document.createElement('small'); a.className = 'asph'; a.textContent = 'Touche une phrase : l’échiquier te la montre.'; p.querySelector('.bulle').append(a); }
+function bulle() { if (vif && !vif.el.isConnected) tout(); const p = $('.prof'); if (p) eclair(p); if (!p || (S.phn || 0) > 5 || !p.querySelector(".phz")) return; S.phn = (S.phn || 0) + 1; const a = document.createElement('small'); a.className = 'asph'; a.textContent = 'Touche une phrase : l’échiquier te la montre.'; p.querySelector('.bulle').append(a); }
 return { t, couleurs, bulle, dessin, adapter, tout, retour, suivre, debut, fin, get en() { return vif; } };
 })();
