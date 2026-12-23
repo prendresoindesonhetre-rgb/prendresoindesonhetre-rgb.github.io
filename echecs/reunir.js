@@ -28,17 +28,44 @@ const REUNIR = (() => {
   const tete = seul((b, m, l) => { m = m || {}; l = l || {}; const o = { ...l, ...m }, B = b || {}; for (const k of ['niv', 'serie', 'cases']) if (m[k] || l[k]) o[k] = Math.max(nb(m[k]), nb(l[k])); if (m.cav || l.cav) o.cav = somme(b === null ? null : nb(B.cav), m.cav, l.cav); return o; });
   const quand = d => String(d || '').split('-').reduce((t, x) => t * 100 + nb(x), 0);
   const journee = seul((b, m, l) => { m = m || {}; l = l || {}; const a = quand(m.d), z = quand(l.d); if (a !== z) return a > z ? m : l; const o = { ...l, ...m }, B = b && b.d === m.d ? b : b === null ? null : {}; for (const k of ['l', 'g']) if (m[k] || l[k]) o[k] = Math.max(nb(m[k]), nb(l[k])); for (const k of ['p', 'r', 'c', 's', 'k', 'o', 'f', 'L']) if (m[k] !== undefined || l[k] !== undefined) o[k] = somme(B === null ? null : nb(B[k]), m[k], l[k]); return o; });
-  const REGLES = { les: tout, exam: tout, pz: tout, ouv: tout, ouv2: tout, fin: tout, imp: tout, best: plusGrand, oeil: plusGrand, ch: records, w: somme, n: somme, p: somme, acquis: somme, miss: liste, fautes: journal(120), hist: journal(200), rev: revisions, ovc: liste, ovs: suivi, pt: themes, cp: themes, pe: niveau, nivE: elo, tete, jour: journee, mt: records, ser: serie, serf: plusGrand, serq: plusGrand, jl: journaux, hb: tout, hbv: plusGrand, pal: plusGrand, joy: tout, joyv: plusGrand };
+  const bits = (b, m, l) => { const o = { ...(l || {}) }; for (const k in m || {}) o[k] = nb(o[k]) | nb(m[k]); return o; }; // chapitres lus d'une ouverture : un bit par chapitre
+  const REGLES = { les: tout, exam: tout, pz: tout, ouv: tout, ouv2: tout, fin: tout, imp: tout, best: plusGrand, oeil: plusGrand, ch: records, w: somme, n: somme, p: somme, acquis: somme, miss: liste, fautes: journal(120), hist: journal(200), rev: revisions, ovc: liste, ovs: suivi, pt: themes, cp: themes, pe: niveau, nivE: elo, tete, jour: journee, mt: records, ser: serie, serf: plusGrand, serq: plusGrand, jl: journaux, hb: tout, hbv: plusGrand, pal: plusGrand, joy: tout, joyv: plusGrand, joyz: plusGrand, parz: plusGrand, ovl: bits, raz: records };
   const DERNIER = ['partie', 'che', 'serie', 'elo', 'look', 'noms', 'cam', 'cad', 'guide', 'mots', 'pseu', 'cpc', 'tps', 'sc', 'jt']; // le changement le plus récent l'emporte, à l'heure notée dans tk
   const CLES = [...Object.keys(REGLES), ...DERNIER];
+  /* ---------- Réinitialiser ---------- */
+  /* Les parts de la progression, et ce que vaut chacune quand on repart de zéro. S.raz note l'heure de la dernière remise à zéro de chaque part :
+     la plus récente l'emporte, et ce que l'autre appareil savait d'avant est oublié. « o:Nom » : une seule ouverture. « sem » : les photos de chaque semaine, à chaque fois. */
+  const PARTS = {
+    cou: { joy: {}, joyz: 0 }, ouv: { ouv: {}, ouv2: {}, ovs: {}, ovc: [], ovl: {} }, les: { les: {}, exam: {} },
+    pb: { pz: {}, miss: [], serie: 0, best: 0, pe: null, pt: {}, ser: null, serf: 0, serq: 0, oeil: 0, tete: {}, jt: null },
+    fin: { fin: {} }, meu: { mt: { d: 0 } }, cha: { ch: {}, che: null },
+    par: { w: 0, n: 0, p: 0, hist: [], nivE: null, elo: 800, fautes: [], acquis: 0, partie: null, cp: {}, parz: 0 },
+    car: { jl: {}, jour: {} }, sem: { hb: {}, pal: 0 }
+  };
+  const OUVS = ['ouv', 'ouv2', 'ovs', 'ovl'], REV = { pb: r => !!(r && r.p), par: r => !(r && r.p) }; // les révisions : celles des problèmes, et celles de tes parties
+  const cles = d => d.startsWith('o:') ? OUVS : [...Object.keys(PARTS[d] || {}), ...(REV[d] ? ['rev'] : [])];
+  function oter(x, d) { // la même chose sans cette part
+    const y = { ...x }; if (d.startsWith('o:')) { const n = d.slice(2); for (const k of OUVS) if (y[k]) { y[k] = { ...y[k] }; delete y[k][n]; } return y; }
+    for (const k in PARTS[d] || {}) delete y[k]; if (REV[d] && y.rev) y.rev = Object.fromEntries(Object.entries(y.rev).filter(([, r]) => !REV[d](r))); return y;
+  }
+  function vider(S, d) { // repartir de zéro ici : les autres appareils verront des valeurs vides, pas des trous
+    if (d.startsWith('o:')) { const n = d.slice(2); for (const k of OUVS) if (S[k]) delete S[k][n]; return; }
+    const N = JSON.parse(JSON.stringify(PARTS[d] || {})); for (const k in N) S[k] = N[k]; if (REV[d]) for (const k in S.rev || {}) if (REV[d](S.rev[k])) delete S.rev[k];
+  }
+  function garde(S, d) { // une copie de cette part, pour pouvoir revenir en arrière
+    const o = {}; if (d.startsWith('o:')) { const n = d.slice(2); for (const k of OUVS) if (S[k] && S[k][n] !== undefined) o[k] = { [n]: S[k][n] }; } else { for (const k in PARTS[d] || {}) if (S[k] !== undefined) o[k] = S[k]; if (REV[d]) o.rev = Object.fromEntries(Object.entries(S.rev || {}).filter(([, r]) => REV[d](r))); }
+    return JSON.parse(JSON.stringify(o));
+  }
   const extrait = S => { const o = {}; for (const k of CLES) if (S[k] !== undefined) o[k] = S[k]; o.tk = { ...(S.tk || {}) }; return JSON.parse(JSON.stringify(o)); };
   function reunir(base, moi, lui) {
-    const o = {}, v = (x, k) => base === null ? null : base[k] === undefined ? undefined : base[k]; for (const k in REGLES) if (moi[k] !== undefined || lui[k] !== undefined) o[k] = moi[k] === undefined ? lui[k] : lui[k] === undefined ? moi[k] : REGLES[k](v(base, k), moi[k], lui[k]);
+    const flou = new Set(); // parts remises à zéro des deux côtés depuis le dernier état commun : on ne peut plus compter à partir de lui
+    if (base) for (const d of new Set([...Object.keys(moi.raz || {}), ...Object.keys(lui.raz || {})])) { const a = nb((moi.raz || {})[d]), z = nb((lui.raz || {})[d]); if (a === z) { if (nb((base.raz || {})[d]) !== a) { base = oter(base, d); if (d[1] !== ':') cles(d).forEach(k => { if (k !== 'rev') flou.add(k); }); } } else { base = oter(base, d); if (a > z) lui = oter(lui, d); else moi = oter(moi, d); } }
+    const o = {}, v = (x, k) => base === null || flou.has(k) ? null : base[k] === undefined ? undefined : base[k]; for (const k in REGLES) if (moi[k] !== undefined || lui[k] !== undefined) o[k] = moi[k] === undefined ? lui[k] : lui[k] === undefined ? moi[k] : REGLES[k](v(base, k), moi[k], lui[k]);
     if (o.nivE === null && moi.nivE != null && lui.nivE != null) o.nivE = (moi.hist || []).length > (lui.hist || []).length ? moi.nivE : lui.nivE;
     const tm = moi.tk || {}, tl = lui.tk || {}; o.tk = {}; for (const k of DERNIER) { const m = moi[k], l = lui[k], b = v(base, k), ici = m !== undefined && (l === undefined || (!pareil(m, l) && (b !== null && pareil(b, l) ? true : b !== null && pareil(b, m) ? false : nb(tm[k]) > nb(tl[k])))); const x = ici ? m : l; if (x !== undefined) o[k] = x; const t = ici ? nb(tm[k]) : Math.max(nb(tl[k]), pareil(m, l) ? nb(tm[k]) : 0); if (t) o.tk[k] = t; }
     return o;
   }
   const sansHeure = x => { const { tk, env, ...y } = x || {}; return y; };
-  return { reunir, extrait, pareil, canon, CLES, DERNIER, memes: (a, b) => pareil(sansHeure(a), sansHeure(b)) };
+  return { reunir, extrait, pareil, canon, CLES, DERNIER, PARTS, cles, vider, garde, suivi, memes: (a, b) => pareil(sansHeure(a), sansHeure(b)) };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = REUNIR;

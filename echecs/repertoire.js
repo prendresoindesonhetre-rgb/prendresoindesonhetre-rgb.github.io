@@ -57,15 +57,16 @@ let vueO = 'niveau', mot = '', ouverts = new Set(), haut = 0;
 function ecran() {
   const L = miennes(), P = prochaine(), nv = niveau(), n = connues();
   app.innerHTML = `<h1>Ouvertures</h1><p class="info">Choisis celles que tu travailles avec l’étoile. Quand tu en connais bien assez, le niveau suivant s’ouvre.</p>
-${P ? `<div class="proch"><div><small>${P[1][2] === 0 ? 'À revoir aujourd’hui' : P[1][2] === 3 ? 'Tu es à jour' : 'Ta prochaine étape'}</small><b>${P[0].n}</b>${p4(P[0])}</div><button class="btn" id="go">${P[1][0]}</button></div>` : `<div class="proch"><div><small>Pour commencer, trois ouvertures simples</small><b>${VOIES.map(v => v[2]).join(', ')}</b></div><button class="btn" id="trio">Prendre ces trois</button></div>`}
-${L.length ? `<h2 class="t2">Mes ouvertures</h2><div class="voies">${VOIES.map(([t, f, s]) => { const l = L.filter(f), a = !l.length && (OUV.find(o => o.n === s && !choisie(o)) || par(OUV.filter(o => f(o) && libre(o) && !choisie(o)))[0]); return `<div class="voie"><h3>${t}</h3>${l.map(o => rang(o, bien(o) ? 'Bien connue' : suite(o)[2] === 3 ? 'À revoir ' + jourDit(o) : `Étape ${etapes(o).indexOf(false) + 1} : ${ETA[etapes(o).indexOf(false)][0].toLowerCase()}`)).join('') || (a ? `<button class="row plusb" data-a="${OUV.indexOf(a)}">${dess('<path d="M12 5v14M5 12h14"/>')}<span>${a.n}<small>La plus simple pour ce cas</small></span></button>` : '')}</div>`; }).join('')}</div>` : ''}
+${P ? `<div class="proch"><div><small>${P[1][2] === 0 ? 'À revoir aujourd’hui' : P[1][2] === 3 ? 'Tu es à jour' : 'Ta prochaine étape'}</small><b>${P[0].n}</b>${p4(P[0])}</div><button class="btn" id="go">${P[1][0]}</button>${etapes(P[0])[0] ? '<button class="btn alt" id="gol">Revoir la leçon</button>' : ''}</div>` : `<div class="proch"><div><small>Pour commencer, trois ouvertures simples</small><b>${VOIES.map(v => v[2]).join(', ')}</b></div><button class="btn" id="trio">Prendre ces trois</button></div>`}
+${L.length ? `<h2 class="t2">Mes ouvertures</h2><div class="voies">${VOIES.map(([t, f, s]) => { const l = L.filter(f), a = !l.length && (OUV.find(o => o.n === s && !choisie(o)) || par(OUV.filter(o => f(o) && libre(o) && !choisie(o)))[0]); return `<div class="voie"><h3>${t}</h3>${l.map(o => rang(o, bien(o) ? 'Bien connue' : suite(o)[2] === 3 ? 'À revoir ' + jourDit(o) : `Étape ${etapes(o).indexOf(false) + 1} : ${ETA[etapes(o).indexOf(false)][0].toLowerCase()}`)).join('') || (a ? `<button class="row plusb" data-a="${OUV.indexOf(a)}">${dess('<path d="M12 5v14M5 12h14"/>')}<span>${a.n}<small>La plus simple pour ce cas</small></span></button>` : '')}</div>`; }).join('')}</div><button class="lien rzl" id="orz">Réinitialiser mes ouvertures</button>` : ''}
 <h2 class="t2">Les ${OUV.length} ouvertures</h2>${nv < 4 ? `<div class="debl"><span><b>Niveau ${nv}</b> ouvert. Encore ${FAUT[nv + 1] - n} à bien connaître pour ouvrir le niveau ${nv + 1}.</span><div class="bar"><div style="width:${Math.round(100 * (n - FAUT[nv]) / (FAUT[nv + 1] - FAUT[nv]))}%"></div></div></div>` : `<div class="debl"><span><b>Tous les niveaux sont ouverts.</b> ${n} ouvertures bien connues sur ${OUV.length}.</span></div>`}
 <div class="tabs tab3" role="tablist">${[['niveau', 'Par niveau'], ['tech', 'Par technique'], ['nom', 'Par nom']].map(([k, t]) => `<button role="tab" data-v="${k}" aria-selected="${k === vueO}">${t}</button>`).join('')}</div><div id="lo"></div>`;
   liste(); if (haut) { scrollTo(0, haut); haut = 0; }
-  on('go', () => { partir(); P[1][1](); }); on('trio', () => { S.ovc = VOIES.map(v => v[2]); save(); ecran(); });
+  on('go', () => { partir(); P[1][1](); }); on('gol', () => { partir(); EIN.ouvD(P[0], 'i'); }); on('orz', () => { partir(); RAZ.demander(['ouv'], ecran2); }); on('trio', () => { S.ovc = VOIES.map(v => v[2]); save(); ecran(); });
   app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vueO = b.dataset.v; ouverts = new Set(); mot = ''; app.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-selected', x === b)); liste(); });
   const V = $('.voies'); if (V) V.onclick = toucher;
 }
+const ecran2 = () => EIN.show('ouv');
 const jourDit = o => { const d = nb(fiche(o).q) - JOUR(); return d <= 1 ? 'demain' : `dans ${d} jours`; };
 const partir = () => { haut = scrollY; };
 function liste() {
@@ -84,14 +85,15 @@ function toucher(e) {
 }
 const fermer = F => { const f = F && F.remove ? F : $('.lex'); if (f) f.remove(); };
 /* Dans la page d'une ouverture : l'étoile, les quatre étapes, et la partie à jouer avec */
-const etat = o => { const e = etapes(o), k = e.indexOf(false), c = choisie(o); return `<div class="et4"><button class="ico eto" id="eto" aria-pressed="${c}" aria-label="${c ? 'Ne plus travailler' : 'Travailler'} cette ouverture">${dess(ETOILE)}</button>${ETA.map(([t], i) => `<button data-e="${i}" class="${e[i] ? 'ok' : i === k ? 'ici' : ''}"><b>${e[i] ? ic('ok') : i + 1}</b>${t}</button>`).join('')}</div>`; };
+const etat = o => { const e = etapes(o), k = e.indexOf(false), c = choisie(o); return `<div class="et4"><button class="ico eto" id="eto" aria-pressed="${c}" aria-label="${c ? 'Ne plus travailler' : 'Travailler'} cette ouverture">${dess(ETOILE)}</button>${ETA.map(([t], i) => `<button data-e="${i}" class="${e[i] ? 'ok' : i === k ? 'ici' : ''}"><b>${e[i] ? ic('ok') : i + 1}</b>${!i && e[0] ? 'Revoir' : t}</button>`).join('')}</div>`; };
 function brancherEtat(o) {
   on('eto', () => { choisir(o, !choisie(o)); const e = $('.et4'); e.outerHTML = etat(o); brancherEtat(o); prof(choisie(o) ? `<b>${o.n}</b> est dans tes ouvertures. ${ETA[Math.max(0, etapes(o).indexOf(false))][1]}` : `<b>${o.n}</b> n’est plus dans tes ouvertures. Ce que tu sais reste noté.`, 'joie'); });
-  document.querySelectorAll('.et4 [data-e]').forEach(b => b.onclick = () => { const i = +b.dataset.e, e = etapes(o); if (i && !e[1] && i > 1) return prof('Récite d’abord la ligne sans faute. Les surprises viennent après.', 'pense'); if (i === 1) return EIN.recite(o, 0); if (i === 2) return EIN.recite(o, surp(o)[0] || -1); if (i === 3) return due(o) || e[3] ? EIN.recite(o, 0) : prof(`Laisse-la reposer. Je te la redemande ${jourDit(o)}.`, 'pense'); prof(ETA[0][1], 'pense'); });
+  document.querySelectorAll('.et4 [data-e]').forEach(b => b.onclick = () => { const i = +b.dataset.e, e = etapes(o); if (!i) return EIN.ouvD(o, 'i'); if (!e[1] && i > 1) return prof('Récite d’abord la ligne sans faute. Les surprises viennent après.', 'pense'); if (i === 1) return EIN.recite(o, 0); if (i === 2) return EIN.recite(o, surp(o)[0] || -1); if (i === 3) return due(o) || e[3] ? EIN.recite(o, 0) : prof(`Laisse-la reposer. Je te la redemande ${jourDit(o)}.`, 'pense'); });
 }
 /* À la fin d'une récitation */
 const apres = o => { const s = suite(o); return s[2] === 3 ? bien(o) ? s : ['Mes ouvertures', () => EIN.show('ouv')] : s; };
 /* Pour une partie avec le coach : une ouverture que tu travailles, sinon une simple */
 const pourPartie = () => { const L = miennes().filter(o => S.ouv[o.n]), N = L.length ? L : miennes().length ? miennes() : OUV.filter(o => o.d === 1); return pick(N); };
-return { ecran, TECH, tech, NIV, FAUT, ETA, etapes, bien, connues, niveau, libre, choisir, choisie, miennes, suite, prochaine, reussi, avant, ratee, lue, etat, brancherEtat, apres, pourPartie, jourDit, due, p4 };
+const entamee = o => etapes(o)[0] || !!(S.ovl || {})[o.n]; // on a déjà quelque chose à en oublier
+return { entamee, ecran, TECH, tech, NIV, FAUT, ETA, etapes, bien, connues, niveau, libre, choisir, choisie, miennes, suite, prochaine, reussi, avant, ratee, lue, etat, brancherEtat, apres, pourPartie, jourDit, due, p4 };
 })();

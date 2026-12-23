@@ -96,7 +96,8 @@ function lire(g0, m, t, c) {
     if (/grande diagonale|belle diagonale/.test(phrase) && z >= 0 && Math.abs(g.b[z]) === 3 && ![...F.values()].some(x => x[0] === z)) { let b = []; const lg = /grande/.test(phrase), sur8 = x => (x & 7) === x >> 4 || (x & 7) + (x >> 4) === 7; for (const l of lignes(g, z)) { const n = l.findIndex(x => g.b[x]), v = lg ? l : l.slice(0, n < 0 ? l.length : n + 1); if ((v[0] - z) * s > 0 && (!lg || sur8(v[0])) && v.length > b.length) b = v; } if (b.length) fl(z, b[b.length - 1], 1); }
     if (/\b(prépar\w*|permet\w*|laisse la place|libèr\w*|prêt|peut|peux|pourra|pourras)\b[^.]*\broqu/i.test(phrase) || /^roque\b/i.test(phrase.trim())) { const k3 = s || c, r0 = k3 > 0 ? 4 : 116, gd = /grand roque/i.test(phrase); if (Math.abs(g.b[r0]) === 6) { rond(r0); fl(r0, r0 + (gd ? -2 : 2), 1); } }
   }
-  return { o: [...O], f: [...F.values()], x: [...X] };
+  const Q = new Map(), D = [...F.values()].filter(a => a[3]); if (D.length < 4) for (const [a, b, w] of D) { if (g.b[a]) Q.set(a, w); Q.set(b, w); } // les déplacements à venir : case de départ, case d'arrivée
+  return { o: [...O], f: [...F.values()], x: [...X], q: [...Q] };
 }
 const fl2 = (F, a, b, w) => { const k = name(a) + name(b); if (a !== b && !F.has(k)) F.set(k, [a, b, w, 1]); }; // la suite d'un voyage : d2, f1, puis g3
 W.SIGNES = { lire, voit, aller };

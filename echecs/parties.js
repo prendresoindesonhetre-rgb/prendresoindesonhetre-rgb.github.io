@@ -40,6 +40,8 @@ function recevoir(x) { // une partie analysée sur un autre appareil
   if (!x || !(x.id > 0) || !Array.isArray(x.u) || typeof x.start !== 'string' || !x.ev || typeof x.ev !== 'object' || A.some(y => y.id === x.id)) return false; pos(x, x.u.length); A.push(x); A.sort((a, b) => b.id - a.id); if (A.length > MAXI) A.length = MAXI; garder(); return A.includes(x);
 }
 
+function purger(z) { const n = A.length; if (z > 0) A = A.filter(x => x.id > z); if (A.length === n) return false; garder(); return true; } // parties d'avant une remise à zéro
+
 /* ---------- Analyse coup par coup ---------- */
 async function analyser(P, ms, avance) {
   const N = P.u.length, V = EIN.vue; P.ev = {}; let l = null, av = null;
@@ -160,5 +162,5 @@ function tournoi(P, [nomC, base, inc]) {
   const quitter = () => { if (fini) return show('jouer'); if (!sur++) { setTimeout(() => { sur = 0; }, 4000); return prof('Abandonner la partie ? Touche encore pour confirmer.', 'severe'); } finir('ab'); }; on('ab', quitter); $('#ret').onclick = quitter;
   maj(0); prof(`Tu as les <b>${C > 0 ? 'Blancs' : 'Noirs'}</b>. ${nomC} : ${Math.round(base / 60)} minutes${inc ? `, plus ${inc} secondes par coup` : ''}. Les pendules démarrent après le premier coup de chacun. Bonne chance.`, 'joie'); tic(); if (g.t !== C) lui();
 }
-window.TOURNOI = tournoi; window.ANALYSE = { ecran: importer, lirePGN, analyser, lancer, serie, bilan, panneau, ouvrir }; window.ARCHIVES = { ecran: archives, ajouter, recevoir, garder, get liste() { return A; } };
+window.TOURNOI = tournoi; window.ANALYSE = { ecran: importer, lirePGN, analyser, lancer, serie, bilan, panneau, ouvrir }; window.ARCHIVES = { ecran: archives, ajouter, recevoir, purger, garder, get liste() { return A; } };
 }

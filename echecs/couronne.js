@@ -46,8 +46,8 @@ const titre = x => { const g = new Game(x.f), m = g.find(x.u); return m ? EIN.ca
 let relit = 0;
 function ecranC(auto) {
   show('cours'); EIN.sub = true; scrollTo(0, 0); const V = EIN.vue, L = lire(), [r, s] = compte(), A = aRelire();
-  app.innerHTML = `<div class="top">${bi('ret', 'back', 'Retour')}<h2>Ta couronne</h2></div><div class="trone">${grande()}<div class="cpt"><span><b class="ru" id="nru">${r}</b>« !! »</span><span><b class="sa" id="nsa">${s}</b>« ! »</span></div></div><div class="prof" style="max-width:620px;margin:6px auto 12px"></div><div id="rel" class="rel" hidden><span class="crb"><i style="width:2%"></i></span><small></small></div><div class="cduo"><button class="btn" id="cbr">Apprendre les « !! »</button><button class="btn alt" id="cjo">Jouer une partie</button></div><h3 class="tj" ${L.length ? '' : 'hidden'}>Tes coups d’éclat</h3><div class="cvgs"></div>`;
-  $('#ret').onclick = () => show('cours'); on('cbr', () => ecole()); on('cjo', () => show('jouer')); liste(L);
+  app.innerHTML = `<div class="top">${bi('ret', 'back', 'Retour')}<h2>Ta couronne</h2></div><div class="trone">${grande()}<div class="cpt"><span><b class="ru" id="nru">${r}</b>« !! »</span><span><b class="sa" id="nsa">${s}</b>« ! »</span></div></div><div class="prof" style="max-width:620px;margin:6px auto 12px"></div><div id="rel" class="rel" hidden><span class="crb"><i style="width:2%"></i></span><small></small></div><div class="cduo"><button class="btn" id="cbr">Apprendre les « !! »</button><button class="btn alt" id="cjo">Jouer une partie</button></div><h3 class="tj" ${L.length ? '' : 'hidden'}>Tes coups d’éclat</h3><div class="cvgs"></div>${L.length ? '<button class="lien rzl" id="crz">Réinitialiser ma couronne</button>' : ''}`;
+  $('#ret').onclick = () => show('cours'); on('cbr', () => ecole()); on('cjo', () => show('jouer')); on('crz', () => RAZ.demander(['cou'], () => ecranC())); liste(L);
   prof(!L.length ? A.length ? 'Laisse-moi relire tes parties. Je cherche les coups qui méritent un point d’exclamation.' : 'Ta couronne est prête, il ne manque que les pierres. Trouve le seul bon coup d’une position, ou punis une erreur : « ! ». Sacrifie une pièce pour gagner : « !! ».' : r > 4 && s > 11 ? 'Une couronne complète. Je m’incline devant le roi.' : 'Touche un de tes coups pour le rejouer. Les idées que tu as déjà trouvées, tu les retrouveras.', 'joie');
   if (A.length && (auto || !relit)) relire(A, V);
 }
@@ -58,7 +58,7 @@ function liste(L, tout) {
 /* ---------- Einstein relit les anciennes parties avec les règles des signes ---------- */
 /* Le signe d'un coup déjà analysé, avec les seuils d'aujourd'hui, sans « ! » ni « !! » : ceux-là se gagnent à la relecture */
 const signe = (e, u) => { if (e.k === 'fo' || e.k === 'th') return e.k; const best = e.bu === u || e.s && /#/.test(e.s), d = best ? 0 : +e.d || 0; if (best) return 'me'; if (d >= .1 && cote(e.bv) >= .68 && cote(-e.rv) >= .4) return 'mi'; return d < .02 ? 'ex' : d < .05 ? 'bo' : d < .1 ? 'im' : d < .2 ? 'er' : 'ga'; };
-const aRelire = () => (window.ARCHIVES ? ARCHIVES.liste : []).filter(x => x.sg !== REGLE && x.ev && Object.keys(x.ev).length && !x.obs);
+const aRelire = () => (window.ARCHIVES ? ARCHIVES.liste : []).filter(x => x.sg !== REGLE && x.id > (+S.joyz || 0) && x.ev && Object.keys(x.ev).length && !x.obs);
 async function relire(A, V) {
   if (relit === 1) return; relit = 1; const Z = $('#rel'), vif = () => EIN.vue === V && $('#rel') === Z; Z.hidden = false; const dit = (i, n) => { if (!vif()) return; Z.querySelector('i').style.width = Math.max(2, Math.round(100 * i / A.length)) + '%'; Z.querySelector('small').textContent = `Je relis tes parties : ${Math.min(i + 1, A.length)} sur ${A.length}`; }; let N = [0, 0], fait = 0;
   for (let i = 0; i < A.length; i++) {

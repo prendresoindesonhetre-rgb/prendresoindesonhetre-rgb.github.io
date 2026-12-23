@@ -40,6 +40,11 @@ function ouvrir(B, fen, o) {
     if (m) { const k = name(from(m)) + name(to(m)); s.f = s.f.filter(x => name(x[0]) + name(x[1]) !== k); s.f.push([from(m), to(m), g.t * o.c, 0]); if (g.b[to(m)] && !s.o.some(x => x[0] === to(m))) s.o.push([to(m), g.b[to(m)] * o.c > 0 ? 1 : -1]); }
     B.marks = { s }; B.draw();
   }
+  /* Le bon coup, en vert, par-dessus : sa pièce entourée, ses deux cases allumées. seul : la position de départ, avec lui seulement */
+  function vert(u, seul) {
+    const g0 = R.G[0], m = g0.find(u); if (!m) return; if (seul) { voir(0); const x = EIN.coupMontre(g0, m, 1), y = window.SIGNES ? SIGNES.lire(g0, m, seul, o.c) : { o: [], f: [], x: [] }; x.o.push(...y.o.filter(q => q[0] !== from(m) && q[0] !== to(m))); x.f.push(...y.f); x.x = y.x; B.marks = { s: x }; return B.draw(); }
+    const s = (B.marks && B.marks.s) || { o: [], f: [], x: [] }, a = from(m), z = to(m), la = B.g.b[a] === g0.b[a]; s.q = [[a, 1], [z, 1]]; s.o = s.o.filter(x => x[0] !== a); if (la) s.o.push([a, 1]); s.f = [...s.f.filter(x => x[0] !== a), [a, z, 1, 0]]; B.marks = { s }; B.draw();
+  }
   const parts = (i, faute) => { const { G, E } = R; return SUITE.parts(G[i].fen(), L[i], E[i + 1].pv, { c: o.c, faute: faute ? 1 : 0, vj: -E[i + 1].v, b: E[i].pv, bv: E[i].v }); };
   const pourquoiLui = (i, u, l) => { const r = raisons(R.G[i], u, l || R.E[i].pv, R.E[i].v, R.G[i].t === o.c ? 1 : -1); return r.length ? listeR(r.slice(0, 2)) : ''; }; // pourquoi ce coup est bon
   /* 3. L'avis : une phrase, puis coup par coup */
@@ -71,6 +76,7 @@ function ouvrir(B, fen, o) {
       else t = `<b>${juste ? 'C’est justement la bonne solution.' : sol ? 'Bravo, c’est la bonne idée.' : 'Ton idée marche.'}</b> ${bout}${w ? `<br><b>Pourquoi :</b> ${nom(G[0], L[0])} : ${w}.` : ''}`;
       if (E[n].pv.length) F = [G[n].fen(), E[n].pv, { v: vf }]; if (n === 1 && w) revoir = () => montre(1, w);
     }
+    if (bonne && x0.moi && !(casse && casse.i)) { const r0 = revoir; revoir = () => { r0(); vert(bonne.u); }; t = t.replaceAll(le(G[0], bonne.u), `<span class="cv">${le(G[0], bonne.u)}</span>`); if (nom(G[0], L[0]) !== nom(G[0], bonne.u)) t = t.replace(le(G[0], L[0]), `<span class="cj">${le(G[0], L[0])}</span>`).replace(cap0(le(G[0], L[0])), `<span class="cj">${cap0(le(G[0], L[0]))}</span>`); plus = `<div class="cdeux"><button data-vu="1"><i class="cj"></i>Ton coup</button><button data-vu="2"><i class="cv"></i>${o.noms ? 'Le coup à retenir' : 'Le bon coup'}</button></div>` + plus; }
     prof(t, h); revoir(); liste.innerHTML = plus + `<p class="info">${n > 1 ? 'Touche un coup pour le revoir.' : ''}</p>` + (n > 1 || !plus ? X.map(x => ligne(x)).join('') : '');
     const bon = L.length && x0.moi && !(x0.d >= .1); barre.innerHTML = `${bi('idu', 'undo', 'Changer mon idée')}${F ? '<button class="btn alt lecb" id="idm">Montre-moi</button>' : ''}<button class="btn lecb" id="idf">${o.jouer && bon ? 'Jouer mon coup' : 'J’ai compris'}</button>`;
     on('idu', () => { const i = casse ? casse.i : mieux && n > 1 ? mieux.i : n > 1 ? n : 0; L.length = Math.max(0, i); poser(); }); on('idf', () => { const u = L[0]; fermer(); if (o.jouer && bon) o.jouer(u); }); on('idm', () => SUITE.film(B, F[0], F[1], { ...F[2], c: o.c, fin: 'J’ai compris', apres: () => { if (vif()) { prof(t, h); revoir(); } } }));
@@ -81,6 +87,7 @@ function ouvrir(B, fen, o) {
   }
   const ligne = x => `<button class="row" data-i="${x.i}"><i class="rond k-${x.moi ? x.k : x.d >= .08 ? 'im' : 'bo'}">${icone(x.moi ? x.k : x.d >= .08 ? 'im' : 'bo')}</i><span><b>${x.moi ? 'Toi' : 'Lui'} : ${nom(R.G[x.i], L[x.i])}</b><small>${mots(cap0(sansPoint(mot(x))))}.</small></span></button>`;
   liste.onclick = e => {
+    const v = e.target.closest('[data-vu]'); if (v && R) { const G0 = R.G[0], r = ref || {}, bu = r.u && r.u !== L[0] ? r.u : R.E[0].pv[0]; bas.scrollTop = 0; if (v.dataset.vu === '2') { const w = cap0(sansPoint(r.u === bu && r.t || LECON.mot(G0, bu, o.c) || pourquoiLui(0, bu) || 'ses pièces travaillent mieux ensemble')); vert(bu, w); return prof(`<b>${o.noms ? 'Le coup à retenir' : 'Le bon coup'} : <span class="cv">${nom(G0, bu)}</span>.</b> ${w}.`, 'joie'); } const t = parts(0, R.x[0].d >= .05); montre(1, t[0], R.E[1].pv[0]); return prof(`<b>Ton coup : <span class="cj">${nom(G0, L[0])}</span>.</b><br>${SUITE.deux(...t)}`, 'pense'); }
     const y = e.target.closest('[data-m]'); if (y && R) { const i = +y.dataset.m, w = y.dataset.u, g = R.G[i], r = y.querySelector('small').innerHTML; montre(i, '', w); bas.scrollTop = 0; return prof(`<b>${y.querySelector('b').innerHTML}.</b> ${r}`, 'pense'); }
     const b = e.target.closest('[data-i]'); if (!b || !R) return; const x = R.x[+b.dataset.i], g = R.G[x.i], t = sansPoint(mot(x)); voir(x.i + 1, 1); const s = window.SIGNES ? SIGNES.lire(g, g.find(L[x.i]), t, o.c) : null; if (s) { B.marks = { s }; B.draw(); } bas.scrollTop = 0; prof(`<b>${x.moi ? 'Toi' : 'Lui'} : ${nom(g, L[x.i])}.</b> ${cap0(t)}.`, x.moi && x.d >= .1 ? 'severe' : 'pense'); };
   ruban.onclick = e => { const b = e.target.closest('[data-n]'); if (!b || phase === 'calcul') return; const n = +b.dataset.n; if (phase === 'pose') { if (n < L.length) { L.length = n; poser(); } return; } const q = liste.querySelector(`[data-i="${n - 1}"]`); if (q) q.click(); };

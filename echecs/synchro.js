@@ -20,7 +20,7 @@ window.APPAREILS = (() => {
     const c = new AbortController(), t = setTimeout(() => c.abort(), 15000), body = JSON.stringify({ jeu: 'echecs', ...corps });
     try { const r = await fetch(`${SRV.url}/rest/v1/rpc/progression_${f}`, { method: 'POST', headers: { apikey: SRV.cle, 'Content-Type': 'application/json' }, body, signal: c.signal, cache: 'no-store', keepalive: !!bref && body.length < 50000 }); if (!r.ok) { const e = Error('réponse ' + r.status); e.code = r.status; try { e.dit = (await r.json()).message; } catch (x) {} throw e; } return await r.json(); } finally { clearTimeout(t); }
   }
-  const OBJ = ['les', 'exam', 'pz', 'ouv', 'ouv2', 'fin', 'imp', 'ch', 'rev', 'pt', 'tete', 'jour', 'tk', 'pseu', 'env', 'joy'], TAB = ['miss', 'fautes', 'hist', 'noms'], NBR = ['serie', 'best', 'w', 'n', 'p', 'acquis', 'elo', 'oeil'];
+  const OBJ = ['les', 'exam', 'pz', 'ouv', 'ouv2', 'fin', 'imp', 'ch', 'rev', 'pt', 'tete', 'jour', 'tk', 'pseu', 'env', 'joy', 'raz', 'ovl', 'ovs', 'mt', 'jl', 'hb'], TAB = ['miss', 'fautes', 'hist', 'noms'], NBR = ['serie', 'best', 'w', 'n', 'p', 'acquis', 'elo', 'oeil', 'joyz', 'parz'];
   const valide = o => { const non = () => { throw Error('illisible'); }; if (!o || typeof o !== 'object' || Array.isArray(o)) non(); for (const k of OBJ) if (o[k] != null && (typeof o[k] !== 'object' || Array.isArray(o[k]))) non(); for (const k of TAB) if (o[k] != null && !Array.isArray(o[k])) non(); for (const k of NBR) if (o[k] != null && !Number.isFinite(o[k])) non(); return o; };
   function verser(a, b) { for (const k in a) if (!(k in b)) delete a[k]; for (const k in b) { const x = a[k], y = b[k]; if (x && y && typeof x === 'object' && typeof y === 'object' && !Array.isArray(x) && !Array.isArray(y)) verser(x, y); else if (!pareil(x, y)) a[k] = y; } } // rend a égal à b sans changer d'objet : un exercice en cours garde ses repères
   function poser(f) {
@@ -56,7 +56,7 @@ window.APPAREILS = (() => {
   }
   /* Les parties analysées : un document chacune, les 40 dernières */
   async function parties(I, code, moi) {
-    const Z = window.ARCHIVES; if (!Z) return false; const la = [...I.keys()].filter(k => k[0] === 'p').map(k => +k.slice(1)).sort((a, b) => b - a), ici = new Set(Z.liste.map(x => x.id)), mini = la.length >= 40 ? la[39] : 0; let n = 0, recu = false;
+    const Z = window.ARCHIVES; if (!Z) return false; const zero = +S.parz || 0; let recu = Z.purger(zero); const la = [...I.keys()].filter(k => k[0] === 'p').map(k => +k.slice(1)).filter(i => i > zero).sort((a, b) => b - a), ici = new Set(Z.liste.map(x => x.id)), mini = la.length >= 40 ? la[39] : 0; let n = 0;
     for (const x of Z.liste.slice()) if (!la.includes(x.id) && x.id > mini && n < 12) { const t = JSON.stringify(x); if (t.length > 390000) continue; n++; await rpc('ecrire', { code, doc: 'p' + x.id, base: 0, contenu: t }); if (!moi()) return false; }
     const plein = Z.liste.length >= 40 ? Z.liste[Z.liste.length - 1].id : 0; for (const id of la) if (!ici.has(id) && id > plein && n < 24) { n++; const r = await rpc('lire', { code, doc: 'p' + id }); if (!moi()) return false; if (r) try { if (Z.recevoir(JSON.parse(r.donnees))) recu = true; } catch (e) {} }
     if (n >= 12) encore = true; return recu;
