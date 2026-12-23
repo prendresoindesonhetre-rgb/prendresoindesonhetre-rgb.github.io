@@ -120,10 +120,10 @@ const UNIVERS = (() => {
   function decor(id) {
     const a = AMB[id], N = uri(neige(id)), e = '.uni ', nuit = '#0b2230';
     return `:root{--ink:#f4f7fa}body{background:${a.sol[2]}}#fond{position:fixed;inset:0;z-index:-1;background-size:100% 100%;pointer-events:none}#fond[data-m=accueil]{position:absolute;bottom:auto;height:100vh}
-${e}.ech{background:${uri(glace(id))} center/100% 100%;box-shadow:none;border-radius:0;border:0 solid #0000;border-image:${uri(cadre(id))} 40 24 24 24/13px 8px 8px/13px 8px 8px round stretch}${e}.crayon .ech,.uni.crayon .ech{outline:4px solid #e8801a;outline-offset:-2px}
+${e}.ech{background:${uri(glace(id))} center/100% 100%;box-shadow:none;border-radius:0;border:0 solid #0000;border-image:${uri(cadre(id))} 40 24 24 24/13px 8px 8px/13px 8px 8px round stretch}${e}.crayon .ech,.uni.crayon .ech{outline:4px solid #ffc271;outline-offset:-2px}
 @media(min-width:700px){${e}.ech{border-image-width:17px 10px 10px;border-image-outset:17px 10px 10px}}
 ${e}.c.l{background:${N} 0 0/400% 400%}${e}.c.d{background:none}${e}.c.l:nth-child(3n){background-position:33% 66%}${e}.c.l:nth-child(5n){background-position:100% 33%}${e}.c.l:nth-child(7n){background-position:66% 100%}
-${e}.c.m0{background:#e8801ab0}${e}.c.m1{background:#2b7fd9b0}${e}.c.m2{background:#9650d8b0}${e}.c.chk{background:radial-gradient(#ff3b52,#ff9fae)}${e}.c i{color:${nuit};opacity:.85}${e}.c.d i{color:#fff;opacity:1;text-shadow:0 0 3px ${nuit},0 0 2px ${nuit}}
+${e}.c i{color:${nuit};opacity:.85}${e}.c.d i{color:#fff;opacity:1;text-shadow:0 0 3px ${nuit},0 0 2px ${nuit}}
 ${e}.c.can::after{inset:27%;border-radius:0;background:${uri(PATTE(nuit))} center/contain no-repeat}${e}.c.cap::after{inset:3%;border:0;background:${uri(GRIFFES)} center/contain no-repeat}
 ${e}.hero{border-color:${a.cap}}${e}.cp:last-child{background:${melange(a.ui[3], a.ui[1], .12)}}${e}.btn.alt,${e}.ico{box-shadow:inset 0 0 0 1px #ffffff17}${e}.eto,${e}.cad,${e}.et4 .ico{box-shadow:none}${e}.nuit,${e}.nuit b{color:${nuit}}${e}.scene .info{background:${a.ui[2]}d9;color:#f4f7fa;border-radius:12px;padding:7px 12px;width:fit-content;max-width:100%}${e}.scene :is(.pan,.appro,.lexc,details) .info{background:none;padding:0;width:auto;color:var(--dim)}${e}.c.last{box-shadow:inset 0 0 0 99px #ffd86bb3}${e}.c.sel{box-shadow:inset 0 0 0 99px #ffcf3fc4}${e}.hero h1,${e}.hero p{text-shadow:0 1px 3px ${a.ui[0]},0 0 9px ${a.ui[0]},0 0 9px ${a.ui[0]}}
 @media(min-width:700px){${e}.hero p{max-width:19em}}`;

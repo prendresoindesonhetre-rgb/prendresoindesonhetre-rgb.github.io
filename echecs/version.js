@@ -1,5 +1,5 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 133, d: '2026-12-23', q: [
+window.VERSION = { n: 134, d: '2026-12-23', q: [
   ['tr:coup,toi', 'Des couleurs plus douces', 'Les flèches, les ronds et les cases ont des couleurs tendres. Vert pour toi, corail pour lui.'],
   ['tr:att', 'Orange, avec un cadre : attaque', 'La pièce visée est prise dans un cadre. Tu vois tout de suite qui attaque quoi.'],
   ['tr:def', 'Bleu, avec un bouclier : protège', 'Le bouclier se pose sur la pièce qui est gardée.'],
