@@ -34,7 +34,7 @@ function appliquer(L) {
   for (const k in v) r.setProperty(k, v[k]); if (window.UNIVERS || typeof UNIVERS !== 'undefined') UNIVERS.appliquer(L);
 }
 const enLoup = p => typeof UNIVERS !== 'undefined' && UNIVERS.TOUS[LOOK.set[p]], miniDessin = c => enLoup(c[1]) ? UNIVERS.mini(c) : dessin(c); // tout petit : une silhouette suffit
-const dessin = c => enLoup(c[1]) ? UNIVERS.piece(LOOK.set[c[1]], c) : `<svg viewBox="0 0 45 45" class="camp${c[0]}">${LOOK.set[c[1]] === 'classique' || !DESSINS[LOOK.set[c[1]]] ? CLAS[c] : DESSINS[LOOK.set[c[1]]][c[1]]}</svg>`;
+const dessin = window.dessinPiece = c => enLoup(c[1]) ? UNIVERS.piece(LOOK.set[c[1]], c) : `<svg viewBox="0 0 45 45" class="camp${c[0]}">${LOOK.set[c[1]] === 'classique' || !DESSINS[LOOK.set[c[1]]] ? CLAS[c] : DESSINS[LOOK.set[c[1]]][c[1]]}</svg>`;
 
 /* ---------- Sons (synthétisés, aucun fichier) ---------- */
 let AC = null; addEventListener('pointerdown', () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} });

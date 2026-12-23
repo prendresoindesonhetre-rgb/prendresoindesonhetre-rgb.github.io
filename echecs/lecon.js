@@ -34,7 +34,7 @@ function pourquoi(B, g0, u, c, o = {}) {
   const m = g0.find(u), x = texte(g0, u, c); if (!m || !x) return false; const d = depuis(g0, m, c), T = [`<b>Pourquoi ${flag(m) === 2 ? 'le ' : ''}${enMots(g0, m)} ?</b> ${x.t}`, d && d.t, x.s && `<b>Et ${x.moi ? 'si tu ne le joues' : 's’il ne le jouait'} pas ?</b> ${x.s}`].filter(Boolean), G = signes(g0, m, x.t, c) || { o: [], f: [], x: [] };
   if (d) for (const a of d.f) if (!G.f.some(b => b[0] === a[0] && b[1] === a[1])) G.f.push(a);
   B.marks = { s: G }; B.draw(); prof(T.join('<br>'), 'pense');
-  const E = o.zone || $('#exp'); if (E) { E.innerHTML = ''; if (x.pv && !g0.check()) E.append(SUITE.bouton(B, retourne(g0), x.pv, { c, faute: x.moi ? 1 : 0, v: 0, fin: 'J’ai compris' }, x.moi ? 'Montre-moi ce qui arriverait' : 'Montre-moi ce que je ferais')); }
+  const E = o.zone || $('#exp'); if (E) { E.innerHTML = ''; if (x.pv && !g0.check()) E.append(SUITE.bouton(B, retourne(g0), x.pv, { c, faute: x.moi ? 1 : 0, v: 0, fin: 'J’ai compris' }, x.moi ? 'Montre-moi ce qui arriverait' : 'Montre-moi ce que je ferais')); if (window.IDEE && g0.moves().length > 1) E.append(IDEE.bouton(B, g0.fen(), { c, ref: { u, t: x.t }, noms: o.noms, titre: o.titre })); }
   return true;
 }
 
@@ -51,7 +51,7 @@ function lecon(o, chap, num = 0, debut = 0) {
   const moiJoue = i => P.u[i] && (i % 2 ? -1 : 1) === o.c;
   const B = new Board(el, { ori: o.c, can: t => t === o.c && at === n && !der, play, tap: e => { if (at === n && !der && chap !== 'i' && chap !== 'p') return false; const r = B.el.getBoundingClientRect(); if (e.clientX < r.left + r.width / 3) avant(); else suivant(); return true; } });
   document.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => lecon(o, b.dataset.ch)); document.querySelectorAll('.cx2 [data-i]').forEach(b => b.onclick = () => lecon(o, chap, +b.dataset.i)); $('.coups').onclick = e => { const b = e.target.closest('button'); if (b && chap !== 'p') { n = Math.max(+b.dataset.i, 0); if (chap === 'i') return lecon(o, 'l', 0, n); der = 0; montrer(); } };
-  const z = $('.bas'); z.insertAdjacentHTML('beforeend', REPERT.etat(o) + '<button class="btn alt" id="avec" style="width:100%">La jouer contre moi</button>'); REPERT.brancherEtat(o); on('avec', () => SEANCE.avec(o)); on('suiv', suivant); on('lpr', avant); on('pqc', () => { const g0 = pos(P, n - 1)[0]; pourquoi(B, g0, P.u[n - 1], o.c); $('.bas').scrollTop = 0; });
+  const z = $('.bas'); z.insertAdjacentHTML('beforeend', REPERT.etat(o) + '<button class="btn alt" id="avec" style="width:100%">La jouer contre moi</button>'); REPERT.brancherEtat(o); on('avec', () => SEANCE.avec(o)); on('suiv', suivant); on('lpr', avant); on('pqc', () => { const g0 = pos(P, n - 1)[0]; pourquoi(B, g0, P.u[n - 1], o.c, { noms: P.u.slice(0, n - 1), titre: o.n }); $('.bas').scrollTop = 0; });
   const bout = (t, alt) => { const b = $('#suiv'); b.textContent = t; b.classList.toggle('alt', !!alt); }, pq = v => { $('#pqc').hidden = !v; }, ruban = i => { $('.coups').innerHTML = coupsHTML(P, i); const q = $('.coups .on'); if (q) $('.coups').scrollTop = q.offsetTop - $('.coups').offsetTop - 40; };
   /* Après le dernier coup : ce qu'il faut retenir, puis la suite de la leçon */
   function cloture() { der = 1; at = -1; noter(o, chap); B.marks = {}; B.draw(); pq(0); if (chap === 'l') REPERT.lue(o); prof(`<b>À retenir.</b> ${X ? X[num][1] : o.w}`, 'joie'); bout(X && num + 1 < X.length ? chap === 'v' ? 'Autre réponse' : 'Autre piège' : apres()[0]); $('#exp').innerHTML = ''; }

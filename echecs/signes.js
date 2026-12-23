@@ -62,6 +62,8 @@ function lire(g0, m, t, c) {
         if (v && v.v === 'ouvre') { rond(e.s); if (/^(enferm|bouch|ferm)/.test(v.mot) || !m) continue; const best = neuf(e.s); if (best.length) fl(e.s, best[Math.min(best.length, 4) - 1], 1); continue; }
         if (nue && e.p !== 6 && !/^(att|def)$/.test((v || {}).v || '')) { if (e.k && e.p > 1) rond(e.s); continue; }
         if (!m && v && /^(att|def|clou)$/.test(v.v) && but >= 0 && dern >= 0 && e.q >= 0 && /\b(?:il|elle)\s[^,:;]*$/i.test(phrase.slice(0, e.i))) { const h = { b: { ...g.b, [but]: g.b[dern], [dern]: 0 } }; rond(e.s); if (voit(h, but, e.s)) fl2(F, but, e.s, qui(dern)); continue; }
+        const subi = v && /^(att|def)$/.test(v.v) && (/^ée?s?\s+(?:\S+\s+)?par\s/.test(phrase.slice(v.j)) || /ue?s?$/.test(v.mot) && /^\s+(?:\S+\s+)?par\s/.test(phrase.slice(v.j))) ? act >= 0 ? act : z : -1; // « attaqué par sa dame » : la flèche part de sa dame
+        if (subi >= 0 && subi !== e.s) { rond(e.s); rond(subi); if (voit(g, e.s, subi)) fl(e.s, subi); continue; }
         rond(e.s); if (v && !v.neg && /^(att|def|prend)$/.test(v.v) && act >= 0 && act !== e.s && voit(g, act, e.s)) { if (v.v !== 'prend') fl(act, e.s); }
       } else {
         const q = e.q, pion = k2 => cases(g, x => Math.abs(g.b[x]) === 1 && (x & 7) === (q & 7) && g.b[x] * k2 > 0 && aller(g, x, q))[0];

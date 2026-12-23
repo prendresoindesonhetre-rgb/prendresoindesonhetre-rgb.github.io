@@ -16,7 +16,7 @@ function champions() {
   app.querySelectorAll('details[data-g] summary').forEach(s => s.onclick = e => { e.preventDefault(); const k = +s.parentNode.dataset.g; ouvert = k === ouvert ? 9 : k; tout = false; const y = scrollY; champions(); scrollTo(0, y); });
   app.querySelectorAll('[data-i]').forEach(b => b.onclick = () => deviner(CHAMP[+b.dataset.i]));
 }
-const lecture = p => { EIN.tab = 'cours'; visionneuse(p.t, lire(p.m), p.n, `<b>${p.w}</b> contre <b>${p.b}</b>, ${p.y}. ${p.x.replace(/ ?À toi[^.?!]*[.?!]/g, '')} Avance coup par coup.`, '<button class="btn" id="dev">Deviner</button>'); on('dev', () => deviner(p)); ici(champions); };
+const lecture = p => { EIN.tab = 'cours'; visionneuse(p.t, lire(p.m), p.n, `<b>${p.w}</b> contre <b>${p.b}</b>, ${p.y}. ${p.x.replace(/ ?À toi[^.?!]*[.?!]/g, '')} Avance coup par coup.`, '<button class="btn" id="dev">Deviner</button>', p.c); on('dev', () => deviner(p)); ici(champions); };
 
 /* Première piste : elle oriente la recherche sans donner la pièce */
 function piste(g, u) {

@@ -45,7 +45,7 @@ async function analyser(P, ms, avance) {
   const N = P.u.length, V = EIN.vue; P.ev = {}; let l = null, av = null;
   for (let n = 0; n <= N; n++) {
     const [g] = pos(P, n), o = g.over(); let q; if (o) q = [{ uci: '', v: o === 'mat' ? -MATE : 0, pv: [] }]; else { const r = await ask({ start: P.start, u: P.u.slice(0, n) }, { ms, multi: 3, pv: 1 }); if (V !== EIN.vue) return false; q = r.list; }
-    if (n && q[0]) { const u = P.u[n - 1], x = l[0], th = P.start === START ? theorie(P.u.slice(0, n)) : '', [k, d] = classe(av, u, l, q[0].v, g, av.moves().length === 1, th), m = av.find(u), mat = o === 'mat'; P.ev[n - 1] = { c: av.t, k, d, s: av.san(m, 1), b: mat ? av.san(m, 1) : av.san(av.find(x.uci), 1), bu: mat ? u : x.uci, bl: mat ? [u] : x.pv || [x.uci], bv: x.v, rl: q[0].pv || [], rv: q[0].v, ...(th ? { th } : {}) }; }
+    if (n && q[0]) { const u = P.u[n - 1], x = l[0], th = P.start === START ? theorie(P.u.slice(0, n)) : '', [k, d] = classe(av, u, l, q[0].v, g, av.moves().length === 1, th, EIN.chancesAvant(P.ev[n - 2])), m = av.find(u), mat = o === 'mat'; P.ev[n - 1] = { c: av.t, k, d, s: av.san(m, 1), b: mat ? av.san(m, 1) : av.san(av.find(x.uci), 1), bu: mat ? u : x.uci, bl: mat ? [u] : x.pv || [x.uci], bv: x.v, rl: q[0].pv || [], rv: q[0].v, ...(th ? { th } : {}) }; }
     l = q; av = g; avance(n, N, P.ev[n - 1], g);
   } return true;
 }
@@ -160,5 +160,5 @@ function tournoi(P, [nomC, base, inc]) {
   const quitter = () => { if (fini) return show('jouer'); if (!sur++) { setTimeout(() => { sur = 0; }, 4000); return prof('Abandonner la partie ? Touche encore pour confirmer.', 'severe'); } finir('ab'); }; on('ab', quitter); $('#ret').onclick = quitter;
   maj(0); prof(`Tu as les <b>${C > 0 ? 'Blancs' : 'Noirs'}</b>. ${nomC} : ${Math.round(base / 60)} minutes${inc ? `, plus ${inc} secondes par coup` : ''}. Les pendules démarrent après le premier coup de chacun. Bonne chance.`, 'joie'); tic(); if (g.t !== C) lui();
 }
-window.TOURNOI = tournoi; window.ANALYSE = { ecran: importer, lirePGN, analyser, lancer, serie, bilan, panneau, ouvrir }; window.ARCHIVES = { ecran: archives, ajouter, recevoir, get liste() { return A; } };
+window.TOURNOI = tournoi; window.ANALYSE = { ecran: importer, lirePGN, analyser, lancer, serie, bilan, panneau, ouvrir }; window.ARCHIVES = { ecran: archives, ajouter, recevoir, garder, get liste() { return A; } };
 }

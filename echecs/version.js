@@ -1,8 +1,9 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 123, d: '2026-12-22', q: [
-  ['ouv', 'Les ouvertures de A à Z', 'D’abord l’idée, puis chaque coup expliqué : à quoi il sert, et ce qui arrive si tu ne le joues pas. C’est toi qui déplaces tes pièces. Ensuite viennent les variantes, le plan et les pièges.'],
-  ['aide', '« Pourquoi ce coup ? »', 'Dans les ouvertures et leurs variantes, touche ce bouton dès qu’un coup t’échappe. Einstein t’explique ce coup-là, et il peut te montrer ce qui serait arrivé.'],
-  ['trait', 'Einstein entoure et montre', 'La pièce dont il parle est entourée, et une flèche dessine son chemin. Vert, c’est toi. Rouge, c’est lui. Une croix rouge, c’est une case interdite.'],
-  ['pb', 'Ta séance s’enchaîne toute seule', 'Choisis 10, 20 ou 40 minutes et touche « Commencer ». Tes erreurs à revoir, des problèmes, une leçon, une ouverture : tout se suit, tu n’as plus rien à chercher.'],
-  ['loup', 'La meute à gravir', 'Quatorze loups, du louveteau au chef. Bats-en un deux fois sans aide, et le suivant accepte de jouer. Ils se trompent comme de vrais joueurs.']
+window.VERSION = { n: 124, d: '2026-12-23', q: [
+  ['coupe', 'Ta couronne de roi', 'Chaque « ! » que tu joues dans une partie y pose une pierre, chaque « !! » un rubis. J’ai gardé tes anciennes parties : je les relis pour toi. Tous tes plus beaux coups y restent, et tu peux les rejouer.'],
+  ['ok', '« ! » et « !! », comme sur Chess.com', '« ! » : le seul bon coup, ou une erreur que tu punis. « !! » : un vrai sacrifice. Pour apprendre à les trouver : Problèmes, « Coups brillants ».'],
+  ['coach', 'Ton coach explique tout, de A à Z', 'Le but, pourquoi, comment, et à quoi faire attention : à chaque étape, les pièces sont entourées et des flèches montrent leur chemin. Tu veux jouer tout de suite ? Touche « Je joue ».'],
+  ['plan', '« Mon idée », en plusieurs coups', 'Joue ton idée sur l’échiquier, avec les réponses que tu imagines pour lui. Einstein te dit si elle marche, à quel endroit elle casse, et pourquoi.'],
+  ['aide', '« Et si je jouais autre chose ? »', 'Dans « Pourquoi ? », montre-lui ta solution. Il la compare à la bonne et t’explique ce qui ne va pas. Si la tienne est aussi bonne, il te le dit.'],
+  ['undo', 'Une fausse manœuvre ? Reviens', 'Sorti d’une partie sans le vouloir : touche « Revenir à ma partie ». Coup repris par erreur : touche « Remettre mon coup ».']
 ] };

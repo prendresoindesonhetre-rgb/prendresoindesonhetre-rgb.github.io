@@ -159,7 +159,8 @@ function etat(g, c) { // ce qui ne va pas dans la position finale, pour le camp 
 function bilan(O, g, o, sg) { // la phrase de fin
   const f = O[O.length - 1], d = f.s * sg, c = o.c, moi = f.w === c; if (f.mat) return moi ? '<b>Échec et mat.</b> Voilà où mène ce coup.' : '<b>Échec et mat.</b> Voilà pourquoi ce coup perd la partie.';
   if (d < 0 && o.def) return `<b>Résultat : tu perds seulement ${points(-d)}.</b> Tous les autres coups te coûtaient bien plus cher.`;
-  if (d === -1 && !o.faute && o.v > -60) return `<b>Résultat : un pion de moins pour l’instant.</b> ${o.v > 40 ? 'Mais tu es mieux placé que lui, et cela vaut plus.' : 'Mais tes pièces sont assez bien placées pour compenser.'}`; if (d < 0) return `<b>Résultat : tu perds ${points(-d)}.</b>${o.mieux ? ' ' + o.mieux : ''}`; if (d > 0 && !o.faute) return `<b>Résultat : tu gagnes ${points(d)}.</b>`;
+  if (d === -1 && !o.faute && o.v > -60) return `<b>Résultat : un pion de moins pour l’instant.</b> ${o.v > 40 ? 'Mais tu es mieux placé que lui, et cela vaut plus.' : 'Mais tes pièces sont assez bien placées pour compenser.'}`; if (d < 0) return `<b>Résultat : tu perds ${points(-d)}.</b>${o.mieux ? ' ' + o.mieux : o.faute ? '' : o.v > 29000 ? ' Mais ensuite, tu fais échec et mat : c’est voulu.' : o.v > 250 ? ' Mais ta position vaut bien plus que ça : tu restes gagnant.' : o.v > 40 ? ' Mais tes pièces sont si bien placées que tu restes mieux que lui.' : ' C’était inévitable : tous les autres coups te coûtaient encore plus cher.'}`;
+  if (d > 0 && !o.faute) return `<b>Résultat : tu gagnes ${points(d)}.</b>${o.v < -29000 ? ' Mais il garde une attaque de mat : la partie reste très difficile.' : o.v < -120 ? ' Mais il avait déjà pris de l’avance : tu reviens un peu.' : o.v < 40 && d > 1 ? ' Mais il a de quoi les reprendre : la partie reste équilibrée.' : ''}`;
   if (o.faute) { const E = o.v < -100 ? etat(g, c) : []; return `<b>Résultat : ${d > 0 ? `tu gagnes ${points(d)}` : 'personne ne gagne de pièce'}.</b>${E.length ? ` Mais ${liste(E.slice(0, 2))}.` : ''}${o.mieux ? ' ' + o.mieux : o.v < -100 ? ' Et c’est lui qui est mieux placé.' : ''}`; }
   return o.def ? '<b>Résultat : tu n’as rien perdu.</b> Le danger est passé.' : `<b>Résultat : personne n’a perdu de pièce.</b> ${o.v > 29000 ? 'Et tu vas faire mat.' : o.v > 120 ? 'Mais tu es nettement mieux placé : c’est lui qui doit se défendre.' : o.v > 40 ? 'Tu es un peu mieux placé que lui.' : o.v > -40 ? 'La partie est équilibrée, et tes pièces sont bien placées.' : 'Il reste un peu mieux placé, mais tous les autres coups étaient moins bons.'}`;
 }
@@ -176,7 +177,7 @@ function apport(g0, u, c) { // ce qu'un bon coup change tout de suite pour toi
   const S = F0.filter(s => s === a ? !enPrise(g, z) : !enPrise(g, s)); if (S.length) return `${S[0] === a ? ton(g, z).replace(/ ..$/, '') : ton(g, S[0])} n’est plus en danger`; if (!r0 && g.c & (c > 0 ? 3 : 12) && roque(g)) return 'tu peux maintenant roquer';
   const n1 = somme(g, c), e1 = somme(g, -c); if (n1 - n0 > 3) return `tes pièces ont ${n1 - n0} coups possibles de plus qu’avant`; if (e0 - e1 > 3) return `ses pièces ont ${e0 - e1} coups possibles de moins qu’avant`; return 'rien n’est affaibli chez toi, et c’est à lui de trouver un plan';
 }
-const solde = (g0, L, c, o) => { const O = couper(pasApas(g0, L, 16), g0, o), f = O[O.length - 1]; return !f ? 0 : f.mat ? f.w === c ? 99 : -99 : f.s * (g0.t === c ? 1 : -1); }; // ce que je gagne ou perds au bout
+const solde = (g0, L, c, o) => { const O = couper(pasApas(g0, L, 20), g0, o), f = O[O.length - 1]; return !f ? 0 : f.mat ? f.w === c ? 99 : -99 : f.s * (g0.t === c ? 1 : -1); }; // ce que je gagne ou perds au bout
 /* Où mène une suite, en une phrase. c : mon camp ; o : { faute, def, v: évaluation pour moi après le coup, av: avant, G: points que rapportait le bon coup, peut: au conditionnel } */
 function consequence(g0, L, c, o) {
   const O = couper(pasApas(g0, o.faute || o.pb ? L : L.slice(0, 7), 14), g0, o); if (!O.length) return ''; const deb = g0.t === c, f = O[O.length - 1], k = i => quand(i), manque = o.G > 1 ? `alors que tu pouvais gagner ${points(o.G)}` : '';
@@ -230,7 +231,7 @@ async function refus(fen, u, sol, k) {
 let F = null; // lecture en cours
 /* B : l'échiquier ; fen, l : la position et les coups ; o : { c: mon camp, faute: le premier coup est une erreur, v: évaluation finale pour moi, mieux: ce que rapportait le bon coup, def, fin: texte du dernier bouton } */
 function film(B, fen, l, o) {
-  if (F) F.fermer(); if (CRAY.on) crayon(0); const z = $('.cote>.outils'), bas = $('.bas'), P = $('.prof'), g0 = new Game(fen), sg = g0.t === o.c ? 1 : -1, O = couper(pasApas(g0, l, 16, sg), g0, o), V = EIN.vue; if (!O.length || !z || !P) return;
+  if (F) F.fermer(); if (CRAY.on) crayon(0); const z = $('.cote>.outils'), bas = $('.bas'), P = $('.prof'), g0 = new Game(fen), sg = g0.t === o.c ? 1 : -1, O = couper(pasApas(g0, l, 20, sg), g0, o), V = EIN.vue; if (!O.length || !z || !P) return;
   const av = { g: B.g, m: B.lastm, k: B.marks, o: { can: B.o.can, tap: B.o.tap, trace: B.o.trace, efface: B.o.efface }, p: P.innerHTML, haut: bas.scrollTop }, barre = document.createElement('div'), ruban = document.createElement('div'), q0 = new Game(fen), fig = O.map(x => { const m = q0.find(x.u), t = figurine(q0.san(m, 1), q0.t > 0); q0.make(m); return t; }); let n = 0;
   barre.className = 'filmb'; ruban.className = 'filmr'; z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); P.after(ruban); document.body.classList.add('film');
   function aller(x, an) {
@@ -250,13 +251,34 @@ function film(B, fen, l, o) {
   Object.assign(B.o, { can: () => false, trace: null, efface: null, tap: e => { const r = B.el.getBoundingClientRect(); aller(e.clientX < r.left + r.width / 3 ? n - 1 : n + 1, 1); return true; } });
   ruban.onclick = e => { const b = e.target.closest('[data-f]'); if (b) aller(+b.dataset.f); }; F = lui; bas.scrollTop = 0; depart();
 }
+/* Une explication en plusieurs cartes, chacune avec sa phrase, sa position et son dessin.
+   K : [{ n: étiquette, t: phrase, s: dessin, u: coups joués depuis fen, h: humeur }] ; o : { c: mon camp, fin: dernier bouton, passer: bouton pour sortir, apres } */
+function cartes(B, fen, K, o = {}) {
+  if (F) F.fermer(); if (CRAY.on) crayon(0); const z = $('.cote>.outils'), bas = $('.bas'), P = $('.prof'), V = EIN.vue; if (!K.length || !z || !P) return;
+  const av = { g: B.g, m: B.lastm, k: B.marks, o: { can: B.o.can, tap: B.o.tap, trace: B.o.trace, efface: B.o.efface }, p: P.innerHTML, haut: bas.scrollTop }, barre = document.createElement('div'), ruban = document.createElement('div'); let n = -1;
+  barre.className = 'filmb'; ruban.className = 'filmr cartes'; z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); P.after(ruban); document.body.classList.add('film');
+  function aller(x) {
+    x = Math.max(0, Math.min(K.length - 1, x)); if (x === n) return; const k = K[x], fin = x === K.length - 1, U = k.u || [], suit = x === n + 1 && U.length; n = x; const q = new Game(fen); let m = 0; for (const u of U) { const y = q.find(u); if (!y) break; m = y; q.make(y); }
+    B.marks = { s: k.s || null }; B.set(q, m, suit); if ($('#mat')) bandeau(q, o.c); prof(k.t, k.h || 'pense'); bas.scrollTop = 0;
+    ruban.innerHTML = K.map((y, i) => `<button data-f="${i}" class="${i === n ? 'on' : i < n ? 'vu' : ''}">${y.n}</button>`).join('');
+    barre.innerHTML = `${bi('flp', 'prev', 'Revenir', n ? '' : 'disabled')}<button class="btn" id="fls">${fin ? o.fin || 'J’ai compris' : 'Suivant'}</button><button class="btn alt" id="flf">${fin ? 'Revoir' : o.passer || 'Fermer'}</button>`;
+    on('flp', () => aller(n - 1)); on('fls', () => fin ? fermer() : aller(n + 1)); on('flf', () => { if (!fin) return fermer(); n = -1; aller(0); });
+  }
+  const lui = { fermer, suivant: () => aller(n + 1), avant: () => aller(n - 1), couper: () => { F = null; document.body.classList.remove('film'); } };
+  function fermer() { // on retrouve l'écran exactement comme il était
+    if (F !== lui) return; lui.couper(); barre.remove(); ruban.remove(); z.style.minHeight = ''; if (window.VOIX) VOIX.taire(); if (V !== EIN.vue) return;
+    Object.assign(B.o, av.o); B.marks = av.k; B.set(av.g, av.m); if ($('#mat')) bandeau(av.g, o.c); P.innerHTML = av.p; bas.scrollTop = av.haut; if (o.apres) o.apres();
+  }
+  Object.assign(B.o, { can: () => false, trace: null, efface: null, tap: e => { const r = B.el.getBoundingClientRect(); aller(e.clientX < r.left + r.width / 3 ? n - 1 : n + 1); return true; } });
+  ruban.onclick = e => { const b = e.target.closest('[data-f]'); if (b) aller(+b.dataset.f); }; F = lui; aller(0);
+}
 /* On prolonge une suite jusqu'à une position calme, où le compte est bon. q.v est mis à jour ; vif : la page est toujours là */
 async function prolonger(fen, l, q, vif) {
   const g = new Game(fen), L = []; for (const u of l) { const m = g.find(u); if (!m) break; g.make(m); L.push(u); }
-  const bancal = () => { if (q.faute || Math.abs(q.v || 0) > 900) return false; const O = pasApas(new Game(fen), L, 16); return O.length && Math.abs(O[O.length - 1].s) === 1; }; // un pion en suspens : on attend de savoir qui le garde
-  for (let i = 0; i < 4 && !g.over() && (L.length < 6 || L.length < 12 && !calme(g) || L.length < 14 && bancal()); i++) {
+  const sg = new Game(fen).t === q.c ? 1 : -1, compte = () => { const O = pasApas(new Game(fen), L, 24); return O.length ? O[O.length - 1].s * sg : 0; }, bancal = () => { if (q.faute) return false; const s = compte(); return Math.abs(q.v || 0) < 900 && Math.abs(s) === 1 || s < -1 && q.v > -60 || s > 1 && q.v < 40; }; // un compte qui ne colle pas avec la position : on attend de voir ce qui l'explique
+  for (let i = 0; i < 7 && !g.over() && (L.length < 6 || L.length < 12 && !calme(g) || L.length < 18 && bancal() || L.length < 20 && !q.faute && q.v > 29000); i++) {
     const x = (await ask({ start: fen, u: L }, { ms: 450, pv: 1 })).list[0]; if (!vif()) return null; if (!x) break;
-    q.v = x.v * (g.t === q.c ? 1 : -1); for (const u of (x.pv || [x.uci]).slice(0, L.length > 2 ? 3 : 7)) { const m = g.find(u); if (!m) break; g.make(m); L.push(u); }
+    q.v = x.v * (g.t === q.c ? 1 : -1); for (const u of (x.pv || [x.uci]).slice(0, q.v > 29000 ? 20 : L.length > 2 ? 3 : 7)) { const m = g.find(u); if (!m) break; g.make(m); L.push(u); }
   } return L;
 }
 /* Un bouton qui lance la suite. l : les coups connus ; la suite est calculée au moment où on la demande */
@@ -269,6 +291,6 @@ function bouton(B, fen, l, o, t = 'Montre-moi la suite') {
 }
 /* Le grand bouton sous la bulle ; sur téléphone, un petit dans la bulle aussi, pour ne pas avoir à défiler */
 function poser(Z, b, mot = 'Voir la suite', icone = 'film') { Z.append(b); const t = $('.bulle>div'); if (t && !t.querySelector('.voirb')) t.insertAdjacentHTML('beforeend', ` <button class="voirb${icone === 'film' ? '' : ' trait'}">${ic(icone)}${mot}</button>`); }
-document.addEventListener('click', e => { if (!e.target.closest('.voirb')) return; const b = $('#cq>.voirs') || $('#exp>.voirs') || $('.appro>.voirs'); if (b) b.click(); });
-return { TON, SON, solde, vises, reelle, fallait, etat, cible: (g, l) => gros(butin(g, l).filter(x => x.moi && !x.pion)), poser, prolonger, aider, conseil, refus, explique, parts, deux, film, bouton, gain: (g, l) => gain(butin(g, l)), menace, get en() { return F; }, couper: () => { if (F) F.couper(); document.body.classList.remove('pause'); } };
+document.addEventListener('click', e => { const q = e.target.closest('.voirb'); if (!q) return; const b = document.querySelectorAll('#cq>.voirs')[+q.dataset.v || 0] || $('#exp>.voirs') || $('.appro>.voirs'); if (b) b.click(); });
+return { TON, SON, solde, vises, reelle, fallait, etat, cible: (g, l) => gros(butin(g, l).filter(x => x.moi && !x.pion)), poser, prolonger, aider, conseil, refus, explique, parts, deux, film, cartes, bouton, gain: (g, l) => gain(butin(g, l)), menace, get en() { return F; }, couper: () => { if (F) F.couper(); document.body.classList.remove('pause'); } };
 })();
