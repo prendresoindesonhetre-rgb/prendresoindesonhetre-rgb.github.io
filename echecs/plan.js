@@ -3,7 +3,7 @@
 window.PLAN = (() => {
 const { Game, from, to, flag, name, sqOf } = Chess, { cases, cap0, liste, PTS } = EIN, { attq, mobi, inventaire, total } = EIN.outils, { TON, SON } = SUITE, { av, maison, autour, passe } = SEANCE.aides;
 const COL = 'abcdefgh', pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`, elle = p => p === 4 || p === 5, ty = (g, s) => Math.abs(g.b[s]), mien = (g, s) => `${TON[ty(g, s)]} ${name(s)}`, sien = (g, s) => `${SON[ty(g, s)]} ${name(s)}`, lui = (g, s, c) => g.b[s] * c > 0 ? mien(g, s) : sien(g, s);
-const D = (o = [], f = [], x = []) => ({ o, f, x }), ronds = (L, c) => L.map(s => [s, c]), uniq = L => [...new Set(L)], ok = s => !(s & 136), SAUT = [33, 31, 18, 14, -33, -31, -18, -14];
+const D = (o = [], f = [], x = [], g) => g ? { o, f, x, g } : { o, f, x }, ronds = (L, c) => L.map(s => [s, c]), uniq = L => [...new Set(L)], ok = s => !(s & 136), SAUT = [33, 31, 18, 14, -33, -31, -18, -14];
 const vers = (L, z, c) => L.map(s => [s, z, c, 0]), roi = (g, c) => g.k[c > 0 ? 0 : 1];
 const loin = (g, s, d) => { let q = s + d, z = -1; while (ok(q)) { z = q; if (g.b[q]) break; q += d; } return z; }; // jusqu'où une pièce voit dans cette direction
 /* Mes pièces que rien ne protège : ce sont elles qu'il visera d'abord */
@@ -15,7 +15,7 @@ const FICHE = {
   centre({ g, c }) {
     const C4 = ['d4', 'e4', 'd5', 'e5'].map(sqOf), P = C4.filter(s => g.b[s] === c), h = sqOf(c > 0 ? 'e4' : 'e5'), p = P[0], G = p === undefined ? [] : attq(g, p, c);
     return { but: [`Le centre, ce sont les quatre cases entourées. ${P.length ? `Tu y as déjà ${liste(P.map(s => mien(g, s)))} : garde${P.length > 1 ? '-les' : '-le'}, et place tes pièces autour.` : 'Tu veux y mettre un pion, puis placer tes pièces autour.'}`, D(ronds(C4, 0))],
-      pq: [`Du milieu, une pièce va partout. Un cavalier en ${name(h)} atteint huit cases, suis les flèches. Au bord, il n’en aurait que trois ou quatre. Et si le centre est à toi, ses pièces manquent de place.`, D([[h, 0]], SAUT.map(d => h + d).filter(ok).map(q => [h, q, 1, 0]))],
+      pq: [`Du milieu, une pièce va partout. Un cavalier en ${name(h)} atteint huit cases, suis les flèches. Au bord, il n’en aurait que trois ou quatre. Et si le centre est à toi, ses pièces manquent de place.`, D([[h, 0]], SAUT.map(d => h + d).filter(ok).map(q => [h, q, 1, 0, 'coup']), [], g.b[h] ? 0 : [[h, 2 * c]])],
       att: p === undefined ? ['Un pion au centre est une cible. Avant de l’avancer, vérifie qu’une de tes pièces le protégera là où il arrive.', D(ronds(C4, 0))] : G.length ? [`Ton pion ${name(p)} est une cible. Aujourd’hui, ${liste(G.slice(0, 2).map(s => mien(g, s)))} le protège${G.length > 1 ? 'nt' : ''}. Si tu déplaces ${G.length > 1 ? 'une de ces pièces' : 'cette pièce'}, regarde d’abord s’il tient encore.`, D([[p, 1], ...ronds(G.slice(0, 2), 1)], vers(G.slice(0, 2), p, 1))] : [`Ton pion ${name(p)} est une cible, et rien ne le protège pour l’instant. Dès qu’il l’attaque, défends-le avec une pièce ou un autre pion.`, D([[p, 1]])] };
   },
   sortir({ g, c, x }) {
@@ -26,7 +26,7 @@ const FICHE = {
   },
   roque({ g, c, H }) {
     const r = roi(g, c), x = H.find(y => y.f === 2), gd = x ? x.z < x.a : false, t = r + (gd ? -4 : 3), mur = (gd ? [-4, -3, -2] : [1, 2, 3]).map(d => r + d + 16 * c).filter(s => ok(s) && g.b[s] === c), viseurs = cases(s => g.b[s] * c < 0 && [3, 4, 5].includes(ty(g, s)) && SIGNES.voit(g, s, r) > 0);
-    return { but: ['Ton roi va se cacher dans le coin, derrière ses pions. Et ta tour saute à côté de lui : elle entre en jeu. Deux bons coups en un seul.', D([[r, 1], [t, 1]], [[r, r + (gd ? -2 : 2), 1, 0], [t, r + (gd ? -1 : 1), 1, 1]])],
+    return { but: ['Ton roi va se cacher dans le coin, derrière ses pions. Et ta tour saute à côté de lui : elle entre en jeu. Deux bons coups en un seul.', D([[r, 1], [t, 1]], [[r, r + (gd ? -2 : 2), 1, 0, 'coup'], [t, r + (gd ? -1 : 1), 1, 1]], [], [[r + (gd ? -2 : 2), 6 * c], [r + (gd ? -1 : 1), 4 * c]])],
       pq: [`Au milieu, les colonnes s’ouvrent vite, et ton roi devient une cible pour ses tours, sa dame et ses fous. ${viseurs.length ? `${cap0(liste(viseurs.map(s => sien(g, s))))} ${viseurs.length > 1 ? 'regardent' : 'regarde'} déjà vers lui. ` : ''}Dans le coin, tes pions font un mur.`, D([[r, 1], ...ronds(mur, 1), ...ronds(viseurs, -1)], vers(viseurs, r, -1))],
       att: [`Une fois roqué, ne touche plus aux pions entourés sans une bonne raison : chaque pion avancé ouvre une porte vers ton roi.`, D(ronds(mur, 1))] };
   },
@@ -50,7 +50,7 @@ const FICHE = {
   },
   roiactif({ g, c, H }) {
     const r = roi(g, c), x = H.find(y => y.p === 6), z = x ? x.z : r, P = cases(s => g.b[s] === -c).filter(s => Math.max(Math.abs((s & 7) - (r & 7)), Math.abs((s >> 4) - (r >> 4))) < 5).slice(0, 3), L = cases(s => g.b[s] * c < -1 && ty(g, s) < 6).slice(0, 3);
-    return { but: ['Ton roi sort de sa cachette et marche vers le milieu.', D([[r, 1]], z !== r ? [[r, z, 1, 0]] : [])],
+    return { but: ['Ton roi sort de sa cachette et marche vers le milieu.', D([[r, 1]], z !== r ? [[r, z, 1, 0, 'coup']] : [], [], z !== r ? [[z, 6 * c]] : 0)],
       pq: [`Il reste trop peu de pièces pour le mater facilement. Au milieu, ton roi vaut plus qu’un cavalier : il ${P.length ? 'attaque ses pions, entourés,' : 'accompagne tes pions'} ${P.length ? 'et protège les tiens' : 'et bloque les siens'}.`, D([[r, 1], ...ronds(P, -1)])],
       att: [`Avant chaque pas, regarde d’où peut venir un échec${L.length ? ` : ${liste(L.map(s => sien(g, s)))}` : ''}. Et ne mets jamais ton roi sur une case qu’il surveille.`, D([[r, 1], ...ronds(L, -1)])] };
   },
@@ -63,19 +63,19 @@ const FICHE = {
   poste({ g, c, x, H }) {
     const z = x.s, y = H.find(q => q.p === 2 && q.z === z), S = SAUT.map(d => z + d).filter(ok), T = S.filter(q => g.b[q] * c < 0 && ty(g, q) < 6), V = T.length ? T : S.filter(q => av(c, q) > 3).slice(0, 4), p = cases(s => g.b[s] === c && av(c, z) - av(c, s) === 1 && Math.abs((z & 7) - (s & 7)) === 1)[0];
     return { but: [`Ton cavalier va s’installer en ${name(z)}, au cœur de la bataille.`, D([[z, 0]], y ? [[y.o, z, 1, 1]] : [])],
-      pq: [`Aucun de ses pions ne pourra plus l’en chasser. De là, il ${T.length ? `attaque ${liste(T.slice(0, 3).map(s => sien(g, s)))}` : `surveille ${liste(V.map(name))}`}, et il gêne tout son camp.`, D([[z, 0], ...ronds(T, -1)], V.map(q => [z, q, 1, T.length ? 0 : 1]))],
-      att: [`Il voudra l’échanger contre une de ses pièces. ${p === undefined ? 'Vérifie que tu peux reprendre.' : `Garde ${mien(g, p)} derrière lui : si le cavalier est pris, c’est ce pion qui reprend.`}`, D([[z, 0], ...(p === undefined ? [] : [[p, 1]])], p === undefined ? [] : [[p, z, 1, 0]])] };
+      pq: [`Aucun de ses pions ne pourra plus l’en chasser. De là, il ${T.length ? `attaque ${liste(T.slice(0, 3).map(s => sien(g, s)))}` : `surveille ${liste(V.map(name))}`}, et il gêne tout son camp.`, D([[z, 0], ...ronds(T, -1)], V.map(q => [z, q, 1, T.length ? 0 : 1, 'att']), [], [[z, 2 * c]])],
+      att: [`Il voudra l’échanger contre une de ses pièces. ${p === undefined ? 'Vérifie que tu peux reprendre.' : `Garde ${mien(g, p)} derrière lui : si le cavalier est pris, c’est ce pion qui reprend.`}`, D([[z, 0], ...(p === undefined ? [] : [[p, 1]])], p === undefined ? [] : [[p, z, 1, 0, 'def']], [], [[z, 2 * c]])] };
   },
   colonne({ g, c, x, H }) {
     const y = H.find(q => q.p === 4 && (q.z & 7) === x.s), z = y.z, f = loin(y.h, z, 16 * c), T = cases(s => g.b[s] === -4 * c), libre = !cases(s => ty(g, s) === 1 && (s & 7) === x.s).length, but = f >= 0 && y.h.b[f] * c < 0;
-    return { but: [`Ta tour ${name(y.a)} va se placer sur la colonne ${COL[x.s]}, ${libre ? 'où il n’y a plus aucun pion' : 'où tu n’as plus de pion'}.`, D([[y.a, 1]], [[y.a, z, 1, 0]])],
-      pq: [`Derrière ses propres pions, une tour ne voit rien. Là, la route est libre : elle voit jusqu’en ${name(f >= 0 ? f : z)}${but ? `, où elle attaque ${sien(y.h, f)}` : ''}.`, D([[z, 1], ...(but ? [[f, -1]] : [])], f >= 0 ? [[z, f, 1, 0]] : []), y.u],
+    return { but: [`Ta tour ${name(y.a)} va se placer sur la colonne ${COL[x.s]}, ${libre ? 'où il n’y a plus aucun pion' : 'où tu n’as plus de pion'}.`, D([[y.a, 1]], [[y.a, z, 1, 0, 'coup']], [], [[z, 4 * c]])],
+      pq: [`Derrière ses propres pions, une tour ne voit rien. Là, la route est libre : elle voit jusqu’en ${name(f >= 0 ? f : z)}${but ? `, où elle attaque ${sien(y.h, f)}` : ''}.`, D([[z, 1], ...(but ? [[f, -1]] : [])], f >= 0 ? [[z, f, 1, 0, but ? 'att' : 'voie']] : []), y.u],
       att: [`Il peut mettre ${T.length ? sien(g, T[0]) : 'une tour'} en face. Ne laisse pas la colonne : protège ta tour, ou place l’autre derrière elle. À deux, elles sont très difficiles à chasser.`, D(ronds(T.slice(0, 1), -1))] };
   },
   pire({ g, c, x, H }) {
     const a = x.s, y = H.find(q => q.a === a), z = y.z, p = ty(g, a), n = mobi(g, c)[a] || 0, m = mobi(y.h, c)[z] || 0, S = cases(s => g.b[s] * c > 0 && s !== a && ty(g, s) < 6 && attq(g, s, c).length === 1 && attq(g, s, c)[0] === a && (ty(g, s) > 1 || g.att(s, -c))).slice(0, 2), R = p === 2 ? SAUT.map(d => z + d).filter(q => ok(q) && !(y.h.b[q] * c > 0)) : (p === 3 ? [15, 17, -15, -17] : [16, -16, 1, -1]).map(d => loin(y.h, z, d)).filter(q => q >= 0 && !(y.h.b[q] * c > 0));
-    return { but: [`${cap0(mien(g, a))} travaille peu : ${x.q}. Tu vas ${elle(p) ? 'la' : 'le'} placer mieux.`, D([[a, 1]], [[a, z, 1, 0]])],
-      pq: [`Tes pièces doivent toutes travailler. En ${name(z)}, ${elle(p) ? 'elle' : 'il'} aura ${pl(m, 'case')} au lieu de ${n || 'zéro'}.`, D([[z, 1]], R.map(q => [z, q, 1, 0])), y.u],
+    return { but: [`${cap0(mien(g, a))} travaille peu : ${x.q}. Tu vas ${elle(p) ? 'la' : 'le'} placer mieux.`, D([[a, 1]], [[a, z, 1, 0, 'coup']], [], [[z, p * c]])],
+      pq: [`Tes pièces doivent toutes travailler. En ${name(z)}, ${elle(p) ? 'elle' : 'il'} aura ${pl(m, 'case')} au lieu de ${n || 'zéro'}.`, D([[z, 1]], R.map(q => [z, q, 1, 0, y.h.b[q] * c < 0 ? 'att' : 'voie'])), y.u],
       att: [`Avant de ${elle(p) ? 'la' : 'le'} bouger, regarde ce qu’${elle(p) ? 'elle' : 'il'} protège. ${S.length ? `Ici, ${elle(p) ? 'elle' : 'il'} est ${elle(p) ? 'seule' : 'seul'} à garder ${liste(S.map(s => mien(g, s)))}.` : 'Ici, rien ne tombe quand ' + (elle(p) ? 'elle' : 'il') + ' s’en va.'}`, D([[a, 1], ...ronds(S, 1)], S.map(s => [a, s, 1, 0]))] };
   },
   tenir({ g, c }) {
@@ -87,7 +87,7 @@ const FICHE = {
   relier({ g, c }) {
     const T = cases(s => g.b[s] === 4 * c && av(c, s) === 0), E = cases(s => av(c, s) === 0 && g.b[s] && s > T[0] && s < T[T.length - 1]), k = roi(g, c), mur = [-1, 0, 1].map(d => k + d + 16 * c).filter(s => ok(s) && g.b[s] === c), p = mur.find(s => [0, 7].includes(s & 7)) ?? mur.find(s => [1, 6].includes(s & 7));
     return { but: [`Il reste ${E.length > 1 ? 'des pièces' : 'une pièce'} entre tes deux tours : ${liste(E.map(s => mien(g, s)))}. Une fois le passage libre, elles se verront.`, D([...ronds(T, 1), ...ronds(E, 0)])],
-      pq: ['Deux tours qui se voient se protègent l’une l’autre. Elles peuvent aller ensemble sur la bonne colonne sans jamais être en danger.', D(ronds(T, 1), [[T[0], T[T.length - 1], 1, 1]])],
+      pq: ['Deux tours qui se voient se protègent l’une l’autre. Elles peuvent aller ensemble sur la bonne colonne sans jamais être en danger.', D(ronds(T, 1), [[T[0], T[T.length - 1], 1, 1, 'def']])],
       att: [`Quand tes tours avanceront, ta première rangée sera vide. ${p === undefined ? 'Garde toujours une case de fuite à ton roi.' : `Pense à ouvrir une petite porte à ton roi en avançant ${mien(g, p)} d’une case, pour ne pas être mat au fond.`}`, D([[k, 1], ...(p === undefined ? [] : [[p, 1]])], p === undefined ? [] : [[p, p + 16 * c, 1, 1]])] };
   },
   air({ g, c, H }) {
@@ -129,7 +129,7 @@ function cartes(g0, l, x, v, c, debut = '') { // debut : ce que le coach vient d
   const F = fiche(g0, l, x, c), K = []; if (F) K.push({ n: 'But', t: `${debut}<b>Ton plan : ${x.t}.</b> ${F.but[0]}`, s: F.but[1], u: F.but[2], h: 'joie' }, { n: 'Pourquoi', t: `<b>Pourquoi ?</b> ${F.pq[0]}`, s: F.pq[1], u: F.pq[2] });
   const g = new Game(g0.fen()), m1 = l[0] && g0.find(l[0]), centre = F && x.id !== 'centre' && m1 && ty(g0, from(m1)) === 1 && /^[de][45]$/.test(name(to(m1))) && g0.full < 6, max = !centre && (!F || /^(sortir|centre|roque)$/.test(x.id)) ? 3 : 2; let k = 0, prec = null;
   for (let i = 0; i < l.length && k < max; i++) { const m0 = g.find(l[i]); if (!m0) break; const moi = g.t === c, [t, s, , pr] = coup(g, l[i], l.slice(i + 1), v, c, prec, !i); prec = pr; K.push({ n: moi ? String(++k) : 'Lui', t: moi ? `${!F && !i ? debut : ''}<b>${['D’abord', 'Ensuite', 'Puis'][k - 1]}, ${le(g, m0)}.</b> ${t}` : `<b>Il répondra sans doute ${le(g, m0)}.</b> ${t}`, s, u: l.slice(0, i + 1), h: moi ? 'joie' : 'pense' }); g.make(m0);
-    if (centre && !i) { const z = to(m0), V = SAUT.map(d => z + d).filter(ok); K.push({ n: 'Centre', t: `<b>Pourquoi le centre ?</b> Une pièce placée au milieu va partout : ici, un cavalier atteindrait ${V.length} cases, suis les flèches. Au bord, trois ou quatre. Et si le centre est à toi, ses pièces manquent de place.`, s: D([[z, 0]], V.map(q => [z, q, 1, 1])), u: l.slice(0, 1) }); } }
+    if (centre && !i) { const z = to(m0), V = SAUT.map(d => z + d).filter(ok); K.push({ n: 'Centre', t: `<b>Pourquoi le centre ?</b> Une pièce placée au milieu va partout : ici, un cavalier atteindrait ${V.length} cases, suis les flèches. Au bord, trois ou quatre. Et si le centre est à toi, ses pièces manquent de place.`, s: D([[z, 0]], V.map(q => [z, q, 1, 1, 'voie'])), u: l.slice(0, 1) }); } }
   while (K.length && K[K.length - 1].n === 'Lui') K.pop(); const [t, s] = F ? (/^(centre|sortir|place|air)$/.test(x.id) ? plus(g0, c, F.att[0], F.att[1]) : F.att) : plus(g0, c, 'Avant de lâcher ta pièce, pose-toi toujours la même question : est-ce qu’il pourra la prendre là où elle arrive ?', D()); K.push({ n: ALERTE, t: `<b>Fais attention.</b> ${t}`, s, h: 'severe' }); return K;
 }
 return { cartes, but, coup, FICHE };

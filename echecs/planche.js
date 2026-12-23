@@ -1,5 +1,5 @@
 /* Les ouvertures en images : une petite photo par coup, dans l'ordre, puis un jeu pour retenir le film avec les yeux.
-   En vert, tes coups ; en rouge, les siens : comme sur le grand échiquier. */
+   En vert, tes coups ; en corail, les siens : comme sur le grand échiquier. */
 window.PLANCHE = (() => {
 const { Game, from, to, flag } = Chess, { $, S, app, show, bi, ic, on, prof, cap0, lire, pos, mots, nc, mele, pick } = EIN;
 const CODES = ['wP', 'wN', 'wB', 'wR', 'wQ', 'wK', 'bP', 'bN', 'bB', 'bR', 'bQ', 'bK'], LETTRE = ' PNBRQK', premier = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
@@ -21,17 +21,14 @@ function pieces(t) {
 async function peindre(cv, x) {
   const w = cv.clientWidth || 150, r = Math.min(3, window.devicePixelRatio || 1), t = Math.max(6, Math.round(w * r / 8)), P = await pieces(t); if (!cv.isConnected) return; cv.width = cv.height = t * 8;
   const rs = getComputedStyle(document.documentElement), CL = rs.getPropertyValue('--clair').trim() || LOOK.cl, FO = rs.getPropertyValue('--fonce').trim() || LOOK.fo; // les mêmes couleurs que le grand échiquier, univers compris
-  const d = cv.getContext('2d'), XY = s => x.ori > 0 ? [s & 7, 7 - (s >> 4)] : [7 - (s & 7), s >> 4], VERT = '#00a45f', ROUGE = '#d92f56', tc = c => c > 0 ? VERT : c < 0 ? ROUGE : '#d99a00', lit = {};
+  const d = cv.getContext('2d'), XY = s => x.ori > 0 ? [s & 7, 7 - (s >> 4)] : [7 - (s & 7), s >> 4], lit = {}, DX = { 1: '#a5e6c6', '-1': '#fbbab2', 0: '#ffe9a8' };
   for (const [a, z, c] of x.F || []) { lit[a] = lit[a] || [c, 0]; lit[z] = [c, 1]; }
   for (let s = 0; s < 120; s++) {
     if (s & 136) continue; const [X, Y] = XY(s); d.fillStyle = ((s >> 4) + (s & 7)) % 2 ? CL : FO; d.fillRect(X * t, Y * t, t, t);
-    if (lit[s]) { const c = lit[s][0]; d.fillStyle = c > 0 ? 'rgba(53,240,154,.74)' : c < 0 ? 'rgba(255,111,143,.7)' : 'rgba(255,210,74,.72)'; d.fillRect(X * t, Y * t, t, t); d.strokeStyle = tc(c); d.lineWidth = Math.max(1.5, t * .09); d.strokeRect(X * t + d.lineWidth / 2, Y * t + d.lineWidth / 2, t - d.lineWidth, t - d.lineWidth); }
+    if (lit[s]) { const c = lit[s][0], e = t * .035, r = t * .11; d.save(); d.globalAlpha = .88; d.fillStyle = DX[c]; d.beginPath(); if (d.roundRect) d.roundRect(X * t + e, Y * t + e, t - 2 * e, t - 2 * e, r); else d.rect(X * t + e, Y * t + e, t - 2 * e, t - 2 * e); d.fill(); d.lineWidth = Math.max(1, t * .05); d.strokeStyle = TRAITS.C[TRAITS.camp(c)][1]; d.stroke(); d.restore(); }
   }
   for (let s = 0; s < 120; s++) { if (s & 136 || !x.g.b[s]) continue; const v = x.g.b[s], q = P[(v > 0 ? 'w' : 'b') + LETTRE[Math.abs(v)]], [X, Y] = XY(s); if (q) d.drawImage(q, X * t, Y * t); }
-  for (const [a, z, c] of x.F || []) { // la trace du coup : du départ au bord de la pièce
-    const [ax, ay] = XY(a), [zx, zy] = XY(z), L = Math.hypot(zx - ax, zy - ay), ux = (zx - ax) / L, uy = (zy - ay) / L, h = t * .34, x0 = (ax + .5) * t, y0 = (ay + .5) * t, x1 = (zx + .5) * t - ux * t * .46, y1 = (zy + .5) * t - uy * t * .46;
-    for (const [col, e] of [['rgba(255,255,255,.9)', t * .3], [tc(c), t * .17]]) { const m = col === tc(c) ? 0 : t * .055; d.strokeStyle = d.fillStyle = col; d.lineWidth = e; d.lineCap = 'round'; d.beginPath(); d.moveTo(x0, y0); d.lineTo(x1 - ux * h * .8, y1 - uy * h * .8); d.stroke(); d.beginPath(); d.moveTo(x1 + ux * m * 1.6, y1 + uy * m * 1.6); d.lineTo(x1 - ux * (h + m) - uy * (h * .78 + m), y1 - uy * (h + m) + ux * (h * .78 + m)); d.lineTo(x1 - ux * (h + m) + uy * (h * .78 + m), y1 - uy * (h + m) - ux * (h * .78 + m)); d.closePath(); d.fill(); }
-  }
+  TRAITS.surImage(d, t, x.F || [], XY); // la trace du coup : du départ au bord de la pièce
   cv.dataset.ok = 1;
 }
 /* Les images ne se dessinent qu'en arrivant à l'écran */
@@ -61,7 +58,7 @@ function ecran(o, retour) {
   const T = { l: L, v: V, g: G }; z.querySelectorAll('.plc').forEach(b => poser(b.querySelector('canvas'), T[b.dataset.k][+b.dataset.i]));
   z.onclick = e => { const b = e.target.closest('.plc'); if (!b) return; const k = b.dataset.k, x = T[k][+b.dataset.i], y = scrollY; LECON.ecran(o, k, k === 'l' ? 0 : x.j, k === 'l' ? x.i : 0); $('#ret').onclick = () => { ecran(o, retour); scrollTo(0, y); }; };
   on('pljeu', () => jeu(o, retour)); on('plrec', () => EIN.recite(o, 0));
-  prof(`<b>Le film de cette ouverture.</b> Regarde les images dans l’ordre. ${o.c > 0 ? '' : 'Tu joues les Noirs, ils sont en bas. '}En vert, tes coups. En rouge, les siens. Touche une image, je t’explique le coup.`, 'joie');
+  prof(`<b>Le film de cette ouverture.</b> Regarde les images dans l’ordre. ${o.c > 0 ? '' : 'Tu joues les Noirs, ils sont en bas. '}En vert, tes coups. En corail, les siens. Touche une image, je t’explique le coup.`, 'joie');
 }
 
 /* ---------- Le jeu : quelle est l'image d'après ? ---------- */
@@ -94,8 +91,8 @@ function jeu(o, retour) {
   suivante();
 }
 
-/* ---------- Tes erreurs en images, à la fin d'une partie : en rouge ton coup, en vert le meilleur ---------- */
-const fautes = L => L.length ? `<p class="plex">En rouge, le coup joué. En vert, le meilleur. Touche une image pour comprendre.</p><div class="plg plfa">${L.map(e => `<button class="plc" data-f="${e.n}"><canvas data-fa="${e.n}" aria-hidden="true"></canvas><b><i class="rond k-${e.k}">${EIN.icone(e.k)}</i>${Math.floor(e.n / 2) + 1}${e.n % 2 ? '…' : '.'} ${cap0(mots(' ' + nc(e.s)).trim())}</b><small>Mieux : ${mots(' ' + nc(e.b)).trim()}</small></button>`).join('')}</div>` : '';
+/* ---------- Tes erreurs en images, à la fin d'une partie : en corail ton coup, en vert le meilleur ---------- */
+const fautes = L => L.length ? `<p class="plex">En corail, le coup joué. En vert, le meilleur. Touche une image pour comprendre.</p><div class="plg plfa">${L.map(e => `<button class="plc" data-f="${e.n}"><canvas data-fa="${e.n}" aria-hidden="true"></canvas><b><i class="rond k-${e.k}">${EIN.icone(e.k)}</i>${Math.floor(e.n / 2) + 1}${e.n % 2 ? '…' : '.'} ${cap0(mots(' ' + nc(e.s)).trim())}</b><small>Mieux : ${mots(' ' + nc(e.b)).trim()}</small></button>`).join('')}</div>` : '';
 function montrerFautes(z, P) { if (z) z.querySelectorAll('canvas[data-fa]').forEach(c => { const n = +c.dataset.fa, e = P.ev[n], g = pos(P, n)[0], a = g.find(P.u[n]), b = g.find(e.bu); poser(c, { g, F: [a && [from(a), to(a), -1], b && [from(b), to(b), 1]].filter(Boolean), ori: P.c }); }); }
 
 /* ---------- La photo de chaque ouverture, dans la liste ---------- */

@@ -1,4 +1,4 @@
-/* Toucher une phrase d'Einstein : l'échiquier n'allume que ce qu'elle dit. Vert : tes pièces ; rouge : les siennes.
+/* Toucher une phrase d'Einstein : l'échiquier n'allume que ce qu'elle dit. Vert : tes pièces ; corail : les siennes ; orange : attaque ; bleu : protège.
    t(texte, k) prépare un texte ; k : { f: la position avant le coup, u: le coup dont on parle ('' si l'on parle de la position), l: la suite connue après lui, b: la meilleure suite, quand ce coup n'est pas le bon, c: le camp de celui qui lit, sol: un coup à ne pas dévoiler, pos: montrer la position d'avant le coup } */
 window.PHR = (() => {
 const { Game, from, to, name } = Chess, { $, S } = EIN, K = new Map(); let no = 0, vif = null;
@@ -12,7 +12,7 @@ function dessin(k, s) {
   if (k.sol) R.f = R.f.filter(x => name(x[0]) + name(x[1]) !== k.sol.slice(0, 4)); const rien = !R.o.length && !R.f.length && !R.x.length && !R.q.length;
   if (m && T.b[z]) { // la pièce qui vient de jouer : entourée quand c'est elle qui agit
     const e0 = (R.e || []).find(x => x.p), autre = e0 && e0.i < 6 && e0.s >= 0 && e0.s !== z, sujet = mieux || !autre && /^(?:l’erreur ?! ?)?(?:mais |et |ensuite,? )?(?:ce|cet|cette|ton|ta|son|sa|le|la|un|une|il|elle|tu (?:prends|reprends|gagnes|menaces|attaques|donnes|forces|ouvres)|(?:écarte|sauve|recule|retire|replace) (?:ton|ta|son|sa))\s/i.test(t) || R.f.some(x => x[0] === z);
-    if (rien && !sujet) return null; if ((sujet || (R.e || []).some(x => x.z)) && !R.o.some(x => x[0] === z)) R.o.push([z, w]); if (rien) { R.f.push([from(m), z, w, 0]); R.q.push([from(m), w], [z, w]); } // « ton fou recule » : le coup lui-même
+    if (rien && !sujet) return null; if ((sujet || (R.e || []).some(x => x.z)) && !R.o.some(x => x[0] === z)) R.o.push([z, w]); if (rien) { R.f.push([from(m), z, w, 0, 'coup']); R.q.push([from(m), w], [z, w]); } // « ton fou recule » : le coup lui-même
   } else if (rien) return null;
   return { R, T, g, m, k };
 }
@@ -20,8 +20,8 @@ function dessin(k, s) {
 function adapter({ R, T, g, m, k }, V) {
   if (pareilles(T, V)) return R; const avant = !!m && pareilles(g, V), z = m ? to(m) : -1;
   const ou = q => { const p = T.b[q]; if (!p || V.b[q] === p) return q; if (avant && q === z) return from(m); for (let s = 0; s < 120; s++) if (!(s & 136) && V.b[s] === p && T.b[s] !== p) return s; return -1; };
-  const o = R.o.map(([q, c]) => [ou(q), c]).filter(x => x[0] >= 0), f = R.f.map(([a, b, c, p]) => [avant && a === z ? z : ou(a), T.b[b] ? ou(b) : b, c, p]).filter(x => x[0] >= 0 && x[1] >= 0 && x[0] !== x[1]), q = R.q.slice();
-  if (avant) { const w = g.t * k.c; if (!f.some(x => x[0] === from(m) && x[1] === z)) f.unshift([from(m), z, w, 0]); if (!q.some(x => x[0] === z)) q.push([from(m), w], [z, w]); if (V.b[z] && !o.some(x => x[0] === z)) o.push([z, -w]); } /* et la pièce qu'il prend */
+  const o = R.o.map(([q, c]) => [ou(q), c]).filter(x => x[0] >= 0), f = R.f.map(([a, b, c, p, t]) => [avant && a === z ? z : ou(a), T.b[b] ? ou(b) : b, c, p, t]).filter(x => x[0] >= 0 && x[1] >= 0 && x[0] !== x[1]), q = R.q.slice();
+  if (avant) { const w = g.t * k.c; if (!f.some(x => x[0] === from(m) && x[1] === z)) f.unshift([from(m), z, w, 0, 'coup']); if (!q.some(x => x[0] === z)) q.push([from(m), w], [z, w]); if (V.b[z] && !o.some(x => x[0] === z)) o.push([z, -w]); } /* et la pièce qu'il prend */
   return { o, f, x: R.x, q };
 }
 
@@ -31,8 +31,9 @@ function t(h, k) {
   if (!h || !k || !k.f || !window.SIGNES) return h || ''; const id = ++no; K.set(id, k); if (K.size > 500) K.delete(K.keys().next().value);
   return String(h).split(COUPE).map(s => { if (!s || COUPE.test(s) && !lettre(nu(s)) || /<button|class="phz"/.test(s)) return s || ''; const ou = (s.match(/<[a-z][^>]*[^/]>|<[a-z]>/gi) || []).length, fe = (s.match(/<\/[a-z]+>/gi) || []).length; if (ou !== fe) return s; let d = null; try { d = dessin(k, s); } catch (e) {} return d ? `<span class="phz" role="button" tabindex="0" data-p="${id}">${s}</span>` : s; }).join('');
 }
-/* Tes pièces en vert, les siennes en rouge, comme sur l'échiquier */
-const couleurs = h => String(h).replace(/(<svg[^]*?<\/svg>|<[^>]+>)|(?<![\wÀ-ÿ’'-])(ton|ta|tes|son|sa|ses)((?:\s|\u00a0)+(?:(?:petit|bon|bonne|mauvais|autre|autres|deux|deuxième|beau|grand|vrai|dernier|dernière)(?:\s|\u00a0)+)*(?:pions?|cavaliers?|fous?|tours?|dames?|roi)(?![\wÀ-ÿ])(?:(?:\s|\u00a0)+[a-h][1-8](?![\wÀ-ÿ]))?)/gi, (m, b, p, r) => b ? m : `<span class="${/^t/i.test(p) ? 'tpc' : 'spc'}">${p}${r}</span>`);
+/* Les mots ont les couleurs de l'échiquier : tes pièces en vert, les siennes en corail, ce qui attaque en orange, ce qui protège en bleu */
+const MOTS = /(<svg[^]*?<\/svg>|<[^>]+>)|(?<![\wÀ-ÿ’'-])(ton|ta|tes|son|sa|ses)((?:\s|\u00a0)+(?:(?:petit|bon|bonne|mauvais|autre|autres|deux|deuxième|beau|grand|vrai|dernier|dernière)(?:\s|\u00a0)+)*(?:pions?|cavaliers?|fous?|tours?|dames?|roi)(?![\wÀ-ÿ])(?:(?:\s|\u00a0)+[a-h][1-8](?![\wÀ-ÿ]))?)|(?<![\wÀ-ÿ’'-])(?:([dsltn]’)?((?:attaqu|menac|contrôl|surveill|vis(?=e(?:nt|r|ra|z)?(?![\wÀ-ÿ])|ant|ait|ée?s?(?![\wÀ-ÿ])))[a-zà-ÿ]*)|([dsltn]’)?((?:protèg|protég|défend|soutien[st]|soutienn|souten[ui]|gardée?s?(?![\wÀ-ÿ])|protection)[a-zà-ÿ]*))(?![\wÀ-ÿ])/gi;
+const couleurs = h => String(h).replace(MOTS, (m, b, p, r, ea, at, ed, de) => b ? m : p ? `<span class="${/^t/i.test(p) ? 'tpc' : 'spc'}">${p}${r}</span>` : at ? `${ea || ''}<span class="atc">${at}</span>` : `${ed || ''}<span class="prc">${de}</span>`);
 
 /* ---------- Toucher ---------- */
 const plateau = () => ($('#ech') || {}).board, pareilles = (a, b) => { for (let s = 0; s < 120; s++) if (!(s & 136) && a.b[s] !== b.b[s]) return false; return true; };

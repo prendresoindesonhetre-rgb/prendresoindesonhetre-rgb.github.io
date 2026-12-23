@@ -54,7 +54,7 @@ async function voir(g0, u, suite, v, c, sure) {
   if (p) T.push(p);
   /* 4. et s'il refuse */
   const r0 = suite[0] && g1.find(suite[0]); if (r0 && to(r0) !== z && !force) { const n = bilanMat(g0, [u, ...suite]); T.push(v > 29000 ? `S${moi ? '’il' : 'i tu'} refuse${moi ? '' : 's'}, c’est mat quand même.` : n > 0 ? `S${moi ? '’il' : 'i tu'} refuse${moi ? '' : 's'}, ${moi ? 'tu gagnes' : 'il gagne'} quand même ${pts(n)}.` : `S${moi ? '’il' : 'i tu'} refuse${moi ? '' : 's'}, ${M(p0)} reste là et la menace aussi.`); }
-  const q = moi ? 1 : -1; return { t: T.join(' '), s: { o: [[z, q], [s0, -q]], f: [[s0, z, -q, 0], [a2, z2, q, 1]], x: [] }, l: [u, b.w, ...b.pv], v: b.v, mat: N, tot, id, ici, p0, k, promo: !!promo(m2), z, s0, a2, z2, aide, don: T[0], idee: p, comp, force, moi };
+  const q = moi ? 1 : -1; return { t: T.join(' '), s: { o: [[z, q], [s0, -q]], f: [[s0, z, -q, 0, 'coup'], [a2, z2, q, 1]], x: [] }, l: [u, b.w, ...b.pv], v: b.v, mat: N, tot, id, ici, p0, k, promo: !!promo(m2), z, s0, a2, z2, aide, don: T[0], idee: p, comp, force, moi };
 }
 /* Les huit grandes idées. r : comment la trouver soi-même */
 const IDEES = {
@@ -70,7 +70,7 @@ const IDEES = {
 /* La même explication, une carte à la fois, sur l'échiquier */
 function cartes(r, g0, u, c, idee) {
   const q = r.moi ? 1 : -1, [, w, m2] = r.l, l = r.l, g1 = new Game(g0.fen()); g1.make(g1.find(u)); const mot2 = t => cap0(t), D = r.s, F2 = IDEES[idee || r.id], cible = r.z2 !== r.z && r.id === 'devier' ? [[r.z2, 0]] : [];
-  const K = [{ n: 'Le coup', u: [u], s: { o: [[r.z, q], [r.s0, -q]], f: [[r.s0, r.z, -q, 0]], x: [] }, h: 'pense', t: `<b>${cap0(EIN.mots(' ' + nc(g0.san(g0.find(u), 1))).trim())}.</b> ${r.don.replace(/<\/?b>/g, '')} ${r.force ? r.moi ? 'Il est obligé de prendre.' : 'Tu es obligé de prendre.' : r.moi ? 'Et s’il prend ?' : 'Et si tu prends ?'}` },
+  const K = [{ n: 'Le coup', u: [u], s: { o: [[r.z, q], [r.s0, -q]], f: [[r.s0, r.z, -q, 0, 'coup']], x: [] }, h: 'pense', t: `<b>${cap0(EIN.mots(' ' + nc(g0.san(g0.find(u), 1))).trim())}.</b> ${r.don.replace(/<\/?b>/g, '')} ${r.force ? r.moi ? 'Il est obligé de prendre.' : 'Tu es obligé de prendre.' : r.moi ? 'Et s’il prend ?' : 'Et si tu prends ?'}` },
     { n: 'Il prend', u: [u, w], s: { o: [[r.z, -q], ...cible], f: [[r.a2, r.z2, q, 1], ...(r.aide === undefined ? [] : [[r.aide, r.z2, q, 0]])], x: [] }, h: 'pense', t: r.idee ? `Regarde ce qui vient de changer. ${r.idee}` : r.moi ? 'Il a gagné une pièce. Mais regarde ce que tu peux jouer maintenant.' : 'Tu as gagné une pièce. Mais regarde ce qu’il peut jouer maintenant.' }];
   const g = new Game(g0.fen()), M = ['', 'pion', 'cavalier', 'fou', 'tour', 'dame', 'roi']; g.make(g.find(u)); g.make(g.find(w)); let i = 2, fini = false; const max = r.mat ? 2 + 2 * r.mat - 1 : Math.min(l.length, 7);
   while (i < max && !fini) { const x = g.find(l[i]); if (!x) break; const moi = g.t === g0.t, h = new Game(g.fen()); h.make(h.find(l[i])); fini = h.over() === 'mat' || !!promo(x); const suite = l.slice(0, i + 1), y = l[i + 1] && !fini && h.find(l[i + 1]); K.push({ n: h.over() === 'mat' ? 'Mat' : promo(x) ? 'Dame' : moi === r.moi ? 'Toi' : 'Lui', u: suite, s: { o: [[to(x), moi ? q : -q]], f: y ? [[from(y), to(y), moi ? -q : q, 1]] : [], x: [] }, h: fini ? 'joie' : 'pense', t: `${mot2(phrase(g, x, moi === r.moi))}.${fini ? '' : h.check() && moi ? ` ${r.moi ? 'Il n’a' : 'Tu n’as'} ${h.moves().length === 1 ? 'qu’une réponse' : `que ${h.moves().length} réponses`}.` : ''}` }); g.make(x); i++; }

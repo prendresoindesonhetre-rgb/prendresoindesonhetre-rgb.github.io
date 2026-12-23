@@ -11,5 +11,5 @@ window.TRACES = {
   'n8|0|0': 'e6>d7 e6>e7 e6>f7 e8-', 'n8|1|0': 'e8- d8 f8', 'n8|2|0': 'e7- d8 f8 f5+', 'n8|3|0': 'f4>b8 c8- d7 d8', 'n8|4|0': 'g5>d8 e8- f7', 'n8|5|0': 'g6>h7 g8-', 'n8|6|0': 'f6>g7 g8-', 'n8|7|0': 'c4>g8 h8- g7', 'n8|8|0': 'g1>g8 h8- h7'
 };
 window.TRACES.lire = t => { // le texte ci-dessus → { ronds, flèches, croix }
-  const O = { o: [], f: [], x: [] }, S = Chess.sqOf, C = { '+': 1, '-': -1 }; for (const m of t.split(' ')) { let k; if ((k = m.match(/^x(..)$/))) O.x.push(S(k[1])); else if ((k = m.match(/^(..)([>~])(..)(-|:0)?$/))) O.f.push([S(k[1]), S(k[3]), k[4] === '-' ? -1 : k[4] ? 0 : 1, k[2] === '~' ? 1 : 0]); else O.o.push([S(m.slice(0, 2)), C[m[2]] || 0]); } return O;
+  const O = { o: [], f: [], x: [] }, S = Chess.sqOf, C = { '+': 1, '-': -1 }; for (const m of t.split(' ')) { let k; if ((k = m.match(/^x(..)$/))) O.x.push(S(k[1])); else if ((k = m.match(/^(..)([>~])(..)(-|:0)?$/))) O.f.push([S(k[1]), S(k[3]), k[4] === '-' ? -1 : k[4] ? 0 : 1, k[2] === '~' ? 1 : 0, k[4] === ':0' ? 'voie' : k[2] === '~' ? 'va' : '']); else O.o.push([S(m.slice(0, 2)), C[m[2]] || 0]); } return O;
 };

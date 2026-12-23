@@ -37,13 +37,13 @@ function ouvrir(B, fen, o) {
   /* Le moment dont parle Einstein : la position, la pièce entourée, la flèche de la réponse */
   function montre(i, t, u) { // i coups joués, t la phrase, u le coup qui suit (flèche)
     const g = voir(i), b = i ? R.G[i - 1] : 0, s = t && window.SIGNES ? SIGNES.lire(b || g, b ? b.find(L[i - 1]) : 0, mots(t), o.c, { l: R.E[i] ? R.E[i].pv : [] }) : { o: [], f: [], x: [] }, m = u ? g.find(u) : 0;
-    if (m) { const k = name(from(m)) + name(to(m)); s.f = s.f.filter(x => name(x[0]) + name(x[1]) !== k); s.f.push([from(m), to(m), g.t * o.c, 0]); if (g.b[to(m)] && !s.o.some(x => x[0] === to(m))) s.o.push([to(m), g.b[to(m)] * o.c > 0 ? 1 : -1]); }
+    if (m) { const k = name(from(m)) + name(to(m)); s.f = s.f.filter(x => name(x[0]) + name(x[1]) !== k); s.f.push([from(m), to(m), g.t * o.c, 0, 'coup']); if (g.b[to(m)] && !s.o.some(x => x[0] === to(m))) s.o.push([to(m), g.b[to(m)] * o.c > 0 ? 1 : -1]); }
     B.marks = { s }; B.draw();
   }
   /* Le bon coup, en vert, par-dessus : sa pièce entourée, ses deux cases allumées. seul : la position de départ, avec lui seulement */
   function vert(u, seul) {
     const g0 = R.G[0], m = g0.find(u); if (!m) return; if (seul) { voir(0); const x = EIN.coupMontre(g0, m, 1), y = window.SIGNES ? SIGNES.lire(g0, m, seul, o.c) : { o: [], f: [], x: [] }; x.o.push(...y.o.filter(q => q[0] !== from(m) && q[0] !== to(m))); x.f.push(...y.f); x.x = y.x; B.marks = { s: x }; return B.draw(); }
-    const s = (B.marks && B.marks.s) || { o: [], f: [], x: [] }, a = from(m), z = to(m), la = B.g.b[a] === g0.b[a]; s.q = [[a, 1], [z, 1]]; s.o = s.o.filter(x => x[0] !== a); if (la) s.o.push([a, 1]); s.f = [...s.f.filter(x => x[0] !== a), [a, z, 1, 0]]; B.marks = { s }; B.draw();
+    const s = (B.marks && B.marks.s) || { o: [], f: [], x: [] }, a = from(m), z = to(m), la = B.g.b[a] === g0.b[a]; s.q = [[a, 1], [z, 1]]; s.o = s.o.filter(x => x[0] !== a); if (la) s.o.push([a, 1]); s.f = [...s.f.filter(x => x[0] !== a), [a, z, 1, 0, 'coup']]; B.marks = { s }; B.draw();
   }
   const cle = (i, u, l) => ({ f: R.G[i].fen(), u: u || L[i], l: l || R.E[i + 1].pv, c: o.c, pos: u ? 1 : 0, b: u ? null : R.E[i].pv }), PH = (x, k) => window.PHR ? PHR.t(x, k) : x; // de quoi parle la phrase, pour pouvoir la toucher
   const parts = (i, faute) => { const { G, E } = R; return SUITE.parts(G[i].fen(), L[i], E[i + 1].pv, { c: o.c, faute: faute ? 1 : 0, vj: -E[i + 1].v, b: E[i].pv, bv: E[i].v }); };
