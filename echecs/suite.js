@@ -186,6 +186,7 @@ function consequence(g0, L, c, o) {
   const B = butin(g0, O.map(x => x.u)), M = B.filter(x => x.moi === deb), P = B.filter(x => x.moi !== deb), d0 = f.s * (deb ? 1 : -1), d = !o.faute && deb && !o.pb && (d0 === -1 || d0 === 1 && !B.some(x => !x.i)) ? 0 : d0, // un pion qui change de mains plus loin n'est pas la conséquence d'un bon coup
     somme = X => X.reduce((t, x) => t + PTS[x.p] - (x.pion ? 1 : 0), 0);
   for (const x of P.slice()) { const y = M.find(q => !q.pion === !x.pion && PTS[q.p] === PTS[x.p]); if (y) { M.splice(M.indexOf(y), 1); P.splice(P.indexOf(x), 1); } } // ce qui s'échange à égalité ne compte pas
+  if (d < 0 && !o.faute && !o.def && !o.pb && deb && (o.v || 0) > 150) return `un peu plus loin, tu rendras ${points(-d)}, mais ta position vaut bien plus que ça`;
   if (d && !(d < 0 && o.pb) && somme(M) - somme(P) !== d) return d < 0 ? `tu perds ${points(-d)}` : `tu gagnes ${points(d)}${o.faute && manque ? ', ' + manque : ''}`;
   if (d && !(d < 0 && o.pb && !o.def)) {
     const [X, Y, qui, de] = d < 0 ? [P, M, 'il', TON] : [M, P, 'tu', SON], pion = X.filter(x => x.pion), X2 = X.filter(x => !x.pion), t = k(Math.min(...X.map(x => x.i))), verbe = o.peut && Math.min(...X.map(x => x.i)) ? d < 0 ? 'peut prendre' : 'peux prendre' : d < 0 ? 'prend' : 'prends', T = [];
