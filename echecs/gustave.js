@@ -69,10 +69,10 @@ window.GUSTAVE = (() => {
   }
 
   /* ---------- 3. La faire parler ---------- */
-  function sorti({ data: d }) { if (d.son) return temoin.push(d.son); if (d.trou) { api.trous++; return; } if (!ev || ev.n !== (d.debut || d.fini)) return; if (d.debut) { ev.parti = 1; if (ev.debut) ev.debut(); } else { const e = ev; ev = null; if (e.fini) e.fini(); clearTimeout(repos); repos = setTimeout(() => { if (!ev && ctx.state === 'running') ctx.suspend(); }, 5000); } }
-  function dire(t, o = {}) { // o : { lent, suite, fois, debut(), fini(), rate() }
-    if (!(o.suite && ev)) { taire(); ev = { ...o, n }; } const moi = ev; clearTimeout(repos); clearTimeout(veille); veille = setTimeout(() => { if (ev !== moi || moi.parti) return; taire(); if (ctx && ctx.state === 'running') { if (moi.rate) moi.rate('muette'); } else if (moi.fini) moi.fini(); }, 45000); debloquer();
-    reveiller().then(() => { if (ev !== moi) return; const v = o.lent ? .84 : 1; if (v !== lent) { lent = v; B.postMessage({ lent: v }); } A.postMessage({ n: moi.n, t, temp: .45, pas: 2, fois: o.fois || 0 }); }, e => { if (ev === moi) { ev = null; if (o.rate) o.rate(String(e)); } });
+  function sorti({ data: d }) { if (d.son) return temoin.push(d.son); if (d.trou) { api.trous++; return; } if (d.marque !== undefined) { if (ev && ev.n === d.n && ev.marque) ev.marque(ev.S[d.marque]); return; } if (!ev || ev.n !== (d.debut || d.fini)) return; if (d.debut) { ev.parti = 1; if (ev.debut) ev.debut(); } else { const e = ev; ev = null; if (e.fini) e.fini(); clearTimeout(repos); repos = setTimeout(() => { if (!ev && ctx.state === 'running') ctx.suspend(); }, 5000); } }
+  function dire(S, o = {}) { // S : des morceaux { t, … } ; o : { lent, suite, fois, debut(), marque(morceau), fini(), rate() }
+    if (!(o.suite && ev)) { taire(); ev = { ...o, n, S: [] }; } const moi = ev, i0 = moi.S.length; moi.S.push(...S); clearTimeout(repos); clearTimeout(veille); veille = setTimeout(() => { if (ev !== moi || moi.parti) return; taire(); if (ctx && ctx.state === 'running') { if (moi.rate) moi.rate('muette'); } else if (moi.fini) moi.fini(); }, 45000); debloquer();
+    reveiller().then(() => { if (ev !== moi) return; const v = o.lent ? .84 : 1; if (v !== lent) { lent = v; B.postMessage({ lent: v }); } A.postMessage({ n: moi.n, L: S.map((s, i) => [s.t, i0 + i]), temp: .45, pas: 2, fois: o.fois || 0 }); }, e => { if (ev === moi) { ev = null; if (o.rate) o.rate(String(e)); } });
   }
   function taire() { n++; ev = null; if (A) W.forEach(w => w.postMessage({ stop: n })); if (noeud) noeud.port.postMessage({ stop: n }); }
   if (possible && !etat) caches.has(BOITE).then(h => h ? caches.open(BOITE).then(c => c.keys()) : []).then(k => { if (k.length && !etat && !faute) { faute = 'reste'; dit(); } }).catch(() => {}); // commencé, jamais fini

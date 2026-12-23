@@ -13,13 +13,13 @@ const OBJ = {
 };
 const VERS = { prise: 'prise', mat: 'menace', Fourchette: 'tactique', Clouage: 'tactique', Enfilade: 'tactique', Découverte: 'tactique', calcul: 'tactique', ouverture: 'ouverture', finale: 'plan', plan: 'plan' }, ORDRE = ['prise', 'menace', 'ouverture', 'tactique', 'plan'];
 const acquis = id => { const x = (S.cp || {})[id]; return !!x && x[0] >= 85 && x[1] > 1; }; // tenu au moins deux parties
-function choisir() { for (const [c] of diagnostic()) if (VERS[c] && !acquis(VERS[c])) return [VERS[c], c]; return [ORDRE.find(id => !acquis(id)) || pick(ORDRE), '']; }
+function choisir() { for (const c of [GUIDE.point(), ...diagnostic().map(x => x[0])]) if (VERS[c] && !acquis(VERS[c])) return [VERS[c], c]; return [ORDRE.find(id => !acquis(id)) || pick(ORDRE), '']; }
 const objectif = () => OBJ[choisir()[0]].t, bas1 = t => t.charAt(0).toLowerCase() + t.slice(1), pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`, fois = x => x === 1 ? 'une fois' : x + ' fois';
 
 /* ---------- L'écran de départ ---------- */
 let voulu = '';
 function ecran() {
-  const [id0, c] = choisir(), id = voulu || id0, O = OBJ[id], E = Object.values(S.rev).filter(r => r.f && !r.p && r.u), elo = conseil(), cp = S.cp || {};
+  const [id0, c] = choisir(), id = voulu || id0, O = OBJ[id], E = Object.values(S.rev).filter(r => r.f && !r.p && r.u), elo = GUIDE.elo(), cp = S.cp || {};
   show('cours'); EIN.sub = true; scrollTo(0, 0);
   app.innerHTML = `<div class="top">${bi('ret', 'back', 'Retour')}<h2>Partie avec ton coach</h2></div><div class="prof" style="max-width:700px;margin-bottom:16px"></div><div class="jour">
 <button id="c1">${ic('jouer')}<span>Une partie entière<small>Je joue à ton niveau, ${elo} Elo</small></span></button><button id="c5">${ic('ouv')}<span>Une ouverture<small>Les premiers coups, puis son plan</small></span></button>
@@ -37,7 +37,7 @@ function ecran() {
 
 function avec(o, ess, id) { // une partie qui commence par les premiers coups de cette ouverture
   const u = lire(o.m).u; let n = Math.min(8, u.length - 2); if ((n % 2 ? -1 : 1) !== o.c) n--;
-  EIN.partie({ start: START, u: u.slice(0, n), c: o.c, elo: conseil(), ev: {}, aide: 1, ess: ess || (() => EIN.ouvD(o)), mot: `<b>${o.n}.</b> ${o.i} <b>L’idée de fond :</b> ${o.p[o.c > 0 ? 0 : 1]}`, coach: { mu: 1, ouv: o.n, o: id || choisir()[0], ok: 0, n: 0, s: 0, m: 0, n0: n, vus: {}, k: [], f: [], r: 0, b: 0 } });
+  EIN.partie({ start: START, u: u.slice(0, n), c: o.c, elo: GUIDE.elo(), ev: {}, aide: 1, ess: ess || (() => EIN.ouvD(o)), mot: `<b>${o.n}.</b> ${o.i} <b>L’idée de fond :</b> ${o.p[o.c > 0 ? 0 : 1]}`, coach: { mu: 1, ouv: o.n, o: id || choisir()[0], ok: 0, n: 0, s: 0, m: 0, n0: n, vus: {}, k: [], f: [], r: 0, b: 0 } });
 }
 
 /* ---------- Un coup dit en quelques mots, sans donner la case ---------- */
@@ -165,6 +165,7 @@ function suivre(A) {
     for (const c of K.f) N[c] = (N[c] || 0) + 1; const top = Object.entries(N).sort((a, b) => b[1] - a[1])[0], E = [...new Set(K.k)].filter(k => S.rev[k]), M = Object.entries(P.ev).filter(([, e]) => (e.c || C) === C), F = M.filter(([, e]) => 'er ga mi'.includes(e.k)).sort((a, b) => (b[1].d || 0) - (a[1].d || 0))[0], top3 = M.filter(([, e]) => ['me', 'br', 'gr'].includes(e.k)).length;
     const bien = [K.qo && `tu as repéré ${K.qo} fois sur ${K.qn} la pièce que je te demandais`, K.r && K.b && `tu as trouvé mieux ${fois(Math.min(K.b, K.r))} en rejouant ton coup`, K.m > 4 && `${K.m} coups de suite sans faute`, top3 > 1 && `${top3} fois le meilleur coup`].filter(Boolean).slice(0, 2), ligne = (i, t, h) => `<div class="nouv">${ic(i)}<p><b>${t}</b><br>${h}</p></div>`;
     const H = mots(ligne('coach', `Objectif : ${bas1(O.t)}`, K.n ? `Tenu ${K.ok} fois sur ${K.n}, soit ${pc} %. ${K.acq ? 'C’est acquis ! Au prochain objectif.' : K.av != null && pc !== K.av ? `La dernière fois : ${K.av} %. ${pc > K.av ? 'Tu progresses.' : 'On y reviendra.'}` : pc >= 85 ? 'Très solide.' : pc >= 60 ? 'On continue.' : 'C’est encore fragile, on y reviendra.'}` : 'L’occasion ne s’est pas présentée dans cette partie.')
+      + (GUIDE.mot(P) ? ligne('cible', 'Ton point du moment', GUIDE.mot(P)) : '')
       + (bien.length ? ligne('ok', 'Ce que tu as réussi', cap0(bien.join(', et ')) + '.') : '') + ligne('aide', 'Ce qui t’a coûté le plus', top ? `${SUJ[top[0]].n}, ${fois(top[1])}. ${SUJ[top[0]].c}` : 'Rien de grave. Je suis presque déçu.') + (F ? ligne('redo', 'Le tournant', `Coup ${Math.floor(+F[0] / 2) + 1}, ${nc(F[1].s)}. <button class="lien" id="bct">Revoir ce moment</button>`) : ''));
     const ouvrir = () => { if (!A.ok() || $('.lex')) return; const d = fenetre('Ton bilan', `${H}<div class="bcb">${E.length ? `<button class="btn" id="bcx">M’entraîner sur ${E.length > 1 ? 'ces ' + E.length + ' erreurs' : 'cette erreur'}</button>` : ''}<button class="btn ${E.length ? 'alt' : ''}" id="bcn">${(PROGRES.bout('jeu') || ['Une autre partie'])[0]}</button></div>`), f = (id, g) => { const b = d.querySelector('#' + id); if (b) b.onclick = () => { window.lexFermer(); g(); }; }; f('bcx', () => reviser(E, ecran)); f('bcn', () => { const q = PROGRES.bout('jeu'); if (q) return q[1](); voulu = ''; ecran(); }); f('bct', () => A.pourquoi(+F[0])); };
     const b = document.createElement('button'); b.className = 'btn'; b.style.cssText = 'width:100%;margin-bottom:10px'; b.textContent = 'Mon bilan avec le coach'; b.onclick = ouvrir; z.prepend(b); const s = $('#enc'); if (s) { s.className = 'btn alt'; const q = PROGRES.bout('jeu'); s.textContent = q ? q[0] : 'Une autre partie avec mon coach'; s.onclick = q ? q[1] : () => { voulu = ''; ecran(); }; } setTimeout(ouvrir, 1700);

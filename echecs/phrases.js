@@ -38,8 +38,9 @@ const couleurs = h => String(h).replace(MOTS, (m, b, p, r, ea, at, ed, de) => b 
 /* ---------- Toucher ---------- */
 const plateau = () => ($('#ech') || {}).board, pareilles = (a, b) => { for (let s = 0; s < 120; s++) if (!(s & 136) && a.b[s] !== b.b[s]) return false; return true; };
 let interne = 0; const poser = (B, g, m) => { interne++; try { B.set(g, 0); B.lastm = m || 0; B.draw(); } finally { interne--; } };
-/* L'échiquier change tout seul (un coup vient d'être joué) : la phrase s'éteint, et ses dessins avec elle */
-{ const Q = EIN.Board.prototype, set0 = Q.set; Q.set = function (...a) { if (vif && vif.B === this && !interne) fermer(0); return set0.apply(this, a); }; }
+/* L'échiquier change tout seul (un coup vient d'être joué) : la phrase touchée s'éteint. Si c'est Einstein qui parle, elle se redessine sur la nouvelle position */
+let libre = 0, parlant = 0, cours = null; // libre : on a touché l'échiquier, il ne bouge plus tout seul jusqu'à la bulle suivante ; cours : la phrase qu'Einstein est en train de dire
+{ const Q = EIN.Board.prototype, set0 = Q.set; Q.set = function (...a) { const v = vif && vif.B === this && !interne ? vif : null; if (v) fermer(0); const r = set0.apply(this, a); if (v && v.auto) requestAnimationFrame(() => { if (!vif && parlant && !libre && cours === v.el && v.el.isConnected) montrer(v.el, 1); }); return r; }; }
 function etiquette(B, t) { const a = $('.phpos'); if (a) a.remove(); if (!t) return; const e = document.createElement('b'), r = B.el.getBoundingClientRect(); e.className = 'phpos'; e.textContent = t; e.style.left = r.left + r.width / 2 + 'px'; e.style.top = Math.max(2, r.top - 20) + 'px'; document.body.append(e); } // à cheval sur le bord de l'échiquier, sans cacher de pièce
 function fermer(revenir) {
   if (!vif) return; const { el, B, av, d, mk, k0 } = vif; vif = null; el.classList.remove('on'); etiquette(B, ''); if (mk.k !== k0) av.k = mk.k; if (B.marks === mk) B.marks = av;
@@ -47,18 +48,26 @@ function fermer(revenir) {
 }
 const tout = () => fermer(1); // on revoit tout
 /* Une phrase montre un autre moment de la partie ? Le premier toucher sur l'échiquier ramène à la partie, sans rien jouer */
-const retour = B => { if (!vif || vif.B !== B || !vif.d) return false; tout(); return true; };
-function montrer(el) {
-  let k = K.get(+el.dataset.p); const B = plateau(); if (!k || !B) return; if (vif && vif.el === el) return tout(); let d = null; try { d = dessin(k, el.textContent); } catch (e) {} if (!d) return; k = d.k;
-  const d0 = vif && vif.B === B ? vif.d : null, ici = d0 ? d0[0] : B.g, lm = d0 ? d0[1] : B.lastm; if (vif) fermer(0); const av = B.marks, avant = !!d.m && pareilles(d.g, ici), autre = k.pos ? !pareilles(d.g, ici) : !avant && !pareilles(d.T, ici); let pos = null; el.classList.add('on');
+const retour = B => { if (parlant) libre = 1; if (!vif || vif.B !== B) return false; if (vif.auto) { tout(); return false; } if (!vif.d) return false; tout(); return true; };
+/* Pendant qu'il parle, on reste sur la partie si c'est à toi de jouer, ou si tout ce que dit la phrase se voit déjà */
+function reste(d, V, B) { let joue = false; try { joue = !!B.o.can(B.g.t); } catch (e) {} const a = adapter(d, V); return joue ? 2 : a.o.length + a.f.length >= d.R.o.length + d.R.f.length ? 1 : 0; }
+function enVue(el) { const z = el.closest('.bas'); if (!z || z.scrollHeight < z.clientHeight + 4) return; const r = el.getBoundingClientRect(), b = z.getBoundingClientRect(); if (r.top < b.top + 6 || r.bottom > b.bottom - 6) z.scrollTo({ top: z.scrollTop + r.top - b.top - Math.max(8, (b.height - r.height) / 3), behavior: 'smooth' }); }
+function montrer(el, auto) { // auto : c'est Einstein qui parle
+  let k = K.get(+el.dataset.p); const B = plateau(); if (!k || !B) return; if (vif && vif.el === el) { if (auto) return; libre = 1; if (!vif.auto) return tout(); vif.auto = 0; return; } if (!auto) libre = 1; let d = null; try { d = dessin(k, el.textContent); } catch (e) {} if (!d) return auto && vif ? tout() : undefined; k = d.k;
+  const d0 = vif && vif.B === B ? vif.d : null, ici = d0 ? d0[0] : B.g, lm = d0 ? d0[1] : B.lastm; if (vif) fermer(0); const av = B.marks, avant = !!d.m && pareilles(d.g, ici), loin = k.pos ? !pareilles(d.g, ici) : !avant && !pareilles(d.T, ici), ici2 = auto && loin ? reste(d, ici, B) : 0, autre = loin && !ici2; let pos = null; el.classList.add('on');
   if (autre) { pos = [ici, lm]; B.marks = {}; poser(B, k.pos ? new Game(k.f) : new Game(d.T.fen()), k.pos ? 0 : d.m); } else if (d0) { B.marks = {}; poser(B, d0[0], d0[1]); }
-  const k0 = pos ? null : av.k, mk = { k: k0, s: adapter(d, B.g) }; B.marks = mk; vif = { el, B, av, d: pos, mk, k0 }; B.draw(); if (pos) etiquette(B, `${k.pos ? 'Avant ce coup' : d.m ? 'Juste après ce coup' : 'La position dont je parle'} · touche pour revenir`);
-  if ((S.phn || 0) < 9) { S.phn = 9; EIN.save(1); const a = $('.asph'); if (a) a.remove(); }
+  const k0 = pos ? null : av.k, s1 = ici2 && k.pos ? null : adapter(d, B.g), mk = s1 && s1.o.length + s1.f.length + s1.x.length + s1.q.length ? { k: k0, s: s1 } : av; B.marks = mk; vif = { el, B, av, d: pos, mk, k0, auto: !!auto }; if (mk !== av || d0) B.draw(); if (auto) enVue(el); if (pos) etiquette(B, `${k.pos ? 'Avant ce coup' : d.m ? 'Juste après ce coup' : 'La position dont je parle'} · touche pour revenir`);
+  if (!auto && (S.phn || 0) < 9) { S.phn = 9; EIN.save(1); const a = $('.asph'); if (a) a.remove(); }
 }
 document.addEventListener('click', e => { if (vif && !e.target.closest('.phz') && (vif.d || e.target.closest('button,a'))) tout(); }, true); // un bouton touché : tout revient d'abord comme avant
-document.addEventListener('click', e => { const el = e.target.closest(".phz"); if (el && !e.target.closest('button,a')) montrer(el); });
-document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains("phz")) { e.preventDefault(); montrer(e.target); } });
+const toucher = el => { montrer(el); if (vif && vif.el === el && window.VOIX && VOIX.redire) VOIX.redire(el); };
+document.addEventListener('click', e => { const el = e.target.closest(".phz"); if (el && !e.target.closest('button,a')) toucher(el); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains("phz")) { e.preventDefault(); toucher(e.target); } });
+/* ---------- Einstein parle : l'échiquier suit sa voix, phrase par phrase ---------- */
+let lu = null; const marque = b => { if (lu === b) return; if (lu) lu.classList.remove('lu'); lu = b; if (b) b.classList.add('lu'); };
+function suivre(el, bl) { cours = el && el.isConnected ? el : null; if (!parlant) return; marque(!cours && bl && bl.isConnected ? bl : null); if (lu) enVue(lu); if (libre || vif && !vif.auto) return; if (cours) montrer(cours, 1); else if (vif) tout(); }
+const debut = () => { parlant = 1; libre = 0; cours = null; marque(null); }, fin = () => { parlant = 0; cours = null; marque(null); if (vif && vif.auto) tout(); };
 /* Une nouvelle bulle : on oublie la phrase touchée. Les premières fois, une ligne dit que l'on peut toucher */
 function bulle() { if (vif && !vif.el.isConnected) tout(); const p = $('.prof'); if (!p || (S.phn || 0) > 5 || !p.querySelector(".phz")) return; S.phn = (S.phn || 0) + 1; const a = document.createElement('small'); a.className = 'asph'; a.textContent = 'Touche une phrase : l’échiquier te la montre.'; p.querySelector('.bulle').append(a); }
-return { t, couleurs, bulle, dessin, adapter, tout, retour, get en() { return vif; } };
+return { t, couleurs, bulle, dessin, adapter, tout, retour, suivre, debut, fin, get en() { return vif; } };
 })();

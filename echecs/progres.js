@@ -9,9 +9,9 @@ const plus = (k, n = 1) => { const j = auj(); j[k] = nb(j[k]) + n; };
 const TAILLE = 20, ECART = [0, 1, 3, 7, 14]; // jours de repos avant chaque passage
 const sec = ms => Math.max(1, Math.round(ms / 1000)), rangP = t => t === 1 ? '1er' : t + 'e';
 function creer() { // à ton niveau, avec d'abord tes points faibles, et pas plus de quatre problèmes du même genre
-  const r = monNiv().r, F = EIN.faibles(); let P = []; for (const e of [110, 180, 280, 9e3]) { P = PZ.filter(z => z.r && z.s.length < 8 && !S.pz[z.i] && Math.abs(nivPb(z) - r) < e); if (P.length > 80) break; }
+  const r = Math.max(560, monNiv().r + GUIDE.ecart()), F = EIN.faibles(), VG = GUIDE.PT[GUIDE.point()].v; let P = []; for (const e of [110, 180, 280, 9e3]) { P = PZ.filter(z => z.r && z.s.length < 8 && !S.pz[z.i] && Math.abs(nivPb(z) - r) < e); if (P.length > 80) break; }
   if (P.length < TAILLE) P = PZ.filter(z => z.s.length < 8 && Math.abs(nivPb(z) - r) < 300); const L = [], n = {}, prendre = (T, max) => { for (const z of mele(T)) { if (L.length >= max) break; const k = z.th || z.k; if (L.includes(z.i) || nb(n[k]) > 3) continue; n[k] = nb(n[k]) + 1; L.push(z.i); } };
-  prendre(P.filter(z => (z.tt || [z.th]).some(t => F.includes(t))), 8); prendre(P, TAILLE); if (L.length < TAILLE) for (const z of mele(P)) if (L.length < TAILLE && !L.includes(z.i)) L.push(z.i);
+  if (VG) prendre(P.filter(VG), 9); prendre(P.filter(z => (z.tt || [z.th]).some(t => F.includes(t))), VG ? 14 : 8); prendre(P, TAILLE); if (L.length < TAILLE) for (const z of mele(P)) if (L.length < TAILLE && !L.includes(z.i)) L.push(z.i);
   S.ser = { n: nb(S.serf) + 1, l: L.sort((a, b) => nivPb(PZI.get(a)) - nivPb(PZI.get(b))), t: 1, i: 0, q: JOUR(), r: [] }; save(); return S.ser;
 }
 const serie = () => { const s = S.ser; if (!s || !Array.isArray(s.l)) return null; if (s.l.some(i => !PZI.has(i))) s.l = s.l.filter(i => PZI.has(i)); return s.l.length ? s : null; };
@@ -33,19 +33,21 @@ const attente = () => { const s = serie(); return s && s.q > JOUR() ? s.q - JOUR
 
 /* ---------- La séance : des étapes choisies pour aujourd'hui, selon le temps que tu as ---------- */
 const ouvD2 = () => { const p = window.REPERT && REPERT.prochaine(); return p && p[1][2] < 3 ? p : null; }, finale = () => { const L = FIN.filter(f => !S.fin[f.t]).sort((a, b) => a.n - b.n); return L[0] || FIN[JOUR() % FIN.length]; };
+const suiv = () => GUIDE.lecon(); // la leçon qui répond à ton point du moment, sinon la suite du programme
 const ETA = { // t : titre, x : précision, fait : terminée ?, go : on y va, m : minutes
+  cas: { id: 'j7', t: () => 'Les cases à l’oreille', x: () => `Échauffement, palier ${TETE.palier()} sur 4`, fait: n => nb(auj().e) >= n, go: () => EIN.probleme('coord'), m: () => 1 },
   rev: { id: 'j0', t: () => 'Revoir mes erreurs', x: n => dusN() ? `${pl(Math.min(dusN(), Math.max(1, n - nb(auj().r))), 'position')} de tes parties et problèmes` : 'C’est fait pour aujourd’hui', fait: n => !dusN() || nb(auj().r) >= n, go: n => { const f = () => lancer(); f.muet = 1; reviser(EIN.dus().sort((a, b) => a[1].d - b[1].d).slice(0, Math.max(1, n - nb(auj().r))).map(x => x[0]), f); }, m: n => n * .7 },
   serie: { id: 'j4', t: () => { const s = serie(); return s ? `Ma série, ${rangP(s.t)} passage` : 'Ma série de 20 problèmes'; }, x: n => `${Math.min(n, nb(auj().s))} sur ${n}, à voir de plus en plus vite`, fait: n => nb(auj().s) >= n, go: () => EIN.probleme('serie'), m: n => n * .5 },
-  les: { id: 'j1', t: () => { const s = EIN.suivante(); return auj().l ? 'Leçon du jour' : s ? 'Leçon : ' + s[0].l[s[1]].t : 'Toutes les leçons sont vues'; }, x: () => auj().l ? `C’est fait, ${lecons()} sur ${NL}` : `${lecons()} sur ${NL} terminées`, fait: () => !!auj().l || !EIN.suivante(), go: () => { const s = EIN.suivante(); if (s) lecon(s[0], s[1]); }, m: () => 5 },
-  pb: { id: 'j2', t: (n, q) => { const d = (diagnostic()[0] || [])[0]; return `${q || n} problèmes${d && SUJ[d].th ? ' : ' + SUJ[d].n.toLowerCase() : ''}`; }, x: n => `${Math.min(n, nb(auj().p))} sur ${n} aujourd’hui`, fait: n => nb(auj().p) >= n, go: () => { const d = (diagnostic()[0] || [])[0]; EIN.probleme(d && SUJ[d].th || 'mix'); }, m: (n, q) => q || n },
+  les: { id: 'j1', t: () => { const s = suiv(); return auj().l ? 'Leçon du jour' : s ? 'Leçon : ' + s[0].l[s[1]].t : 'Toutes les leçons sont vues'; }, x: () => auj().l ? `C’est fait, ${lecons()} sur ${NL}` : `${lecons()} sur ${NL} terminées`, fait: () => !!auj().l || !suiv(), go: () => { const s = suiv(); if (s) lecon(s[0], s[1]); }, m: () => 5 },
+  pb: { id: 'j2', t: (n, q) => `${q || n} problèmes réglés pour toi`, x: n => `${Math.min(n, nb(auj().p))} sur ${n} aujourd’hui`, fait: n => nb(auj().p) >= n, go: () => EIN.probleme('guide'), m: (n, q) => q || n },
   ouv: { id: 'j5', t: () => { const p = window.REPERT && REPERT.prochaine(); return p ? 'Ouverture : ' + p[0].n : 'Choisir mes ouvertures'; }, x: () => { const p = REPERT.prochaine(); return auj().o ? 'C’est fait pour aujourd’hui' : p ? p[1][2] < 3 ? p[1][0] : 'Tu es à jour' : 'Trois simples, pour commencer'; }, fait: () => !!auj().o, go: () => { const p = REPERT.prochaine(); if (p) p[1][1](); else show('ouv'); }, m: () => 4 },
   fin: { id: 'j6', t: () => auj().f ? 'Une finale' : 'Une finale : ' + finale().t, x: () => `${Object.keys(S.fin).length} sur ${FIN.length} réussies`, fait: () => !!auj().f, go: () => EIN.finale(finale()), m: () => 4 },
   jeu: { id: 'j3', t: () => S.partie && S.partie.coach ? 'Reprendre avec ton coach' : 'Une partie avec ton coach', x: () => S.partie && S.partie.coach ? SEANCE.OBJ[S.partie.coach.o].t : SEANCE.objectif(), fait: () => !!auj().g, go: () => S.partie && S.partie.coach ? EIN.partie(S.partie) : SEANCE.ecran(), m: () => 15 }
 };
 const dusN = () => EIN.dus().length, lecons = () => Object.keys(S.les).length, TPS = [10, 20, 40], temps = () => TPS.includes(S.tps) ? S.tps : 20;
 function composer(m) {
-  const E = [], n = dusN(), d = due(), J = JOUR(), L = EIN.suivante(), O = ouvD2() || !(S.ovc || []).length; if (n) E.push(['rev', Math.min(n, m < 15 ? 4 : m < 30 ? 6 : 10)]); E.push(d ? ['serie', nb(auj().s) + Math.min(d, m < 15 ? 10 : TAILLE)] : ['pb', m < 15 || n ? 5 : 10]);
-  if (m < 15) E.push(L && (J % 2 || !O) ? ['les', 1] : O ? ['ouv', 1] : ['fin', 1]); else { if (L) E.push(['les', 1]); E.push(O && (J % 3 || !L) ? ['ouv', 1] : ['fin', 1]); }
+  const E = [], n = dusN(), d = due(), J = JOUR(), L = suiv(), G = GUIDE.point(), ec = TETE.echauffe && TETE.echauffe() && (m > 10 || J % 2), O = ouvD2() || !(S.ovc || []).length; if (ec) E.push(['cas', 1]); if (n) E.push(['rev', Math.min(n, m < 15 ? 4 : m < 30 ? 6 : 10)]); E.push(d ? ['serie', nb(auj().s) + Math.min(d, m < 15 ? 10 : TAILLE)] : ['pb', m < 15 || n ? 5 : 10]);
+  if (m < 15) E.push(L && (J % 2 || !O) ? ['les', 1] : G === 'finale' ? ['fin', 1] : O ? ['ouv', 1] : ['fin', 1]); else { if (L) E.push(['les', 1]); E.push(G === 'finale' ? ['fin', 1] : O && (G === 'ouverture' || J % 3 || !L) ? ['ouv', 1] : ['fin', 1]); }
   if (m > 30) { if (d) E.push(['pb', 5]); E.push(['jeu', 1]); } return E;
 }
 function seance() { // fixée pour la journée ; elle change seulement si tu changes de durée
@@ -58,7 +60,7 @@ function lancer() { // commence, continue ou termine : toujours le même bouton
 }
 const bout = k => { if (!en || etape !== k) return null; const x = seance().e[no]; fil(); if (!x || x[0] !== k || !faite(x)) return null; return [ici() < 0 ? 'Finir ma séance' : 'Étape suivante', lancer]; }; // le bouton à montrer quand l'étape est faite
 function apresOeil() { // dans la séance : d'abord repérer les pièces sans défense, puis les prendre en vrai
-  if (!en || etape !== 'pb') return false; const x = seance().e[no]; if (!x) return false; if (faite(x)) { lancer(); return true; } if (nb(auj().p) * 2 < x[1]) return false; EIN.probleme('Pièce en prise'); return true;
+  if (!en || etape !== 'pb') return false; const x = seance().e[no]; if (!x) return false; if (faite(x)) { lancer(); return true; } if (nb(auj().p) * 2 < x[1]) return false; EIN.probleme('guide'); return true;
 }
 function passe(t) { if (!garde && en && !(t === 'pb' && etape === 'pb')) { en = 0; fil(); } } // tu es parti ailleurs : la séance attend sur l'accueil
 function fil() { // un trait par étape, tout en haut
@@ -74,26 +76,26 @@ function terminer() {
   prof(`<b>${pick(['Voilà du bon travail.', 'Séance bouclée.', 'C’est ainsi qu’on devient fort.'])}</b> ${n > 2 ? `${n} jours d’affilée : la régularité bat le talent.` : 'Un peu chaque jour vaut mieux que beaucoup le dimanche.'}${dm ? ` Demain, ${pl(dm, 'position')} à revoir.` : ''}`, 'joie');
   $('#ret').onclick = () => show('cours'); on('enc', () => show('cours')); on('plu', () => { s.e.push(j.g ? ['pb', nb(j.p) + 5, 5] : ['jeu', 1]); save(); lancer(); });
 }
-const reste = () => seance().e.filter(x => !faite(x)).map(([k, n]) => ({ rev: `${pl(Math.min(dusN(), n), 'erreur')} à revoir`, serie: 'ta série de problèmes', les: 'une leçon', pb: pl(Math.max(1, n - nb(auj().p)), 'problème'), ouv: 'une ouverture', fin: 'une finale', jeu: 'une partie' })[k]); // pour le rappel quotidien
+const reste = () => seance().e.filter(x => !faite(x)).map(([k, n]) => ({ cas: 'les cases à l’oreille', rev: `${pl(Math.min(dusN(), n), 'erreur')} à revoir`, serie: 'ta série de problèmes', les: 'une leçon', pb: pl(Math.max(1, n - nb(auj().p)), 'problème'), ouv: 'une ouverture', fin: 'une finale', jeu: 'une partie' })[k]); // pour le rappel quotidien
 
 /* L'accueil : le temps que tu as, un bouton, et le détail */
 function accueil() {
   noterSemaine(); const s = seance(), i = ici(), E = s.e.some(x => x[0] === 'jeu') ? s.e : [...s.e, ['jeu', 1]], mn = s.e.filter(x => !faite(x)).reduce((t, [k, n, q]) => t + ETA[k].m(n, q), 0), commence = s.e.some(faite), w = bilanPret();
   return `${w ? `<div class="band"><button id="bsem"><b>Ton bilan de la semaine est prêt</b><small>Ce qui a progressé, et tes trois objectifs</small></button></div>` : ''}<section class="sea"><div class="seat"><h2>Ma séance</h2><div class="tps" role="group" aria-label="Temps disponible">${TPS.map(m => `<button data-m="${m}" aria-pressed="${m === s.m}">${m} min</button>`).join('')}</div></div>
-<button class="btn" id="go1">${i < 0 ? 'Encore un peu' : commence ? `Reprendre, étape ${i + 1} sur ${s.e.length}` : 'Commencer'}</button><p class="info">${i < 0 ? `<b>Séance faite.</b> ${suite() > 1 ? `${suite()} jours d’affilée.` : 'À demain.'}` : `Tout s’enchaîne tout seul, environ ${Math.max(3, Math.round(mn))} minutes.`}</p></section>
+<button class="btn" id="go1">${i < 0 ? 'Encore un peu' : commence ? `Reprendre, étape ${i + 1} sur ${s.e.length}` : 'Commencer'}</button><p class="info">${i < 0 ? `<b>Séance faite.</b> ${suite() > 1 ? `${suite()} jours d’affilée.` : 'À demain.'}` : `Tout s’enchaîne tout seul, environ ${Math.max(3, Math.round(mn))} minutes.`}</p>${GUIDE.carte()}</section>
 <div class="jour">${E.map(([k, n, q], x) => `<button id="${ETA[k].id}" data-e="${k}" class="${faite([k, n]) ? 'fait' : ''}">${box(faite([k, n]))}<span>${ETA[k].t(n, q)}<small>${x >= s.e.length ? 'En plus, si tu as le temps' : ETA[k].x(n)}</small></span></button>`).join('')}`;
 }
 function brancher() {
-  on('go1', () => { if (ici() < 0) { const s = seance(), j = auj(); s.e.push(j.g ? ['pb', nb(j.p) + 5, 5] : ['jeu', 1]); save(); } lancer(); }); on('bsem', () => semaine(1));
+  on('go1', () => { if (ici() < 0) { const s = seance(), j = auj(); s.e.push(j.g ? ['pb', nb(j.p) + 5, 5] : ['jeu', 1]); save(); } lancer(); }); on('bsem', () => semaine(1)); GUIDE.brancher();
   app.querySelectorAll('.tps [data-m]').forEach(b => b.onclick = () => { S.tps = +b.dataset.m; save(); show('cours'); });
-  app.querySelectorAll('.jour [data-e]').forEach(b => b.onclick = () => { const k = b.dataset.e, i = seance().e.findIndex(x => x[0] === k && !faite(x)); if (k === 'rev' && !dusN()) return reviser(true); if (k === 'les' && !EIN.suivante()) return; if (i < 0) { if (k === 'serie' && !due()) return serieFiche(); return ETA[k].go(k === 'rev' ? dusN() : 1); } en = 1; if (!t0) t0 = Date.now(); etape = k; no = i; garde = 1; try { ETA[k].go(seance().e[i][1]); } finally { garde = 0; } fil(); });
+  app.querySelectorAll('.jour [data-e]').forEach(b => b.onclick = () => { const k = b.dataset.e, i = seance().e.findIndex(x => x[0] === k && !faite(x)); if (k === 'rev' && !dusN()) return reviser(true); if (k === 'les' && !suiv()) return; if (i < 0) { if (k === 'serie' && !due()) return serieFiche(); return ETA[k].go(k === 'rev' ? dusN() : 1); } en = 1; if (!t0) t0 = Date.now(); etape = k; no = i; garde = 1; try { ETA[k].go(seance().e[i][1]); } finally { garde = 0; } fil(); });
 }
 function serieFiche() { const a = attente(), s = serie(); const d = fenetre('Ma série', `<p>${s ? `Tu as fini le ${rangP(s.t - 1)} passage. Laisse reposer : le suivant est ${a > 1 ? `dans ${a} jours` : 'demain'}.` : 'Ta prochaine série arrive demain.'}</p><p>Refaire les mêmes problèmes, de plus en plus vite, c’est ce qui apprend à voir les bonnes idées sans les chercher.</p>${s ? '<div class="bcb"><button class="btn" id="sok">D’accord</button><button class="btn alt" id="snow">La refaire maintenant</button></div>' : ''}`); const f = (id, g) => { const b = d.querySelector('#' + id); if (b) b.onclick = () => { window.lexFermer(); g(); }; }; f('sok', () => {}); f('snow', () => { s.q = JOUR(); save(); EIN.probleme('serie'); }); }
 
 /* ---------- Le carnet : ce que tu as fait chaque jour, et une photo au début de chaque semaine ---------- */
 let dern = Date.now();
 function journal() { // appelé à chaque sauvegarde, sans rien enregistrer lui-même
-  const j = auj(), J = JOUR(), T = S.jl = S.jl || {}, x = T[J] = T[J] || {}; for (const k of ['p', 's', 'k', 'l', 'o', 'g', 'r', 'f', 'L']) if (nb(j[k]) > nb(x[k])) x[k] = nb(j[k]);
+  const j = auj(), J = JOUR(), T = S.jl = S.jl || {}, x = T[J] = T[J] || {}; for (const k of ['p', 's', 'k', 'l', 'o', 'g', 'r', 'f', 'L', 'e']) if (nb(j[k]) > nb(x[k])) x[k] = nb(j[k]);
   const n = Date.now(), d = n - dern; dern = n; if (d > 0 && d < 18e4) x.t = nb(x.t) + Math.round(d / 1000); const K = Object.keys(T); if (K.length > 75) for (const k of K.sort((a, b) => a - b).slice(0, K.length - 75)) delete T[k];
 }
 const sem = J => Math.floor((J + 3) / 7), lundi = w => w * 7 - 3; // le jour 0 était un jeudi
