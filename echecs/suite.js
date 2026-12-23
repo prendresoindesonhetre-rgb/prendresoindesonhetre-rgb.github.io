@@ -205,13 +205,14 @@ function cause(g, u, l, o) { // pourquoi ce coup est bon ou mauvais ; o.vj : év
   if (o.G > 1 && (o.vj || 0) > -29000 && solde(g, [u, ...l], g.t, { faute: 1 }) >= 0) return `il laisse passer une occasion de gagner ${points(o.G)}`; const D = defauts(g, u, l, [], 0, -(o.vj || 0), qui); if (D.length) return D[0][0]; const h = new Game(g.fen()); h.make(h.find(u)); if (l[0] && solde(g, [u, ...l], g.t, { faute: 1 }) < 0) { const x = raisons(h, l[0], l, o.vj || 0, -qui).filter(t => /^il (?!pare|force|contrôle|améliore)/.test(t))[0]; const y = x && x.replace(/^il /, '').replace(/ : .*$/, ''); return `il n’empêche pas ${nc(h.san(h.find(l[0]), 1))}${!x ? ', son meilleur coup' : /, qu/.test(y) ? ` : ce coup ${y}` : `, qui ${y}`}`; } if (o.G > 1) return `il laisse passer une occasion de gagner ${points(o.G)}`;
   const deja = raisons(g, u, [u], 0, qui), R = o.b && o.b[0] !== u ? raisons(g, o.b[0], o.b, o.bv || 0, qui).filter(x => !deja.includes(x)).map(fallait).filter(Boolean) : []; const utile = deja.find(x => /^il (attaque|menace|cloue|enfile|démasque|donne échec|protège|renforce|soutient)/.test(x)), gagne = solde(g, [u, ...l], g.t, { faute: 1 }) > 0; return R.length ? `${gagne ? 'il rapporte moins que le meilleur coup' : utile ? `${utile.replace(/( :| et garde).*$/, '')}, mais ce n’est pas le plus utile ici` : 'il ne menace rien d’important'}. Il valait mieux ${R[0]}` : o.b && o.b[0] && g.find(o.b[0]) ? `il y avait bien mieux : ${nc(g.san(g.find(o.b[0]), 1))}${(t => /^il (?!améliore)/.test(t) ? `, qui ${t.slice(3)}` : '')(cause(g, o.b[0], o.b.slice(1), { c: o.c, vj: o.bv }))}` : 'il y avait un coup nettement plus utile';
 }
-const deux = (p, q) => `<b>Pourquoi :</b> ${p}.${q ? `<br><b>Conséquence :</b> ${q}.` : ''}`;
+/* k : de quoi parlent ces phrases, pour pouvoir les toucher (voir phrases.js) */
+const deux = (p, q, k) => { const f = x => k && window.PHR ? PHR.t(x, k) : x; return `<b>Pourquoi :</b> ${f(p + '.')}${q ? `<br><b>Conséquence :</b> ${f(q + '.')}` : ''}`; };
 /* u : le coup, l : la suite probable après lui ; o : { c: mon camp, vj, b, bv: la meilleure suite et son évaluation pour celui qui joue, faute, def, peut } */
 function parts(fen, u, l, o) { // [pourquoi, conséquence]
   const g = new Game(fen), deb = g.t === o.c, L = [u, ...l], G = o.faute && deb && o.b ? Math.max(0, bilanMat(g, o.b) - Math.max(0, bilanMat(g, L))) : 0, q = { ...o, G, v: (deb ? 1 : -1) * (o.vj || 0), av: o.bv === undefined ? undefined : (deb ? 1 : -1) * o.bv };
   return [cause(g, u, l, q), consequence(g, L, o.c, q)];
 }
-const explique = (...a) => deux(...parts(...a));
+const explique = (fen, u, l, o) => deux(...parts(fen, u, l, o), { f: fen, u, l, c: o.c, b: o.b });
 /* Un coup refusé dans un problème : pourquoi, la conséquence, la suite qui le montre. sol : le bon coup et sa suite ; k : le type de problème */
 async function refus(fen, u, sol, k) {
   const g = new Game(fen), h = new Game(fen), c = g.t, nom = `<b>${cap0(EIN.mots(nc(g.san(g.find(u), 1))))} ?</b><br>`; h.make(h.find(u)); const o = h.over(); if (o) return { t: nom + deux(o === 'pat' ? 'c’est pat, il ne peut plus jouer' : 'la partie s’arrête là', 'la partie est nulle, tu ne gagnes rien') };
@@ -219,7 +220,8 @@ async function refus(fen, u, sol, k) {
   const fuit = p > 1 && p < 6 && enPrise(h, a) && (() => { const q = new Game(h.fen()); q.make(q.find(x.uci)); return !enPrise(q, to(y)); })(), D = x.v > 60 ? defauts(new Game(fen), u, l, [], 0, x.v, 1) : [];
   let G = 0; if (!mat) { let S1 = sol; if (sol.length < 3) { const z = (await ask({ start: fen, u: sol.slice(0, 1) }, { ms: 250, pv: 1 })).list[0]; if (z) S1 = [sol[0], ...(z.pv || [z.uci]).slice(0, 7)]; G = Math.max(0, bilanMat(g, S1)); if (G < 2) G = 0; } else G = Math.max(0, gain(butin(g, sol))); }
   const vite = N > 1 ? `en ${N} coups` : 'tout de suite', gagne = G ? `, alors que tu pouvais gagner ${points(G)}` : ''; let t, q;
-  if (perd) { t = D.length ? D[0][0] : `il n’empêche pas ${rep}`; if (mat) t = `ce n’est pas mat, et ${t}`; q = consequence(g, [u, ...l], c, { faute: 1, v: -x.v }); }
+  const suite1 = () => { const w = raisons(h, x.uci, l, x.v, -1).filter(t => /^il (?!pare|force|contrôle|améliore)/.test(t))[0], y = w && w.replace(/^il /, '').replace(/ : .*$/, ''); return !w ? ', son meilleur coup' : /, qu/.test(y) ? ` : ce coup ${y}` : `, qui ${y}`; };
+  if (perd) { t = D.length ? D[0][0] : `il n’empêche pas ${rep}${suite1()}`; if (mat) t = `ce n’est pas mat, et ${t}`; q = consequence(g, [u, ...l], c, { faute: 1, v: -x.v }); }
   else if (x.v < -29000) { const n = Math.ceil((Chess.MATE + x.v) / 2) + 1; t = 'il gagne aussi, mais moins vite'; q = mat && n > N ? `tu ferais mat en ${n} coups au lieu de ${N}` : `tu ferais mat en ${n} coups`; }
   else if (mat) { t = `ce n’est pas mat${N > 1 ? ' à temps' : ''}, il peut répondre ${rep}`; q = `son roi s’en sort, alors que tu pouvais faire mat ${vite}`; }
   else if (fuit) { t = `il laisse à ${son(h, a)}, que tu attaquais, le temps de partir`; q = `il répond ${rep}, et tu ne gagnes plus rien${gagne}`; }
@@ -227,7 +229,7 @@ async function refus(fen, u, sol, k) {
   else if (x.v > 60) { t = D.length ? D[0][0] : 'il ne répond pas au vrai danger'; const E = etat((() => { const z = new Game(h.fen()); for (const w of l.slice(0, 4)) { const m = z.find(w); if (!m) break; z.make(m); } return z; })(), c); q = `il répond ${rep}, et ${E.length ? E[0] : 'c’est lui qui mène le jeu'}${gagne}`; }
   else if (x.v < -150) { t = 'il est correct, mais il laisse passer bien plus fort'; q = `après ${rep}, tu gardes l’avantage${gagne}`; }
   else { t = 'il ne menace rien d’assez fort'; q = `il répond ${rep}, et tu n’as rien gagné${gagne}`; }
-  return { t: nom + deux(t, q), l: [u, ...l], v: -x.v, mieux: mat ? `Le bon coup, lui, fait mat ${vite}.` : G ? `Le bon coup, lui, te fait gagner ${points(G)}.` : perd ? 'Un autre coup évite ça.' : 'Un autre coup te laisse une position solide.' };
+  return { t: nom + deux(t, q, { f: fen, u, l, c }), l: [u, ...l], v: -x.v, mieux: mat ? `Le bon coup, lui, fait mat ${vite}.` : G ? `Le bon coup, lui, te fait gagner ${points(G)}.` : perd ? 'Un autre coup évite ça.' : 'Un autre coup te laisse une position solide.' };
 }
 let F = null; // lecture en cours
 /* B : l'échiquier ; fen, l : la position et les coups ; o : { c: mon camp, faute: le premier coup est une erreur, v: évaluation finale pour moi, mieux: ce que rapportait le bon coup, def, fin: texte du dernier bouton } */
@@ -237,8 +239,8 @@ function film(B, fen, l, o) {
   barre.className = 'filmb'; ruban.className = 'filmr'; z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); P.after(ruban); document.body.classList.add('film');
   function aller(x, an) {
     x = Math.max(1, Math.min(O.length, x)); if (x === n) return; const suit = x === n + 1; n = x; const q = new Game(fen); let m = 0, d0 = 0; for (const y of O.slice(0, n)) { m = q.find(y.u); q.make(m); } if (n > 1) d0 = O[n - 2].s;
-    const y = O[n - 1], moi = y.w === o.c, d = y.s * sg, fin = n === O.length; const avt = new Game(fen); for (const w of O.slice(0, n - 1)) avt.make(avt.find(w.u)); const SG = window.SIGNES ? SIGNES.lire(avt, m, y.t, o.c) : null; B.marks = SG && (SG.f.length || SG.o.length) ? { s: SG } : { [moi ? 'a' : 'b']: y.u.slice(0, 4) }; B.el.querySelectorAll('.plus').forEach(e => e.remove()); B.set(q, m, an && suit); if (an && suit) flotter(B, (y.s - d0) * sg, to(m)); if ($('#mat')) bandeau(q, o.c);
-    prof(`<b>${moi ? 'Toi' : 'Lui'} : ${y.san}.</b> ${o.faute && n === 1 ? y.t.replace(/([Ee])n acceptant d’être capturée?/, (x, e) => (e === 'E' ? 'M' : 'm') + 'ais cette pièce peut être prise') : y.t}${fin ? '<br>' + bilan(O, q, o, sg) : ''}`, fin ? (d < 0 || (y.mat && !moi) ? 'severe' : o.faute ? 'pense' : 'joie') : 'pense');
+    const y = O[n - 1], moi = y.w === o.c, d = y.s * sg, fin = n === O.length; const avt = new Game(fen); for (const w of O.slice(0, n - 1)) avt.make(avt.find(w.u)); const RS = O.slice(n).map(w => w.u), SG = window.SIGNES ? SIGNES.lire(avt, m, EIN.mots(y.t), o.c, { l: RS }) : null, PH = x => window.PHR ? PHR.t(x, { f: avt.fen(), u: y.u, l: RS, c: o.c }) : x; B.marks = SG && (SG.f.length || SG.o.length) ? { s: SG } : { [moi ? 'a' : 'b']: y.u.slice(0, 4) }; B.el.querySelectorAll('.plus').forEach(e => e.remove()); B.set(q, m, an && suit); if (an && suit) flotter(B, (y.s - d0) * sg, to(m)); if ($('#mat')) bandeau(q, o.c);
+    prof(`<b>${moi ? 'Toi' : 'Lui'} : ${y.san}.</b> ${PH(o.faute && n === 1 ? y.t.replace(/([Ee])n acceptant d’être capturée?/, (x, e) => (e === 'E' ? 'M' : 'm') + 'ais cette pièce peut être prise') : y.t)}${fin ? '<br>' + bilan(O, q, o, sg) : ''}`, fin ? (d < 0 || (y.mat && !moi) ? 'severe' : o.faute ? 'pense' : 'joie') : 'pense');
     ruban.innerHTML = `${$('#mat') ? '' : `<span class="pts ${d > 0 ? 'av' : d < 0 ? 're' : ''}" title="Points gagnés ou perdus depuis le début de la suite">${enPoints(d) || '='}</span>`}${fig.map((t, i) => `<button data-f="${i + 1}" class="${i + 1 === n ? 'on' : i < n ? 'vu' : ''}" aria-label="Coup ${i + 1}">${t}</button>`).join('')}`;
     barre.innerHTML = `${bi('flp', 'prev', 'Coup précédent', n < 2 ? 'disabled' : '')}<button class="btn" id="fls">${fin ? o.fin || 'J’ai compris' : 'Coup suivant'}</button><button class="btn alt" id="flf">${fin ? o.autre || 'Revoir' : 'Fermer'}</button>`;
     on('flp', () => aller(n - 1)); on('fls', () => { if (!fin) return aller(n + 1, 1); fermer(); if (o.jouer) o.jouer(); }); on('flf', () => { if (!fin || o.autre) return fermer(); n = 0; depart(); });
@@ -260,7 +262,7 @@ function cartes(B, fen, K, o = {}) {
   barre.className = 'filmb'; ruban.className = 'filmr cartes'; z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); P.after(ruban); document.body.classList.add('film');
   function aller(x) {
     x = Math.max(0, Math.min(K.length - 1, x)); if (x === n) return; const k = K[x], fin = x === K.length - 1, U = k.u || [], suit = x === n + 1 && U.length; n = x; const q = new Game(fen); let m = 0; for (const u of U) { const y = q.find(u); if (!y) break; m = y; q.make(y); }
-    B.marks = { s: k.s || null }; B.set(q, m, suit); if ($('#mat')) bandeau(q, o.c); prof(k.t, k.h || 'pense'); bas.scrollTop = 0;
+    B.marks = { s: k.s || null }; B.set(q, m, suit); if ($('#mat')) bandeau(q, o.c); prof(window.PHR ? PHR.t(k.t, { f: q.fen(), u: '', c: o.c || q.t }) : k.t, k.h || 'pense'); bas.scrollTop = 0;
     ruban.innerHTML = K.map((y, i) => `<button data-f="${i}" class="${i === n ? 'on' : i < n ? 'vu' : ''}">${y.n}</button>`).join('');
     barre.innerHTML = `${bi('flp', 'prev', 'Revenir', n ? '' : 'disabled')}<button class="btn" id="fls">${fin ? o.fin || 'J’ai compris' : 'Suivant'}</button><button class="btn alt" id="flf">${fin ? 'Revoir' : o.passer || 'Fermer'}</button>`;
     on('flp', () => aller(n - 1)); on('fls', () => fin ? fermer() : aller(n + 1)); on('flf', () => { if (!fin) return fermer(); n = -1; aller(0); });

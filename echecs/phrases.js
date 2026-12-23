@@ -1,0 +1,63 @@
+/* Toucher une phrase d'Einstein : l'échiquier n'allume que ce qu'elle dit. Vert : tes pièces ; rouge : les siennes.
+   t(texte, k) prépare un texte ; k : { f: la position avant le coup, u: le coup dont on parle ('' si l'on parle de la position), l: la suite connue après lui, b: la meilleure suite, quand ce coup n'est pas le bon, c: le camp de celui qui lit, sol: un coup à ne pas dévoiler, pos: montrer la position d'avant le coup } */
+window.PHR = (() => {
+const { Game, from, to, name } = Chess, { $, S } = EIN, K = new Map(); let no = 0, vif = null;
+const MIEUX = /^il (?:valait mieux|y avait (?:bien )?mieux)/i, nu = h => String(h).replace(/<svg[^]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(), lettre = s => /[a-zà-ÿ]{3}/i.test(s);
+
+/* ---------- Ce que dit une phrase, dans la position dont elle parle ---------- */
+function dessin(k, s) {
+  const mieux = k.b && k.b[0] && MIEUX.test(nu(s).replace(/^Pourquoi\s*:\s*/, '')); if (mieux) k = { ...k, u: k.b[0], l: k.b.slice(1), pos: 1 }; // « il valait mieux… » : un autre coup, dans la même position
+  const g = new Game(k.f), m = k.u ? g.find(k.u) : 0; if (k.u && !m) return null; const t = EIN.mots(nu(s)).replace(/\u00a0/g, ' ').replace(/^(?:Pourquoi|Conséquence|Son idée|Le danger|L’idée|À savoir|À retenir|Ton plan|Nouveau plan|D’abord)[^:.]{0,24}:\s*/, '').replace(mieux ? /^il (?:valait (?:bien )?mieux|y avait (?:bien )?mieux)\s*:?\s*/i : /^$/, ''); if (!lettre(t)) return null;
+  const T = new Game(k.f); if (m) T.make(T.find(k.u)); const R = SIGNES.lire(g, m, t, k.c, { l: k.l, autre: mieux }), z = m ? to(m) : -1, w = m ? g.t * k.c : 0;
+  if (k.sol) R.f = R.f.filter(x => name(x[0]) + name(x[1]) !== k.sol.slice(0, 4)); const rien = !R.o.length && !R.f.length && !R.x.length && !R.q.length;
+  if (m && T.b[z]) { // la pièce qui vient de jouer : entourée quand c'est elle qui agit
+    const e0 = (R.e || []).find(x => x.p), autre = e0 && e0.i < 6 && e0.s >= 0 && e0.s !== z, sujet = mieux || !autre && /^(?:l’erreur ?! ?)?(?:mais |et |ensuite,? )?(?:ce|cet|cette|ton|ta|son|sa|le|la|un|une|il|elle|tu (?:prends|reprends|gagnes|menaces|attaques|donnes|forces|ouvres)|(?:écarte|sauve|recule|retire|replace) (?:ton|ta|son|sa))\s/i.test(t) || R.f.some(x => x[0] === z);
+    if (rien && !sujet) return null; if ((sujet || (R.e || []).some(x => x.z)) && !R.o.some(x => x[0] === z)) R.o.push([z, w]); if (rien) { R.f.push([from(m), z, w, 0]); R.q.push([from(m), w], [z, w]); } // « ton fou recule » : le coup lui-même
+  } else if (rien) return null;
+  return { R, T, g, m, k };
+}
+/* La phrase parle d'une position ; l'échiquier en montre peut-être une autre (avant le coup, ou après la réponse) : chaque pièce est retrouvée là où elle est */
+function adapter({ R, T, g, m, k }, V) {
+  if (pareilles(T, V)) return R; const avant = !!m && pareilles(g, V), z = m ? to(m) : -1;
+  const ou = q => { const p = T.b[q]; if (!p || V.b[q] === p) return q; if (avant && q === z) return from(m); for (let s = 0; s < 120; s++) if (!(s & 136) && V.b[s] === p && T.b[s] !== p) return s; return -1; };
+  const o = R.o.map(([q, c]) => [ou(q), c]).filter(x => x[0] >= 0), f = R.f.map(([a, b, c, p]) => [avant && a === z ? z : ou(a), T.b[b] ? ou(b) : b, c, p]).filter(x => x[0] >= 0 && x[1] >= 0 && x[0] !== x[1]), q = R.q.slice();
+  if (avant) { const w = g.t * k.c; if (!f.some(x => x[0] === from(m) && x[1] === z)) f.unshift([from(m), z, w, 0]); if (!q.some(x => x[0] === z)) q.push([from(m), w], [z, w]); if (V.b[z] && !o.some(x => x[0] === z)) o.push([z, -w]); } /* et la pièce qu'il prend */
+  return { o, f, x: R.x, q };
+}
+
+/* ---------- Dans le texte ---------- */
+const COUPE = /((?:(?<=[.!?…])|(?<=[.!?…]<\/b>)|(?<=[.!?…]<\/span>))\s+|<br\s*\/?>|<\/?(?:p|li|ol|h4|div)[^>]*>|\s;\s)/;
+function t(h, k) {
+  if (!h || !k || !k.f || !window.SIGNES) return h || ''; const id = ++no; K.set(id, k); if (K.size > 500) K.delete(K.keys().next().value);
+  return String(h).split(COUPE).map(s => { if (!s || COUPE.test(s) && !lettre(nu(s)) || /<button|class="phz"/.test(s)) return s || ''; const ou = (s.match(/<[a-z][^>]*[^/]>|<[a-z]>/gi) || []).length, fe = (s.match(/<\/[a-z]+>/gi) || []).length; if (ou !== fe) return s; let d = null; try { d = dessin(k, s); } catch (e) {} return d ? `<span class="phz" role="button" tabindex="0" data-p="${id}">${s}</span>` : s; }).join('');
+}
+/* Tes pièces en vert, les siennes en rouge, comme sur l'échiquier */
+const couleurs = h => String(h).replace(/(<svg[^]*?<\/svg>|<[^>]+>)|(?<![\wÀ-ÿ’'-])(ton|ta|tes|son|sa|ses)((?:\s|\u00a0)+(?:(?:petit|bon|bonne|mauvais|autre|autres|deux|deuxième|beau|grand|vrai|dernier|dernière)(?:\s|\u00a0)+)*(?:pions?|cavaliers?|fous?|tours?|dames?|roi)(?![\wÀ-ÿ])(?:(?:\s|\u00a0)+[a-h][1-8](?![\wÀ-ÿ]))?)/gi, (m, b, p, r) => b ? m : `<span class="${/^t/i.test(p) ? 'tpc' : 'spc'}">${p}${r}</span>`);
+
+/* ---------- Toucher ---------- */
+const plateau = () => ($('#ech') || {}).board, pareilles = (a, b) => { for (let s = 0; s < 120; s++) if (!(s & 136) && a.b[s] !== b.b[s]) return false; return true; };
+let interne = 0; const poser = (B, g, m) => { interne++; try { B.set(g, 0); B.lastm = m || 0; B.draw(); } finally { interne--; } };
+/* L'échiquier change tout seul (un coup vient d'être joué) : la phrase s'éteint, et ses dessins avec elle */
+{ const Q = EIN.Board.prototype, set0 = Q.set; Q.set = function (...a) { if (vif && vif.B === this && !interne) fermer(0); return set0.apply(this, a); }; }
+function etiquette(B, t) { const a = $('.phpos'); if (a) a.remove(); if (!t) return; const e = document.createElement('b'), r = B.el.getBoundingClientRect(); e.className = 'phpos'; e.textContent = t; e.style.left = r.left + r.width / 2 + 'px'; e.style.top = Math.max(2, r.top - 20) + 'px'; document.body.append(e); } // à cheval sur le bord de l'échiquier, sans cacher de pièce
+function fermer(revenir) {
+  if (!vif) return; const { el, B, av, d, mk, k0 } = vif; vif = null; el.classList.remove('on'); etiquette(B, ''); if (mk.k !== k0) av.k = mk.k; if (B.marks === mk) B.marks = av;
+  if (revenir && B.el.isConnected) { if (d) poser(B, d[0], d[1]); else B.draw(); }
+}
+const tout = () => fermer(1); // on revoit tout
+/* Une phrase montre un autre moment de la partie ? Le premier toucher sur l'échiquier ramène à la partie, sans rien jouer */
+const retour = B => { if (!vif || vif.B !== B || !vif.d) return false; tout(); return true; };
+function montrer(el) {
+  let k = K.get(+el.dataset.p); const B = plateau(); if (!k || !B) return; if (vif && vif.el === el) return tout(); let d = null; try { d = dessin(k, el.textContent); } catch (e) {} if (!d) return; k = d.k;
+  const d0 = vif && vif.B === B ? vif.d : null, ici = d0 ? d0[0] : B.g, lm = d0 ? d0[1] : B.lastm; if (vif) fermer(0); const av = B.marks, avant = !!d.m && pareilles(d.g, ici), autre = k.pos ? !pareilles(d.g, ici) : !avant && !pareilles(d.T, ici); let pos = null; el.classList.add('on');
+  if (autre) { pos = [ici, lm]; B.marks = {}; poser(B, k.pos ? new Game(k.f) : new Game(d.T.fen()), k.pos ? 0 : d.m); } else if (d0) { B.marks = {}; poser(B, d0[0], d0[1]); }
+  const k0 = pos ? null : av.k, mk = { k: k0, s: adapter(d, B.g) }; B.marks = mk; vif = { el, B, av, d: pos, mk, k0 }; B.draw(); if (pos) etiquette(B, `${k.pos ? 'Avant ce coup' : d.m ? 'Juste après ce coup' : 'La position dont je parle'} · touche pour revenir`);
+  if ((S.phn || 0) < 9) { S.phn = 9; EIN.save(1); const a = $('.asph'); if (a) a.remove(); }
+}
+document.addEventListener('click', e => { if (vif && !e.target.closest('.phz') && (vif.d || e.target.closest('button,a'))) tout(); }, true); // un bouton touché : tout revient d'abord comme avant
+document.addEventListener('click', e => { const el = e.target.closest(".phz"); if (el && !e.target.closest('button,a')) montrer(el); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains("phz")) { e.preventDefault(); montrer(e.target); } });
+/* Une nouvelle bulle : on oublie la phrase touchée. Les premières fois, une ligne dit que l'on peut toucher */
+function bulle() { if (vif && !vif.el.isConnected) tout(); const p = $('.prof'); if (!p || (S.phn || 0) > 5 || !p.querySelector(".phz")) return; S.phn = (S.phn || 0) + 1; const a = document.createElement('small'); a.className = 'asph'; a.textContent = 'Touche une phrase : l’échiquier te la montre.'; p.querySelector('.bulle').append(a); }
+return { t, couleurs, bulle, dessin, adapter, tout, retour, get en() { return vif; } };
+})();
