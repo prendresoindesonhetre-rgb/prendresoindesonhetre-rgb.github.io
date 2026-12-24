@@ -14,7 +14,7 @@ function compter(b, ms, f) {
 const lire = () => { const z = $('.prof .bulle'); return Math.max(7000, Math.min(17000, 3000 + 65 * (z ? z.textContent.length : 0))); }; /* le temps de lire la bulle tranquillement */
 function bientot(b, f) { if (S.fauto === 0) return; if (window.VOIX && VOIX.on) VOIX.apres(() => compter(b, 5000, f)); else compter(b, lire(), f); } /* s'il parle, on attend qu'il ait fini */
 /* ---------- Un mot sur le bord de l'échiquier : ce que l'on regarde, et comment revenir ---------- */
-function placer() { if (!L) return; const e = $('#ech'); if (!e || !L.isConnected) return mot(''); const r = e.getBoundingClientRect(); L.style.left = r.left + r.width / 2 + 'px'; L.style.top = Math.max(2, r.top - 19) + 'px'; }
+function placer() { if (!L) return; const e = $('#ech'); if (!e || !L.isConnected) return mot(''); const r = e.getBoundingClientRect(); L.style.left = r.left + r.width / 2 + 'px'; L.style.top = Math.min(innerHeight - 29, r.bottom - 7) + 'px'; }
 function mot(t) {
   if (!t) { if (L) { L.remove(); L = null; removeEventListener('resize', placer); } return; } if (!L) { L = document.createElement('b'); L.className = 'rpos'; document.body.append(L); addEventListener('resize', placer); } if (L.textContent !== t) L.textContent = t; placer();
 }
