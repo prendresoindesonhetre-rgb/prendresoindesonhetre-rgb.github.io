@@ -271,7 +271,7 @@ function ouvrir(B, Q, o = {}) {
   function fermer() { if (en !== moi) return; en = null; document.body.classList.remove('questm'); barre.remove(); pts.remove(); z.style.minHeight = ''; delete B.down; delete B.up; Object.assign(B.o, av); if (V === EIN.vue) { B.marks = o.k ? { k: o.k } : {}; B.draw(); } }
   const montrer = m => { B.marks = { ...(m ? { s: m } : {}), ...(o.k ? { k: o.k } : {}) }; B.draw(); };
   function boutons() {
-    barre.innerHTML = `<button class="btn alt" id="qns">${aide ? 'Dis-le-moi' : 'Un indice'}</button>${o.explique ? '<button class="btn alt" id="qex">Explique-moi</button>' : ''}<button class="btn" id="qtr">${o.passe || 'J’ai trouvé'}</button>`; $('#qns').onclick = sais; $('#qtr').onclick = moi.quitter; if (o.explique) $('#qex').onclick = () => { fermer(); o.explique(); };
+    barre.innerHTML = `${EIN.boutonCrayon('qcr')}<button class="btn alt" id="qns">${aide ? 'Dis-le-moi' : 'Un indice'}</button>${o.explique ? '<button class="btn alt" id="qex">Explique-moi</button>' : ''}<button class="btn" id="qtr">${o.passe || 'J’ai trouvé'}</button>`; if ($('#qcr')) $('#qcr').onclick = () => EIN.outils.crayon(1); $('#qns').onclick = sais; $('#qtr').onclick = moi.quitter; if (o.explique) $('#qex').onclick = () => { fermer(); o.explique(); };
     pts.innerHTML = Q.length > 1 ? Q.map((_, j) => `<i class="${j < i ? 'ok' : j === i ? 'ici' : ''}"></i>`).join('') : '';
   }
   const parler = (t, m, nouvelle, h) => { montrer(m); const A = q.rien ? '<button class="auc" id="qau" type="button">Aucune</button>' : ''; prof(nouvelle ? `${t ? t + '<br>' : ''}<b>${q.t}</b>${A && '<br>' + A}` : `${t}<div class="dj"><small>${q.t}</small></div>${A}`, h || 'pense'); if (A) $('#qau').onclick = () => repondre(-1); };

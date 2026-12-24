@@ -194,11 +194,19 @@ span.cv,span.cj{border-radius:6px;padding:1px 6px;-webkit-box-decoration-break:c
 /* la barre tient toujours : si la place manque, le grand bouton passe à la ligne, sur toute la largeur */
 .cote>.outils>#pq,.cote>.outils .btn{white-space:nowrap}
 @media(max-width:599px){.cote>.outils>.btn:not(#pq){white-space:normal;text-wrap:balance;line-height:1.12;min-width:min-content;padding:4px 6px!important}}
-@media(orientation:landscape) and (min-width:600px){.cote>.outils{flex-wrap:wrap}.cote>.outils>.ico{flex:1 1 44px;width:auto;min-width:42px;max-width:62px}.cote>.outils>.btn{flex:1 1 auto;min-width:max-content;padding-inline:12px!important}/* colonne de moins de 480 px : le bouton jaune a toujours sa propre ligne, il ne change pas de place */.cote>.outils>.btn:not(.alt){flex:1 1 calc((480px - 100%)*999);max-width:100%}.cote>.outils>div{flex-wrap:wrap}.cote>.outils>div>.btn{flex:1 1 auto;min-width:max-content}.cote>.outils>.pauseb{display:none}.pause:not(.film):not(.questm) .cote>.outils>.pauseb{display:flex!important}}
+@media(orientation:landscape) and (min-width:600px){.cote>.outils{flex-wrap:wrap}.cote>.outils>.ico{flex:1 1 44px;width:auto;min-width:42px;max-width:62px}.cote>.outils>.btn{flex:1 1 auto;min-width:max-content;padding-inline:12px!important}/* colonne de moins de 480 px : le bouton jaune a toujours sa propre ligne, il ne change pas de place */.cote>.outils>.btn:not(.alt){flex:1 1 calc((480px - 100%)*999);max-width:100%}.cote>.outils>div{flex-wrap:wrap}.cote>.outils>div>.btn{flex:1 1 auto;min-width:max-content}.cote>.outils>.pauseb{display:none}.pause:not(.film):not(.questm):not(.crayon):not(.ideem) .cote>.outils>.pauseb{display:flex!important}}
 @media(orientation:portrait) and (min-width:600px){.cote>.outils>.ico{flex:0 1 58px;min-width:44px}.cote>.outils>#pq{min-width:clamp(140px,27vw,220px)}.cote>.outils>.btn{min-width:clamp(120px,20vw,150px);padding-inline:clamp(12px,3vw,24px)!important}}
 @media(min-width:346px) and (max-width:385px){.cote>.outils{gap:4px}.cote>.outils>.ico{min-width:37px}.cote>.outils>#pq{padding-inline:4px;font-size:15px}}
 @media(max-width:345px){.pauseb .btn,.crayb .btn,.idb .btn{padding-inline:4px!important;font-size:13.5px!important}.crayb .btn svg{display:none}.cote>.outils{flex-wrap:wrap}.cote>.outils>.ico{min-width:40px}.cote>.outils>.btn{flex:1 1 auto;min-width:max-content}}
 button,summary,nav,.top,.phz,.cpo,[role=button],[role=tab],[role=switch]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* téléphone : l'échiquier prend toute la largeur ; en grand texte aussi, dès que la hauteur le permet */
+@media(max-width:599px){.scene .ech{width:min(100vw,max(250px,100svh - 284px));border-radius:0}.jeu.lire .scene .ech{width:min(100vw,max(250px,100svh - 330px))}}
+/* les annotations, toujours à gauche de la barre : en partie, pendant la pause, pendant une question */
+.crayon .cote>.outils>.pauseb,.crayon .cote>.outils>.surb,.crayon .cote>.outils>.questb,.ideem .cote>.outils>.pauseb,.ideem .cote>.outils>.surb{display:none!important}
+.pause .cote>.outils>.pauseb:not(.surb){grid-template-columns:auto auto auto 1fr}
+.pauseb>.ico,.questb>.ico{flex:0 0 auto!important;width:52px;height:52px;max-width:none}
+@media(min-width:600px){.pauseb>.ico,.questb>.ico{width:58px;height:58px}}
+@media(max-width:599px){.lgx{display:none}.pauseb,.questb{gap:6px!important}.pauseb>.ico,.questb>.ico{width:46px}.questb .btn{font-size:min(16px,4.1vw)}}
 </style>
 <main id="app"></main>
 <nav id="nav" aria-label="Rubriques"></nav>
