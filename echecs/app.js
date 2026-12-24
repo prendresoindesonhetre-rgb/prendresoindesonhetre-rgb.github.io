@@ -961,6 +961,20 @@ function change(g0, u, qui) {
 }
 const cap0 = x => x.charAt(0).toUpperCase() + x.slice(1);
 
+/* Le coup m2 vient ensuite, X est son nom : m y sert-il vraiment ? Il le menace ; la même pièce continue sa route ; il laisse la place ; il tient la case. Sinon, c'est un coup calme. gr : la position après la réponse */
+function ensuite(g0, m, m2, gr, X) {
+  const c = g0.t, a = from(m), z = to(m), a2 = from(m2), z2 = to(m2), roque = flag(m2) === 2, g = new Game(g0.fen()), calme = `un coup calme. Ensuite, ${X}`, pasA = Math.sign((z2 >> 4) - (a2 >> 4)) * 16 + Math.sign((z2 & 7) - (a2 & 7)), route = []; g.make(g.find(g0.uci(m)));
+  if (Math.abs(gr.b[a2]) !== 2) for (let q = a2 + pasA; q !== z2; q += pasA) route.push(q); if (roque) route.push(z2, z2 > a2 ? z2 : a2 - 3); // les cases que traverse le coup annoncé
+  const h = new Game(retourne(g)), pareil = y => from(y) === a2 && to(y) === z2 && promo(y) === promo(m2), y = h.moves().find(pareil); // comme s'il passait son tour
+  if (y) { const k = new Game(h.fen()); k.make(k.find(h.uci(y))); if (k.over() === 'mat' || Math.abs(g.b[z2]) > 1 && enPrise(g, z2) && !enPrise(g0, z2)) return `menace : ${nc(h.san(y, 1))}`; }
+  if (g.b[z2] * c > 0 || !g.b[z2] !== !(gr.b[z2] || flag(m2) === 1)) return calme; // une reprise, une pièce qui vient d'arriver ou de partir : ce coup ne la visait pas
+  if (a2 === z || flag(m) === 2 && a2 === (z > a ? z - 1 : z + 1)) return `prépare ${X}`;
+  if (y && !g0.moves().some(pareil) && (z2 === a || route.includes(a))) return `fait de la place. Ensuite, ${X}`;
+  if (roque) return calme; const A0 = attq(g0, z2, c), A1 = attq(g, z2, c);
+  const p2 = Math.abs(gr.b[a2]), dame = p2 === 4 || p2 === 5; if (A1.includes(z) && !A0.includes(a) && p2 < 6) return g.b[z2] ? `vise aussi ${name(z2)}. Ensuite, ${X}` : `protège la case ${name(z2)}. Ensuite, ${X} : ${dame ? 'elle' : 'il'} y sera protégé${dame ? 'e' : ''}`;
+  return A1.some(s => s !== z && s !== a2 && !A0.includes(s)) || attq(g, z2, -c).length < attq(g0, z2, -c).length ? `prépare ${X}` : calme;
+}
+
 /* Commente un coup de la suite : ce qu'il fait, pourquoi, et ce qu'il laisse */
 function commente(g0, m, avantDernier, premier, apres, qui) {
   const [MI, EN] = dits(qui), en = s => `${EN[Math.abs(g.b[s])]} ${name(s)}`, g = new Game(g0.fen()), c = g.t, a = from(m), z = to(m), p = Math.abs(g.b[a]), cap = flag(m) === 1 ? 1 : Math.abs(g.b[z]), T = [], n0 = g.moves().length, ech = g.check(), prise = enPrise(g, a), def = cap && g.att(z, -c), ma = avantDernier && avantDernier.cap && avantDernier.z === z;
@@ -977,12 +991,12 @@ function commente(g0, m, avantDernier, premier, apres, qui) {
   if (prise && !pris && !cap) T.push('quitte une case dangereuse');
   const reste = premier ? [] : cases(s => g.b[s] * c > 1 && Math.abs(g.b[s]) < 6 && s !== z && enPrise(g, s)); // ce que ce camp laisse en prise
   if (reste.length) T.push(`${T.length ? 'mais ' : ''}laisse ${liste(reste.slice(0, 2).map(s => `${MI[Math.abs(g.b[s])]} ${name(s)}`))} en danger`); if (pris && !cap && p > 1) T.push('en acceptant d’être capturé' + ACC(p));
-  if (!T.length) { const x = raisons(g0, g0.uci(m), [g0.uci(m)], 0, qui).map(y => y.replace(/^il /, '').replace(/^sort une nouvelle pièce$/, 'entre en jeu')); if (x.length) T.push(x.slice(0, 2).join(/, | : /.test(x[0]) ? ' ; ' : ' et ')); else { const y = change(g0, g0.uci(m), qui); T.push(y.length ? y[0].replace(/\.$/, '').replace(/^./, k => k.toLowerCase()) : apres ? `prépare ${apres}` : 'aucune menace directe, la position reste solide'); } }
+  if (!T.length) { const x = raisons(g0, g0.uci(m), [g0.uci(m)], 0, qui).map(y => y.replace(/^il /, '').replace(/^sort une nouvelle pièce$/, 'entre en jeu')); if (x.length) T.push(x.slice(0, 2).join(/, | : /.test(x[0]) ? ' ; ' : ' et ')); else { const y = change(g0, g0.uci(m), qui); T.push(y.length ? y[0].replace(/\.$/, '').replace(/^./, k => k.toLowerCase()) : apres && apres() || 'aucune menace directe, la position reste solide'); } }
   return { t: cap0(T.join(', ')) + '.', cap, z };
 }
 function pasApas(g0, l, max = 7, qui = 0) { // [{u, qui, san, t, mat}]
   const g = new Game(g0.fen()), c = g.t, O = []; let d = null, s = 0; const L = g0.st && g0.st[g0.st.length - 1]; if (L && L[1]) d = { cap: 1, z: to(L[0]) };
-  for (const u of l.slice(0, max)) { const m = g.find(u); if (!m) break; const san = nc(g.san(m, 1)), w = g.t, ap = (() => { const i = O.length, h = new Game(g.fen()); h.make(h.find(u)); const u1 = l[i + 1], u2 = l[i + 2]; if (!u1 || !u2 || !h.find(u1)) return ''; h.make(h.find(u1)); const m2 = h.find(u2); return m2 ? nc(h.san(m2, 1)) : ''; })(), x = commente(g, m, d, w === c, ap, w === c ? qui : -qui); if (x.cap) s += (w === c ? 1 : -1) * PTS[x.cap]; if (promo(m)) s += (w === c ? 1 : -1) * (PTS[promo(m)] - 1); g.make(m); O.push({ mat: x.mat, u, w, san, t: x.t, s, fin: x.cap && w === c && enPrise(g, to(m)) ? PTS[Math.abs(g.b[to(m)])] : 0 }); d = x; }
+  for (const u of l.slice(0, max)) { const m = g.find(u); if (!m) break; const san = nc(g.san(m, 1)), w = g.t, ap = () => { const i = O.length, h = new Game(g.fen()); h.make(h.find(u)); const u1 = l[i + 1], u2 = l[i + 2]; if (!u1 || !u2 || !h.find(u1)) return ''; h.make(h.find(u1)); const m2 = h.find(u2); return m2 ? ensuite(g, m, m2, h, nc(h.san(m2, 1))) : ''; }, x = commente(g, m, d, w === c, ap, w === c ? qui : -qui); if (x.cap) s += (w === c ? 1 : -1) * PTS[x.cap]; if (promo(m)) s += (w === c ? 1 : -1) * (PTS[promo(m)] - 1); g.make(m); O.push({ mat: x.mat, u, w, san, t: x.t, s, fin: x.cap && w === c && enPrise(g, to(m)) ? PTS[Math.abs(g.b[to(m)])] : 0 }); d = x; }
   let f = O[O.length - 1]; // la dernière prise peut être reprise : on compte le bilan après la reprise
   if (f && f.fin && f.fin < 90) { if (f.s - f.fin > 0 || O.length < 2) { f.t += f.s - f.fin > 0 ? ` Même si cette pièce est reprise, il reste ${f.s - f.fin} point${f.s - f.fin > 1 ? 's' : ''} de gagné${f.s - f.fin > 1 ? 's' : ''}.` : ''; if (f.s - f.fin > 0) f.s -= f.fin; } else O.pop(); }
   return O;

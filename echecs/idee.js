@@ -54,13 +54,13 @@ function ouvrir(B, fen, o) {
   /* Le moment dont parle Einstein : la position, la pièce entourée, la flèche de la réponse */
   function montre(i, t, u) { // i coups joués, t la phrase, u le coup qui suit (flèche)
     const g = voir(i), b = i ? R.G[i - 1] : 0, s = t && window.SIGNES ? SIGNES.lire(b || g, b ? b.find(L[i - 1]) : 0, mots(t), o.c, { l: R.E[i] ? R.E[i].pv : [] }) : { o: [], f: [], x: [] }, m = u ? g.find(u) : 0;
-    if (b) s.coup = 1; B.marks = { s }; B.draw(); etiq(!i ? '' : R.G[i - 1].t === o.c ? 'Ton coup' : 'Son coup'); const p = puis; puis = null; if (m) jouerVite(g, m, i, 1500, g.t === o.c ? 'Ta réponse' : 'Sa réponse', p); else if (p) apres(p, 3200, i);
+    if (b && (t || i < 2)) s.coup = 1; B.marks = { s }; B.draw(); etiq(!i ? '' : R.G[i - 1].t === o.c ? 'Ton coup' : 'Son coup'); const p = puis; puis = null; if (m) jouerVite(g, m, i, 1500, g.t === o.c ? 'Ta réponse' : 'Sa réponse', p); else if (p) apres(p, 3200, i);
   }
   /* L'avis se regarde comme un petit film : mon coup, sa réponse, puis le bon coup. Une étiquette dit où l'on en est ; toucher quelque chose l'arrête */
   let puis = null; const etiq = t => { pos0.textContent = t || 'Simulation : rien ne compte'; }, apres = (f, ms, i) => { const mk = B.marks; clearTimeout(tj); tj = setTimeout(() => { if (vif() && phase === 'avis' && !SUITE.en && !document.querySelector('.lex') && vu === i && B.marks === mk) f(); }, ms); };
   function jouerVite(g, m, i, ms, t, p) {
     apres(() => {
-      const h = new Game(g.fen()), d0 = bilan(h, o.c), w = g.t * o.c, a1 = from(m), z1 = to(m); h.make(h.find(g.uci(m))); B.marks = { s: { o: [[z1, w]], f: [], x: [], q: [[a1, w], [z1, w]] } }; B.set(h, m, 1); pieces(h); etiq(t); const d = bilan(h, o.c) - d0; if (d) flotter(B, d, z1); if (p) apres(p, 2800, i);
+      const h = new Game(g.fen()), d0 = bilan(h, o.c), z1 = to(m); h.make(h.find(g.uci(m))); B.marks = {}; B.set(h, m, 1); pieces(h); etiq(t); const d = bilan(h, o.c) - d0; if (d) flotter(B, d, z1); if (p) apres(p, 2800, i);
     }, ms, i);
   }
   /* Le bon coup, en vert, par-dessus : sa pièce entourée, ses deux cases allumées. seul : la position de départ, avec lui seulement */
