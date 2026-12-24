@@ -66,7 +66,7 @@ document.addEventListener('click', e => { const el = e.target.closest(".phz"); i
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains("phz")) { e.preventDefault(); toucher(e.target); } });
 /* ---------- Einstein parle : l'échiquier suit sa voix, phrase par phrase ---------- */
 let lu = null; const marque = b => { if (lu === b) return; if (lu) lu.classList.remove('lu'); lu = b; if (b) b.classList.add('lu'); };
-function suivre(el, bl) { cours = el && el.isConnected ? el : null; if (!parlant) return; marque(!cours && bl && bl.isConnected ? bl : null); if (lu) enVue(lu); if (libre || vif && !vif.auto) return; if (cours) montrer(cours, 1); else if (vif) tout(); }
+function suivre(el, bl) { if (window.PAGES) PAGES.vers(el); cours = el && el.isConnected ? el : null; if (!parlant) return; marque(!cours && bl && bl.isConnected ? bl : null); if (lu) enVue(lu); if (libre || vif && !vif.auto) return; if (cours) montrer(cours, 1); else if (vif) tout(); }
 const debut = () => { parlant = 1; libre = 0; cours = null; marque(null); }, fin = () => { parlant = 0; cours = null; marque(null); if (vif && vif.auto) tout(); };
 /* Une faute, sans la voix : dès que c'est à moi de jouer, l'échiquier revient trois secondes sur la position d'avant et montre le bon coup. Un toucher ramène à la partie */
 const occupe = () => window.SUITE && SUITE.en || window.QUEST && QUEST.en || window.IDEE && IDEE.en || document.hidden || document.querySelector('.lex,.surp');
@@ -76,6 +76,6 @@ function eclair(p) {
   const essai = () => { if (!bon() || ++n > 60) return; if (!pret()) return setTimeout(essai, 250); setTimeout(() => { if (!bon() || !pret()) return; montrer(el, 1); const v = vif; if (v && v.el === el) setTimeout(() => { if (vif === v && v.auto) tout(); }, 4200); }, 650); }; setTimeout(essai, 700);
 }
 /* Une nouvelle bulle : on oublie la phrase touchée. Les premières fois, une ligne dit que l'on peut toucher */
-function bulle() { if (vif && !vif.el.isConnected) tout(); const p = $('.prof'); if (p) eclair(p); if (!p || (S.phn || 0) > 5 || !p.querySelector(".phz")) return; S.phn = (S.phn || 0) + 1; const a = document.createElement('small'); a.className = 'asph'; a.textContent = 'Touche une phrase : l’échiquier te la montre.'; p.querySelector('.bulle').append(a); }
-return { t, couleurs, bulle, dessin, adapter, tout, retour, suivre, debut, fin, get en() { return vif; } };
+function bulle() { if (vif && !vif.el.isConnected) tout(); const p = $('.prof'); if (p && !(window.PAGES && PAGES.en)) eclair(p); if (!p || (S.phn || 0) > 5 || !p.querySelector(".phz")) return; S.phn = (S.phn || 0) + 1; const a = document.createElement('small'); a.className = 'asph'; a.textContent = 'Touche une phrase : l’échiquier te la montre.'; p.querySelector('.bulle').append(a); }
+return { t, couleurs, bulle, dessin, adapter, tout, retour, montrer, suivre, debut, fin, get en() { return vif; } };
 })();

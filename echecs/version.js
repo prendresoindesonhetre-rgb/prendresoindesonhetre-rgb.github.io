@@ -1,9 +1,9 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 159, s: 149, d: '2026-12-24', q: [
-  ['timbre', 'Chaque ouverture a son histoire', 'D’où elle vient, en quoi elle consiste, et pourquoi la jouer. Chacune a sa carte postale, et une image pour ne plus l’oublier.'],
-  ['cafe', 'Le temps d’un café', 'Tout en haut de l’accueil : cinq minutes, une position à observer, trois problèmes choisis pour toi, et une seule idée à garder pour la journée.'],
-  ['cible', '« Comment le punir ? » et « Que fallait-il faire ? »', 'Il se trompe, ou tu te trompes : touche le bouton. Einstein te donne le plan, puis il te montre les coups sur l’échiquier.'],
-  ['redo', 'La partie reprend sans détour', 'Après une explication, le bouton jaune « Reprendre » te ramène à ta partie. Et elle ne se bloque plus quand tu recommences depuis un ancien coup.'],
-  ['trait', 'Tes flèches, et la simulation', 'Le bouton est en bas, à côté du menu. Dessine ce que tu veux, ou touche « Simuler » : les pièces bougent vraiment, et rien ne compte.'],
-  ['maison', 'Tout est mieux rangé', 'Sur l’accueil : aujourd’hui, jouer, mes progrès, apprendre, et tous les réglages en bas. Et Einstein blague plus souvent, surtout quand c’est frustrant.']
+window.VERSION = { n: 160, s: 160, d: '2026-12-24', q: [
+  ['cafe', 'Le café, ton entraînement de chaque jour', 'Trois tailles, de cinq à vingt minutes : une ouverture de mémoire, des jeux, des problèmes et une de tes erreurs. Et encore une tasse, quand tu veux.'],
+  ['photo', 'Trois jeux de mémoire', 'La photo : remets les pièces disparues. Qui a bougé ? Touche la pièce. Refais le mat : tu le regardes une fois, puis tu le joues. Ils sont aussi dans Problèmes.'],
+  ['idea', 'Une idée à la fois, en grand', 'Après une erreur, touche la flèche ronde : Einstein passe à l’idée suivante, et l’échiquier la montre. Toutes les aides sont là, juste au-dessus de l’échiquier.'],
+  ['flocon', 'Des notes en plusieurs couches', 'Cases libres, zones en danger, cibles, numéros, quelques mots. Le flocon gèle ce que tu as dessiné, la gomme efface un seul trait, et Einstein vérifie si tu veux.'],
+  ['bar', 'Les pièces prises, partout', 'Ce que tu as pris, ce qu’il t’a pris, et une balance qui penche du côté de celui qui a le plus de points.'],
+  ['coach', 'Einstein est encore plus foufou', 'Près de trois cents répliques, un visage pour chacune, et il t’appelle par ton prénom.']
 ] };

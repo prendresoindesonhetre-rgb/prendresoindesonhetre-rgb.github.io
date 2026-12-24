@@ -93,6 +93,7 @@ window.VOIX = (() => {
   }
   const seq = L => { if (!R.on) return; clearTimeout(tm); chut(); lire(L.map(x => ({ el: null, t: texte(x.t), fait: x.fait }))); }; // une suite de coups racontée : chaque coup se joue quand il en parle
   function redire(el) { if (!R.on) return; clearTimeout(tm); chut(); lire([{ t: texte(el.innerHTML), el }]); } // une phrase touchée : il la redit
+  function lirePage(E) { if (!R.on) return false; clearTimeout(tm); chut(); lire(E.flatMap(e => morceaux(e.innerHTML, 1, e))); return true; } // une page de l'explication, et seulement elle
   function annoncer(t, o) { clearTimeout(tm); chut(); if (sienne()) G.debloquer(); lire([{ t, el: null, ...o }]); } // dire un mot tout de suite, même si la lecture est coupée
   const peut = () => sienne() || (C ? etat().etat !== 'absente' : !!W && voix().length > 0), eveiller = () => { if (sienne()) G.reveiller().catch(() => {}); else if (C) C.reveiller(); }, proposer = () => C && etat().etat === 'absente' ? absente() : offre(); // y a-t-il une voix prête sur cet appareil ?
   const boutons = () => document.querySelectorAll('.ein').forEach(b => { b.setAttribute('aria-pressed', !!R.on); b.title = b.ariaLabel = R.on ? 'Faire taire Einstein' : 'Écouter Einstein'; const i = b.querySelector('.hp'); i.classList.toggle('on', !!R.on); i.innerHTML = EIN.ic(R.on ? 'son' : 'muet'); });
@@ -138,5 +139,5 @@ window.VOIX = (() => {
     document.addEventListener('click', e => { if (e.target.closest('.ein')) basculer(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) taire(); }); addEventListener('pagehide', taire);
     window.voixFinie = () => { if (enFile) avancer(); else parle(0); }; window.voixAbsente = () => { if (!R.on || sienne()) return; R.on = 0; garder(); boutons(); parle(0); absente(); }; if (W) try { W.getVoices(); W.onvoiceschanged = () => {}; } catch (e) {} if (C && R.on && !sienne()) C.reveiller();
   }
-  return { possible: !!(C || W || G), dire, get peut() { return peut(); }, eveiller, proposer, suite, lireAussi, redire, annoncer, morceaux, seq, taire, apres: f => { if (R.on) apres = f; }, basculer, portrait, reglages, texte, oral, phrases, voix, bandeau, offre, installer, get sienne() { return sienne(); }, note: (h, b) => { der = [h, b]; }, get on() { return !!R.on; }, get suit() { return R.suit !== 0; } };
+  return { possible: !!(C || W || G), dire, get peut() { return peut(); }, eveiller, proposer, suite, lireAussi, redire, lirePage, annoncer, morceaux, seq, taire, apres: f => { if (R.on) apres = f; }, basculer, portrait, reglages, texte, oral, phrases, voix, bandeau, offre, installer, get sienne() { return sienne(); }, note: (h, b) => { der = [h, b]; }, get on() { return !!R.on; }, get suit() { return R.suit !== 0; } };
 })();
