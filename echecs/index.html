@@ -208,6 +208,9 @@ button,summary,nav,.top,.phz,.cpo,[role=button],[role=tab],[role=switch]{user-se
 @media(min-width:600px){.pauseb>.ico,.questb>.ico{width:58px;height:58px}}
 @media(max-width:599px){.lgx{display:none}.pauseb,.questb{gap:6px!important}.pauseb>.ico,.questb>.ico{width:46px}.questb .btn{font-size:min(16px,4.1vw)}}
 .cafo{margin:-3px 0 14px}.cafin .cafo{margin:16px 0 0;max-width:420px}.coups .cg{font-style:normal;white-space:nowrap}
+.nomq{display:flex;gap:8px;align-items:center;margin:0 0 12px}.nomq input{flex:1;min-width:0;font:inherit;font-size:17px;min-height:50px;padding:8px 16px;border-radius:14px;border:2px solid var(--jaune);background:#fffdf6;color:#1b2a24}.nomq input::placeholder{color:#6d7a72}.nomq .btn{min-height:50px;flex:none;padding:8px 18px}.nomx{width:44px;height:50px;flex:none;display:grid;place-items:center;border-radius:12px}.nomx svg{width:20px;height:20px;fill:none;stroke:var(--dim);stroke-width:2.500;stroke-linecap:round}.lexc .nomq{margin-top:8px}
+.t-fou{overflow:visible;animation:t-saute .62s cubic-bezier(.3,.7,.4,1) 2}.t-rire{animation:t-rigole .24s ease-in-out 4 alternate}.t-oups{animation:t-tremble .1s linear 5 alternate}.t-clin{animation:t-penche .7s ease-in-out 1}.t-fou,.t-rire,.t-oups,.t-clin{transform-origin:50% 95%}
+@keyframes t-saute{0%,100%{transform:none}18%{transform:scaleY(.93)}48%{transform:translateY(-13%) rotate(-5deg)}76%{transform:scaleY(.96) rotate(2deg)}}@keyframes t-rigole{from{transform:rotate(-2.500deg)}to{transform:rotate(2.500deg) translateY(-2%)}}@keyframes t-tremble{from{transform:translateX(-2.500%)}to{transform:translateX(2.500%)}}@keyframes t-penche{0%,100%{transform:none}45%{transform:rotate(-7deg)}}@media(prefers-reduced-motion:reduce){.t-fou,.t-rire,.t-oups,.t-clin{animation:none}}
 </style>
 <main id="app"></main>
 <nav id="nav" aria-label="Rubriques"></nav>
