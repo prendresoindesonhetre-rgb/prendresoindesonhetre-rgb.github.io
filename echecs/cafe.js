@@ -1,8 +1,8 @@
-/* « Le temps d'un café » : cinq gorgées chaque matin. Une position à observer, trois problèmes choisis pour toi, et une seule idée à garder pour la journée. La tasse se vide à mesure.
-   S.caf : { d : le jour, e : gorgées bues, o : la position observée, z : les trois problèmes, i : l'idée du jour, v : les idées déjà vues, j : le dernier café fini, n : combien de jours de suite } */
+/* « Le temps d'un café » : six gorgées chaque matin. Une ouverture à regarder puis à refaire de mémoire, une position à observer, trois problèmes choisis pour toi, et une seule idée à garder pour la journée. La tasse se vide à mesure.
+   S.caf : { d : le jour, k : le nombre de gorgées de ce café, e : gorgées bues, w : l'ouverture du jour, wf : refaite, r : { ouverture : [ dernier jour, coups à refaire ] }, o : la position observée, z : les trois problèmes, i : l'idée du jour, v : les idées déjà vues, j : le dernier café fini, n : combien de jours de suite } */
 window.CAFE = (() => {
-const { $, app, S, save, ic, bi, on, prof, pick, show, ecran, Board, PZ, PZI, nivPb, monNiv, JOUR, mots, cap0, auj, coupVu } = EIN, { Game } = Chess, N = 5;
-const jour = () => { const J = JOUR(), c = S.caf || {}; if (c.d !== J) S.caf = { v: c.v || [], j: c.j, n: c.n || 0, d: J, e: 0 }; return S.caf; }, bues = () => Math.min(N, jour().e || 0), fait = () => bues() >= N, heure = () => new Date().getHours(), matin = () => heure() > 3 && heure() < 12, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
+const { $, app, S, save, ic, bi, on, prof, pick, show, ecran, Board, PZ, PZI, nivPb, monNiv, JOUR, mots, cap0, auj, coupVu, attendre, coupsHTML, coupMontre, lire } = EIN, { Game, START, from, to } = Chess, N = 6;
+const jour = () => { const J = JOUR(), c = S.caf || {}; if (c.d !== J) S.caf = { v: c.v || [], r: c.r || {}, j: c.j, n: c.n || 0, d: J, k: N, e: 0 }; else if (c.k !== N) { c.k = N; c.r = c.r || {}; if (c.e) c.e = Math.min(N, c.e + 1); } /* commencé avant l'arrivée de l'échauffement */ return S.caf; }, bues = () => Math.min(N, jour().e || 0), fait = () => bues() >= N, heure = () => new Date().getHours(), matin = () => heure() > 3 && heure() < 12, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
 
 /* ---------- La tasse : une tasse en verre, on voit le café descendre ---------- */
 let no = 0; function tasse(n, cl = '') {
@@ -15,40 +15,73 @@ function bu(n) { const c = jour(); if (n > c.e) { c.e = n; if (n >= N) { c.n = c
 /* ---------- La carte de l'accueil ---------- */
 function carte() {
   const c = jour(), n = bues(), I = c.i !== undefined ? IDEES[c.i] : null;
-  if (fait()) return `<button class="cafe fini" id="caf">${tasse(N)}<span><b>${I ? `L’idée du jour : ${bas(I.t)}` : 'Café terminé'}</b><small>${I ? I.a : 'À demain matin.'}</small></span></button>`;
-  if (!matin() && !n) return `<button class="cafe fini" id="caf">${tasse(0)}<span><b>Le temps d’un café</b><small>Cinq minutes, quand tu veux : une position, trois problèmes, une idée.</small></span></button>`;
-  return `<button class="cafe" id="caf">${tasse(n)}<span><b>Le temps d’un café</b><small>${n ? `Il te reste ${pl(N - n, 'gorgée')}.` : `Cinq minutes, cinq gorgées : une position, trois problèmes, une idée pour ta journée.${c.n > 1 && c.j === JOUR() - 1 ? ` <em>${c.n} matins de suite.</em>` : ''}`}</small><i class="btn">${n ? 'Reprendre mon café' : 'Première gorgée'}</i></span></button>`;
+  if (fait()) return `<button class="cafe fini" id="caf">${tasse(N)}<span><b>${I ? `L’idée du jour : ${bas(I.t)}` : 'Café terminé'}</b><small>${I ? I.a : 'À demain matin.'}</small></span></button>${encore()}`;
+  if (!matin() && !n) return `<button class="cafe fini" id="caf">${tasse(0)}<span><b>Le temps d’un café</b><small>Cinq minutes, quand tu veux : une ouverture à refaire, une position, trois problèmes, une idée.</small></span></button>`;
+  return `<button class="cafe" id="caf">${tasse(n)}<span><b>Le temps d’un café</b><small>${n ? `Il te reste ${pl(N - n, 'gorgée')}.` : `Cinq minutes, six gorgées : une ouverture pour te dégourdir, une position, trois problèmes, une idée pour ta journée.${c.n > 1 && c.j === JOUR() - 1 ? ` <em>${c.n} matins de suite.</em>` : ''}`}</small><i class="btn">${n ? 'Reprendre mon café' : 'Première gorgée'}</i></span></button>`;
 }
 const bas = t => t.charAt(0).toLowerCase() + t.slice(1);
-const brancher = () => on('caf', () => fait() ? idee(1) : etape());
+const encore = () => `<button class="rgca cafo" id="cafo">${ic('redo')}<span><b>Refaire une ouverture de mémoire</b><small>Une minute, pour se dégourdir</small></span>${ic('next')}</button>`; /* le café est fini : l'échauffement reste à portée de main */
+const brancher = () => { on('caf', () => fait() ? idee(1) : etape()); on('cafo', () => ouverture(1)); };
 
 /* ---------- Les gorgées, dans l'ordre ---------- */
-let va = 0; function etape() { const n = bues(); if (n < 1) return observer(); if (n < 4) { choisir3(); va = 1; return EIN.probleme('cafe'); } if (n < N) return idee(); fin(); }
+let va = 0; function etape() { const n = bues(); if (n < 1) return ouverture(); if (n < 2) return observer(); if (n < 5) { choisir3(); va = 1; return EIN.probleme('cafe'); } if (n < N) return idee(); fin(); }
 const TITRE = 'Le temps d’un café', sortie = () => { $('#ret').onclick = () => show('cours'); };
 
-/* 1. Une position à observer : qui te menace, et quoi ? */
+/* 1. Pour se dégourdir : quelques coups d'une ouverture. On la regarde se jouer, l'échiquier revient au départ, et on la refait de mémoire. Sans faute, il y a un coup de plus la fois suivante */
+const BASE = ['Partie italienne', 'Défense Caro-Kann', 'Système de Londres', 'Gambit dame refusé', 'Partie des quatre cavaliers', 'Défense scandinave', 'Système Colle'], ouvD = n => OUV.find(o => o.n === n), OUI = ['Oui.', 'C’est ça.', 'Exact.', 'Bien.', 'Parfait.'];
+function choisirOuv(autre) { // celles que tu travailles, sinon les plus simples : celle que tu n'as pas refaite depuis le plus longtemps
+  const c = jour(), R = c.r = c.r || {}; if (!autre && c.w && ouvD(c.w)) return ouvD(c.w); const M = REPERT.miennes().map(o => o.n), T = M.length > 2 ? M : [...new Set([...M, ...BASE])], q = n => (R[n] || [0])[0];
+  c.w = T.filter(n => ouvD(n) && (!autre || n !== c.w)).sort((a, b) => q(a) - q(b))[0]; save(); return ouvD(c.w);
+}
+function ouverture(libre) { // libre : pour le plaisir, la tasse ne bouge pas
+  const o = choisirOuv(libre), c = o.c, R = jour().r, T = lire(o.m).u, lg = Math.max(3, Math.min(6, (R[o.n] || [0, 3])[1])); let nb = 0, fin1 = 0; while (fin1 < T.length && nb < lg) { if ((fin1 % 2 ? -1 : 1) === c) nb++; fin1++; } const U = T.slice(0, fin1);
+  const el = ecran(libre ? 'De mémoire' : TITRE, `${bi('rv', 'redo', 'La revoir depuis le début')}<button class="btn alt" id="ind">Un indice</button><button class="btn alt" id="pas">Je passe</button><button class="btn" id="suiv">À moi</button>`, '<div class="coups"></div>', 1), V = EIN.vue; EIN.sub = true; sortie(); if (!libre) habille();
+  let g = new Game(), n = 0, phase = 'voir', faux = 0, rate = 0, tour = 0; const Q = { start: START, u: [] }, vif = t => V === EIN.vue && t === tour, bon = m => ({ o: [[to(m), g.t * c]], f: [], x: [], q: [[from(m), g.t * c], [to(m), g.t * c]] });
+  const B = new Board(el, { ori: c, can: t => phase === 'refaire' && t === c && g.t === c && n < U.length, play: jouer, tap: () => { if (phase !== 'voir') return false; refaire(); return true; } }), aff = (m, a) => { B.set(g, m || 0, a); const z = $('.coups'); z.hidden = !n; z.innerHTML = coupsHTML(Q, n); z.scrollTop = 1e6; }, avance = (m, a) => { const s = bon(m); Q.u.push(U[n]); g.make(m); n++; B.marks = { s }; aff(m, a); };
+  const depart = () => { g = new Game(); n = 0; Q.u = []; B.marks = {}; aff(); }, voix = async ms => { await attendre(ms); for (let i = 0; i < 90 && (document.body.classList.contains('parle') || document.body.classList.contains('souffle')); i++) await attendre(150); }, une = t => t.split(/(?<=[.!?])\s/)[0], raison = u => { const x = LECON.texte(g, u, c); return x ? une(x.t) : ''; };
+  const barre = () => { $('#ind').hidden = phase !== 'refaire'; $('#pas').hidden = phase === 'fin'; $('#suiv').hidden = phase === 'refaire'; const b = $('#suiv'); if (phase === 'voir') { b.textContent = 'À moi'; b.onclick = refaire; } else if (phase === 'fin') { b.textContent = libre ? 'Terminé' : 'Gorgée suivante'; b.onclick = () => libre ? show('cours') : etape(); } };
+  async function regarder() { // Einstein joue les deux camps, et dit chaque coup en une phrase
+    const t = ++tour; phase = 'voir'; depart(); barre(); prof(`${window.TIMBRES ? TIMBRES.pastille(o.n) : ''}${libre || rate ? '' : `<span class="blg">${BLAGUES.dire(matin() ? 'matin' : 'jour')}</span><br>`}<b>On se dégourdit : ${o.n}.</b><br>Regarde bien ces ${nb} coups. Après, tu la refais de mémoire.`, 'joie'); await voix(3200);
+    for (const u of U) { if (!vif(t)) return; const m = g.find(u), moi = g.t === c, nom = LECON.enMots(g, m), x = raison(u); avance(m, 1); prof(`<b>${moi ? 'Toi' : 'Lui'} : ${nom}.</b> ${x}`, moi ? 'joie' : 'pense'); await voix(moi ? 2600 : 1700); } await attendre(500); if (vif(t)) refaire();
+  }
+  function refaire() { tour++; phase = 'refaire'; faux = rate = 0; depart(); barre(); prof(`<b>À toi : refais-la.</b> Tu joues tes coups, je joue les siens.${c > 0 ? ' Tu as les Blancs, à toi de commencer.' : ' Tu as les Noirs, je commence.'}`, 'joie'); suite(1600); }
+  function suite(ms) { // son coup, ou la fin
+    if (n >= U.length) return fini(); if (g.t === c) return; const t = tour; setTimeout(() => { if (!vif(t) || phase !== 'refaire' || g.t === c || n >= U.length) return; avance(g.find(U[n]), 1); suite(520); }, ms);
+  }
+  function aide(k) { // d'abord la pièce, puis le coup et sa raison
+    const m = g.find(U[n]), p = Math.abs(g.b[from(m)]); if (k < 2) { B.marks = { s: { o: [[from(m), 1]], f: [], x: [], q: [] } }; B.draw(); return `<b>Un indice :</b> c’est ${SUITE.TON[p]} ${Chess.name(from(m))} qui bouge.`; } B.marks = { s: coupMontre(g, m, 1) }; B.draw(); return `<b>${cap0(LECON.enMots(g, m))}.</b> ${raison(U[n])} <b>Joue-le.</b>`;
+  }
+  let la = 0; function jouer(m) { if (g.uci(m) === U[n]) { la = 0; avance(m); if (n < U.length) prof(`<b>${pick(OUI)}</b>`, 'joie'); return suite(520); } if (!la) faux++; la = Math.min(2, la + 1); B.draw(); prof(`Pas celui-là. ${aide(la)}`, la < 2 ? 'pense' : 'severe'); }
+  function fini() {
+    phase = 'fin'; barre(); R[o.n] = [JOUR(), Math.max(3, Math.min(6, lg + (faux > 2 ? -1 : faux ? 0 : 1)))]; jour().wf = 1; if (libre) save(); else bu(1); const h = (window.HIST && HIST.L[o.n] || {}).q || o.w, k = { f: g.fen(), u: '', c };
+    prof(`${window.TIMBRES ? TIMBRES.pastille(o.n) : ''}<b>${faux ? 'Voilà, tu l’as refaite.' : 'Sans faute, de mémoire !'}</b> ${window.PHR ? PHR.t(h, k) : h}${!faux && nb >= lg && lg < 6 ? '<br><b>La prochaine fois, un coup de plus.</b>' : ''}`, 'joie');
+  }
+  on('rv', () => { rate++; la = 0; regarder(); }); on('pas', () => { if (libre) return show('cours'); bu(1); etape(); }); on('ind', () => { if (g.t !== c || n >= U.length) return; if (!la) faux++; la = Math.min(2, la + 1); prof(aide(la), 'pense'); }); regarder();
+}
+
+/* 2. Une position à observer : qui te menace, et quoi ? */
 async function trouver() { // une position où il menace vraiment de prendre quelque chose
   const c = jour(), r = Math.max(800, monNiv().r), nb = z => z.f.split(' ')[0].replace(/[^a-z]/gi, '').length, L = PZ.filter(z => { const n = nb(z); return n > 13 && n < 27 && z.s.length < 6 && Math.abs(nivPb(z) - r) < 600; }), garde = PZI.get(c.o); let un = null;
   for (let i = 0; i < 60; i++) { const z = garde && !i ? garde : pick(L), g = new Game(z.f); if (g.check() || !QUEST.prises(new Game(EIN.outils.retourne(g))).some(x => x.n > 1)) continue; const Q = await QUEST.menace(g); if (!Q || !Q.length) continue; un = { z, g, Q }; if (Q.length > 1 || i > 25 || z === garde) break; }
   if (un) { c.o = un.z.i; save(); } return un;
 }
 async function observer() {
-  const el = ecran(TITRE, '<button class="btn alt" id="suiv">Je passe</button>', '', 1), V = EIN.vue; EIN.sub = true; sortie(); habille(); const B = new Board(el, { can: () => false, play() {} }), suite = () => { const b = $('#suiv'); bu(1); b.className = 'btn'; b.textContent = 'Gorgée suivante'; b.onclick = etape; }; { const v = new Game(); v.b.fill(0); B.set(v); } $('#suiv').onclick = () => { bu(1); etape(); };
-  const bonjour = BLAGUES.dire(matin() ? 'matin' : 'jour'); prof(`<b>${bonjour}</b><br>Prends une gorgée. Je te prépare une position…`, 'joie'); const t0 = Date.now(), x = await trouver(); if (V !== EIN.vue) return; if (!x) { bu(1); return etape(); }
+  const el = ecran(TITRE, '<button class="btn alt" id="suiv">Je passe</button>', '', 1), V = EIN.vue; EIN.sub = true; sortie(); habille(); const B = new Board(el, { can: () => false, play() {} }), suite = () => { const b = $('#suiv'); bu(2); b.className = 'btn'; b.textContent = 'Gorgée suivante'; b.onclick = etape; }; { const v = new Game(); v.b.fill(0); B.set(v); } $('#suiv').onclick = () => { bu(2); etape(); };
+  prof('<b>Prends une gorgée.</b> Je te prépare une position…', 'joie'); const t0 = Date.now(), x = await trouver(); if (V !== EIN.vue) return; if (!x) { bu(2); return etape(); }
   await EIN.attendre(Math.max(0, 1500 - (Date.now() - t0))); if (V !== EIN.vue) return; const { z, g, Q } = x; B.ori = g.t; B.set(g, z.lm ? coupVu(z.lm) : 0);
-  prof(`<b>Regarde cette position, sans te presser.</b> Tu as les ${g.t > 0 ? 'Blancs' : 'Noirs'}, en bas. Il vient de jouer. Dans un instant, je te pose une question.`, 'pense'); await EIN.attendre(5200); if (V !== EIN.vue || QUEST.en || jour().e) return;
-  QUEST.ouvrir(B, Q, { c: g.t, debut: '', passe: 'Gorgée suivante', quitte: () => { bu(1); etape(); }, fin: r => { B.marks = r.m ? { s: r.m } : {}; B.draw(); auj().p++; suite(); prof(`${r.t}<br><b>C’est la question à poser après chacun de ses coups : qu’est-ce qu’il menace ?</b>`, 'joie'); } });
+  prof(`<b>Regarde cette position, sans te presser.</b> Tu as les ${g.t > 0 ? 'Blancs' : 'Noirs'}, en bas. Il vient de jouer. Dans un instant, je te pose une question.`, 'pense'); await EIN.attendre(5200); if (V !== EIN.vue || QUEST.en || jour().e > 1) return;
+  QUEST.ouvrir(B, Q, { c: g.t, debut: '', passe: 'Gorgée suivante', quitte: () => { bu(2); etape(); }, fin: r => { B.marks = r.m ? { s: r.m } : {}; B.draw(); auj().p++; suite(); prof(`${r.t}<br><b>C’est la question à poser après chacun de ses coups : qu’est-ce qu’il menace ?</b>`, 'joie'); } });
 }
 
-/* 2, 3, 4. Trois problèmes sur ton point du moment : un facile, un moyen, un à ton niveau */
+/* 3, 4, 5. Trois problèmes sur ton point du moment : un facile, un moyen, un à ton niveau */
 function choisir3() {
   const c = jour(); if (Array.isArray(c.z) && c.z.length === 3 && c.z.every(i => PZI.get(i))) return; const r = monNiv().r, Z = [];
   for (const d of [-230, -110, 0]) { const cible = Math.max(560, r + d), P = GUIDE.choix(cible).filter(z => !S.pz[z.i] && z.s.length < 6 && !Z.includes(z.i) && z.i !== c.o), L = (P.length > 5 ? P : PZ.filter(z => z.s.length < 6 && !Z.includes(z.i) && Math.abs(nivPb(z) - cible) < 260)).map(z => [Math.abs(nivPb(z) - cible), z]).sort((a, b) => a[0] - b[0]).slice(0, 12); Z.push(pick(L)[1].i); } c.z = Z; save();
 }
-const probleme = () => { if (!va) return null; va = 0; const c = jour(), i = c.e - 1; return c.z && i >= 0 && i < 3 ? PZI.get(c.z[i]) : null; };
-const bout = () => { const n = jour().e; bu(Math.min(4, n + 1)); return [n < 3 ? 'Gorgée suivante' : 'L’idée du jour', etape]; }, rang = () => jour().e;
+const probleme = () => { if (!va) return null; va = 0; const c = jour(), i = c.e - 2; return c.z && i >= 0 && i < 3 ? PZI.get(c.z[i]) : null; };
+const bout = () => { const n = jour().e; bu(Math.min(5, n + 1)); return [n < 4 ? 'Gorgée suivante' : 'L’idée du jour', etape]; }, rang = () => jour().e - 1;
 
-/* 5. Une seule idée, avec son image. revoir : le café est déjà fini, on la relit */
+/* 6. Une seule idée, avec son image. revoir : le café est déjà fini, on la relit */
 function choisirIdee() {
   const c = jour(); if (c.i !== undefined && IDEES[c.i]) return c.i; let V = c.v || []; if (V.length >= IDEES.length) V = V.slice(-8); const P = GUIDE.point && GUIDE.point(), L = IDEES.map((_, i) => i).filter(i => !V.includes(i)), M = L.filter(i => IDEES[i].k === P); c.i = M.length && JOUR() % 2 ? M[0] : pick(L.slice(0, 9)); c.v = [...V, c.i]; save(); return c.i;
 }
@@ -62,8 +95,8 @@ function idee(revoir) {
 /* La tasse est vide */
 function fin() {
   const c = jour(), I = IDEES[c.i]; EIN.tab = 'cours'; EIN.sub = true; EIN.passe(); document.body.classList.remove('jeu'); scrollTo(0, 0);
-  app.innerHTML = `<div class="top">${bi('ret', 'back', 'Retour')}<h2>${TITRE}</h2></div><div class="cafin">${tasse(N, 'gde')}</div><div class="prof" style="max-width:620px;margin:0 auto 14px"></div>${I ? `<button class="cafe fini" id="cid">${ic('idea')}<span><b>${I.t}</b><small>${I.a}</small></span></button>` : ''}<div class="stats" style="margin:16px 4px"><span><b>${c.n || 1}</b>${(c.n || 1) > 1 ? 'cafés de suite' : 'premier café'}</span><span><b>${Object.keys(S.pz).length}</b>problèmes résolus</span></div><div class="duo"><button class="btn" id="cse">Continuer avec ma séance</button><button class="btn alt" id="cba">Bonne journée</button></div>${window.RAPPEL ? '<p style="margin-top:12px"><button class="btn alt" id="cra" style="width:100%">Me le rappeler chaque matin</button></p>' : ''}`;
-  prof(`<b>${BLAGUES.dire('cafe')}</b>`, 'joie'); sortie(); on('cid', () => idee(1)); on('cse', () => PROGRES.lancer()); on('cba', () => show('cours')); on('cra', () => RAPPEL.ouvrir && RAPPEL.ouvrir(8, 0));
+  app.innerHTML = `<div class="top">${bi('ret', 'back', 'Retour')}<h2>${TITRE}</h2></div><div class="cafin">${tasse(N, 'gde')}</div><div class="prof" style="max-width:620px;margin:0 auto 14px"></div>${I ? `<button class="cafe fini" id="cid">${ic('idea')}<span><b>${I.t}</b><small>${I.a}</small></span></button>` : ''}<div class="stats" style="margin:16px 4px"><span><b>${c.n || 1}</b>${(c.n || 1) > 1 ? 'cafés de suite' : 'premier café'}</span><span><b>${Object.keys(S.pz).length}</b>problèmes résolus</span></div><div class="duo"><button class="btn" id="cse">Continuer avec ma séance</button><button class="btn alt" id="cba">Bonne journée</button></div>${encore()}${window.RAPPEL ? '<p style="margin-top:12px"><button class="btn alt" id="cra" style="width:100%">Me le rappeler chaque matin</button></p>' : ''}`;
+  prof(`<b>${BLAGUES.dire('cafe')}</b>`, 'joie'); sortie(); on('cid', () => idee(1)); on('cse', () => PROGRES.lancer()); on('cba', () => show('cours')); on('cafo', () => ouverture(1)); on('cra', () => RAPPEL.ouvrir && RAPPEL.ouvrir(8, 0));
 }
 
 /* ---------- Les idées : k, le point travaillé ; t, l'idée ; f, la position ; x, ce que l'on voit ; a, à faire aujourd'hui ; l, les coups à montrer ; c, mon camp ---------- */
@@ -110,5 +143,5 @@ const IDEES = [
   { k: 'prise', t: 'Un gardien de plus', f: 'r1bqk2r/pppp1ppp/2n2n2/4p3/1b2P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 4', x: 'Ton cavalier c3 est le seul à protéger ton pion e4, et son fou b4 attaque ton cavalier. Ton pion d2 en d3 ajoute un gardien. Tu dors tranquille.', a: 'Donne deux gardiens à tes pièces importantes.', l: ['d2d3'] },
   { k: 'mat', t: 'Pas peur du berger', f: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3', c: -1, x: 'Sa dame h5 et son fou c4 attaquent ton pion f7. Ne panique pas : ton pion g7 vient en g6 et chasse la dame.', a: 'Au début, garde un œil sur le pion devant ton roi, côté fou.', l: ['g7g6'] }
 ];
-return { carte, brancher, etape, probleme, bout, rang, habille, fait, matin, tasse, idee, fin, IDEES, commence: () => bues() > 0 };
+return { carte, brancher, etape, probleme, bout, rang, habille, fait, matin, tasse, idee, fin, ouverture, IDEES, commence: () => bues() > 0 };
 })();
