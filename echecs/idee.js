@@ -1,31 +1,47 @@
-/* « Mon idée » et « Et si je jouais autre chose ? » : tu joues plusieurs coups à l'avance, les tiens et les réponses que tu imagines pour lui.
-   Einstein juge chaque coup, dit où l'idée casse, pourquoi, ce que l'autre jouerait vraiment, et la compare à la bonne solution. Rien n'est joué pour de vrai. */
+/* « Mon idée » et « Et si je jouais autre chose ? » : une simulation. Tu joues pour toi, puis pour lui : les pièces bougent et disparaissent comme en vrai, on compte ce qui est pris.
+   Einstein peut répondre à sa place. Ensuite il juge chaque coup, dit où l'idée casse, pourquoi, ce que l'autre jouerait vraiment, et la compare à la bonne solution. Rien n'est joué pour de vrai. */
 window.IDEE = (() => {
-const { Game, from, to, name } = Chess, { $, ic, bi, on, prof, ask, classe, perte, raisons, listeR, cap0, mots, icone, nomOuv } = EIN, { figurine, crayon, CRAY, inventaire, total, calme } = EIN.outils;
+const { Game, from, to, name } = Chess, { $, ic, bi, on, prof, ask, classe, perte, raisons, listeR, cap0, mots, icone, nomOuv, bandeau, S, save, box } = EIN, { figurine, crayon, CRAY, inventaire, total, calme, flotter } = EIN.outils;
 const rang = n => n === 1 ? 'premier' : `${n}e`, points = n => `${n} point${n > 1 ? 's' : ''}`, nom = (g, u) => LECON.enMots(g, g.find(u)), le = (g, u) => { const t = nom(g, u); return /roque/.test(t) ? 'le ' + t : t; }, sansPoint = t => t.replace(/[.\s]+$/, '');
 const leNom = n => (/^(Gambit|Contre-gambit|Système|Dragon|Réti|Début)/.test(n) ? 'le ' : /^Quatre/.test(n) ? 'les ' : /^[AEÉIOU]/.test(n) ? 'l’' : 'la ') + n; // le nom d'une ouverture, avec son article
 const bilan = (g, c) => total(inventaire(g, c)) - total(inventaire(g, -c));
 let en = null;
 /* o : c, mon camp ; sol, la solution d'un problème pas encore trouvé ; ref { u, l, t }, le bon coup déjà expliqué, sa suite, et pourquoi ;
-   noms, les coups joués depuis le début (pour le nom de l'ouverture) ; titre, l'ouverture apprise ; jouer(u), jouer le premier coup pour de vrai ; avis(), au moment de juger */
+   noms, les coups joués depuis le début (pour le nom de l'ouverture) ; titre, l'ouverture apprise ; debut, les premiers coups déjà posés ; jouer(u), jouer le premier coup pour de vrai ; avis(), au moment de juger */
 function ouvrir(B, fen, o) {
   if (en) en.fermer(); if (SUITE.en) SUITE.en.fermer(); if (CRAY.on) crayon(0); const z = $('.cote>.outils'), bas = $('.bas'), P = $('.prof'), V = EIN.vue; if (!z || !P) return;
   const av = { g: B.g, m: B.lastm, k: B.marks, o: { can: B.o.can, tap: B.o.tap, play: B.o.play, trace: B.o.trace, efface: B.o.efface }, p: P.innerHTML, haut: bas.scrollTop }, barre = document.createElement('div'), ruban = document.createElement('div'), liste = document.createElement('div');
   barre.className = 'idb'; ruban.className = 'idr'; liste.className = 'idl'; z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); P.after(ruban, liste); document.body.classList.add('ideem');
-  let L = [], phase = 'pose', R = null, vu = 0; const vif = () => en === lui && V === EIN.vue, g00 = new Game(fen), moi1 = g00.t === o.c, ref = o.ref && g00.find(o.ref.u) ? o.ref : null, a = i => { const g = new Game(fen); let m = 0; for (const u of L.slice(0, i)) { m = g.find(u); g.make(m); } return [g, m]; };
-  function voir(i, an) { const [g, m] = a(i); B.marks = {}; B.set(g, m, an); vu = i; rubans(); return g; }
-  function rubans() { const q = new Game(fen); ruban.innerHTML = L.length ? L.map((u, i) => { const m = q.find(u), t = figurine(q.san(m, 1), q.t > 0); q.make(m); return `<button data-n="${i + 1}" class="${i + 1 === vu ? 'on' : 'vu'}" aria-label="Coup ${i + 1}">${t}${R ? `<i class="pt k-${R.x[i].k}"></i>` : ''}</button>`; }).join('') : ''; }
+  let L = [], Z = [], phase = 'pose', R = null, vu = 0, tj = 0; /* Z : les coups repris, pour les remettre ; tj : la réponse qui va se jouer toute seule */ const vif = () => en === lui && V === EIN.vue, g00 = new Game(fen), moi1 = g00.t === o.c, ref = o.ref && g00.find(o.ref.u) ? o.ref : null, a = i => { const g = new Game(fen); let m = 0; for (const u of L.slice(0, i)) { m = g.find(u); g.make(m); } return [g, m]; };
+  const titre0 = $('.top h2'), nomE = titre0 ? titre0.innerHTML : '', pos0 = document.createElement('b'); pos0.className = 'idpos'; pos0.textContent = 'Simulation : rien ne compte'; if (titre0) titre0.textContent = 'Simulation';
+  const bord = () => { const r = B.el.getBoundingClientRect(); pos0.style.left = r.left + r.width / 2 + 'px'; pos0.style.top = Math.max(2, r.top - 13) + 'px'; }; document.body.append(pos0); bord(); addEventListener('resize', bord);
+  const pieces = g => { if ($('#mat')) bandeau(g, o.c); }, vole = i => { if (!i) return; const d = bilan(a(i)[0], o.c) - bilan(a(i - 1)[0], o.c); if (d) flotter(B, d, to(a(i)[1])); }; /* le « +3 » qui s'envole quand une pièce est prise */
+  function voir(i, an) { clearTimeout(tj); if (phase === 'avis') etiq(''); const [g, m] = a(i); B.marks = {}; B.set(g, m, an); vu = i; pieces(g); if (an) vole(i); rubans(); return g; }
+  function prises() { /* ce qui a disparu pendant la simulation, de chaque côté, et où j'en suis */
+    const q = new Game(fen), P2 = { 1: [], '-1': [] }; for (const u of L.slice(0, vu)) { const m = q.find(u), k = SUITE.lire.pris(q, m); if (q.b[k]) P2[q.t * o.c].push((q.b[k] > 0 ? 'w' : 'b') + ' PNBRQK'[Math.abs(q.b[k])]); q.make(m); }
+    if (!P2[1].length && !P2[-1].length) return ''; const d = bilan(q, o.c) - bilan(g00, o.c), li = (t, T) => T.length ? `<span class="idq">${t}${T.map(c => `<i>${window.dessinPiece(c)}</i>`).join('')}</span>` : '';
+    return `<div class="idt">${li('Tu as pris', P2[1])}${li('Il a pris', P2[-1])}<b class="pts ${d > 0 ? 'av' : d < 0 ? 're' : ''}">${EIN.outils.enPoints(d) || '='}</b></div>`;
+  }
+  function rubans() { const q = new Game(fen); ruban.innerHTML = L.length ? L.map((u, i) => { const m = q.find(u), t = figurine(q.san(m, 1), q.t > 0); q.make(m); return `<button data-n="${i + 1}" class="${i + 1 === vu ? 'on' : 'vu'}" aria-label="Coup ${i + 1}">${t}${R ? `<i class="pt k-${R.x[i].k}"></i>` : ''}</button>`; }).join('') + prises() : ''; }
   /* 1. Je joue mon idée, des deux côtés */
-  const debut = () => ref ? moi1 ? `<b>Et si tu jouais autre chose ?</b> Montre-moi ta solution sur l’échiquier : un coup, ou plusieurs. Je la compare à <b>${le(g00, ref.u)}</b>.` : `<b>Et s’il jouait autre chose ?</b> Déplace sa pièce, puis réponds-lui si tu veux.` : '<b>Ton idée.</b> Joue-la sur l’échiquier : ton coup, puis ce que tu crois qu’il va répondre, puis ton coup… Rien n’est joué pour de vrai.';
-  function poser(an) {
-    phase = 'pose'; R = null; liste.innerHTML = ''; const g = voir(L.length, an), moi = g.t === o.c, fini = g.over();
-    barre.innerHTML = `${L.length ? bi('idu', 'undo', 'Effacer le dernier coup') : bi('idu', 'croix', 'Fermer')}<button class="btn alt lecb" id="idr" ${moi || fini || !L.length ? 'disabled' : ''}>Sa réponse</button><button class="btn lecb" id="ida" ${L.length ? '' : 'disabled'}>Qu’en penses-tu ?</button>`;
-    prof(!L.length ? debut() : fini ? 'La partie est finie dans ton idée. Demande-moi ce que j’en pense.' : moi ? 'À toi. Continue ton idée, ou demande-moi ce que j’en pense.' : 'Et lui, que va-t-il répondre ? Déplace sa pièce. Ou touche <b>Sa réponse</b>, et je joue pour lui.', 'pense');
-    on('idu', () => { if (!L.length) return fermer(); L.pop(); poser(); }); on('ida', juger); on('idr', async () => { const b = $('#idr'); b.disabled = true; const n = L.length, r = (await ask({ start: fen, u: L }, { ms: 500, pv: 1 })).list[0]; if (!vif() || phase !== 'pose' || L.length !== n || !r) return; L.push(r.uci); poser(1); });
+  const debut = () => ref ? moi1 ? `<b>Et si tu jouais autre chose ?</b> Joue ta solution : un coup, ou plusieurs, les tiens et les siens. Je la compare à <b>${le(g00, ref.u)}</b>.` : `<b>Et s’il jouait autre chose ?</b> Déplace sa pièce, puis réponds-lui si tu veux.` : '<b>C’est une simulation.</b> Joue pour toi, puis joue pour lui : les pièces bougent et disparaissent comme en vrai. Reviens en arrière autant que tu veux, rien ne compte.';
+  const tire = m => { const k = SUITE.lire.pris(m[0], m[1]), p = Math.abs(m[0].b[k]), moi = m[0].t === o.c; return p ? (moi ? SUITE.SON : SUITE.TON)[p] : ''; }; /* la pièce qui vient de disparaître */
+  function poser(an, dit) { // dit : ce qu'Einstein vient de jouer pour lui
+    phase = 'pose'; R = null; const g = voir(L.length, an), moi = g.t === o.c, fini = g.over(), n = L.length, der = n ? [a(n - 1)[0], a(n)[1]] : null, x = der && an ? tire(der) : '';
+    barre.innerHTML = `${bi('idx', 'croix', 'Fermer la simulation')}${bi('idu', 'prev', 'Reculer d’un coup', n ? '' : 'disabled')}${bi('idz', 'next', 'Avancer d’un coup', Z.length ? '' : 'disabled')}<button class="btn alt lecb" id="idr" ${moi || fini || !n ? 'disabled' : ''}>Il répond</button><button class="btn lecb" id="ida" ${n ? '' : 'disabled'}>Ton avis</button>`;
+    liste.innerHTML = `<button class="row ${S.simr ? 'fait' : ''}" id="ids" role="switch" aria-checked="${!!S.simr}">${box(S.simr)}<span>Einstein répond tout seul<small>Après chacun de tes coups, il joue la meilleure réponse</small></span></button>`;
+    const perdu = x ? der[0].t === o.c ? `Tu prends ${x}. ` : `Il prend ${x}. ` : '';
+    prof(!n ? debut() : fini ? `${perdu}<b>${fini === 'mat' ? 'Échec et mat' : 'La partie est finie'}.</b> Demande-moi ce que j’en pense.` : `${dit || perdu}${g.check() ? '<b>Échec.</b> ' : ''}${moi ? '<b>À toi.</b> Continue, ou demande-moi mon avis.' : S.simr ? 'Il réfléchit…' : '<b>Et lui ?</b> Joue à sa place. Ou touche « Il répond », et je joue pour lui.'}`, 'pense');
+    on('idx', fermer); on('idu', () => { if (!L.length) return; Z.push(L.pop()); poser(); }); on('idz', () => { if (!Z.length) return; L.push(Z.pop()); poser(1); }); on('ida', juger); on('idr', repondre);
+    on('ids', () => { S.simr = S.simr ? 0 : 1; save(); poser(); }); if (S.simr && n && !moi && !fini && !Z.length) tj = setTimeout(repondre, 650);
+  }
+  async function repondre() { /* Einstein joue pour lui, et dit pourquoi */
+    clearTimeout(tj); const b = $('#idr'); if (b) b.disabled = true; const n = L.length, x = (await ask({ start: fen, u: L }, { ms: 500, pv: 1 })).list[0]; if (!vif() || phase !== 'pose' || L.length !== n || !x) return;
+    const g = a(n)[0], moi = g.t === o.c, w = raisons(g, x.uci, x.pv || [x.uci], x.v, moi ? 1 : -1); Z = []; L.push(x.uci); poser(1, `<b>${moi ? 'Tu joues' : 'Il joue'} ${nom(g, x.uci)}.</b> ${w.length ? cap0(w[0]) + '. ' : ''}`);
   }
   /* 2. Einstein regarde chaque coup, avec la meilleure réponse à chaque fois */
   async function juger() {
-    if (o.avis) o.avis(); phase = 'calcul'; const n = L.length, G = [], E = []; for (let i = 0; i <= n; i++) G.push(a(i)[0]); barre.innerHTML = '<button class="btn alt lecb" disabled>Je réfléchis…</button>';
+    clearTimeout(tj); if (o.avis) o.avis(); phase = 'calcul'; const n = L.length, G = [], E = []; for (let i = 0; i <= n; i++) G.push(a(i)[0]); barre.innerHTML = '<button class="btn alt lecb" disabled>Je réfléchis…</button>';
     for (let i = 0; i <= n; i++) {
       prof(`<b>Voyons ton idée…</b> ${i < n ? `Je regarde le coup ${i + 1} sur ${n}.` : 'Et je regarde où elle mène.'}`, 'pense'); const x = G[i].over(); if (x) { E.push({ v: x === 'mat' ? -Chess.MATE : 0, pv: [], l: [] }); continue; }
       const r = (await ask({ start: fen, u: L.slice(0, i) }, { ms: i ? 480 : 700, multi: 2, pv: 1 })).list; if (!vif() || phase !== 'calcul') return; if (!r.length) return poser(); E.push({ v: r[0].v, pv: r[0].pv || [r[0].uci], l: r });
@@ -37,12 +53,18 @@ function ouvrir(B, fen, o) {
   /* Le moment dont parle Einstein : la position, la pièce entourée, la flèche de la réponse */
   function montre(i, t, u) { // i coups joués, t la phrase, u le coup qui suit (flèche)
     const g = voir(i), b = i ? R.G[i - 1] : 0, s = t && window.SIGNES ? SIGNES.lire(b || g, b ? b.find(L[i - 1]) : 0, mots(t), o.c, { l: R.E[i] ? R.E[i].pv : [] }) : { o: [], f: [], x: [] }, m = u ? g.find(u) : 0;
-    if (m) { const k = name(from(m)) + name(to(m)); s.f = s.f.filter(x => name(x[0]) + name(x[1]) !== k); s.f.push([from(m), to(m), g.t * o.c, 0, 'coup']); if (g.b[to(m)] && !s.o.some(x => x[0] === to(m))) s.o.push([to(m), g.b[to(m)] * o.c > 0 ? 1 : -1]); }
-    B.marks = { s }; B.draw();
+    B.marks = { s }; B.draw(); etiq(!i ? '' : R.G[i - 1].t === o.c ? 'Ton coup' : 'Son coup'); const p = puis; puis = null; if (m) jouerVite(g, m, i, 1500, g.t === o.c ? 'Ta réponse' : 'Sa réponse', p); else if (p) apres(p, 3200, i);
+  }
+  /* L'avis se regarde comme un petit film : mon coup, sa réponse, puis le bon coup. Une étiquette dit où l'on en est ; toucher quelque chose l'arrête */
+  let puis = null; const etiq = t => { pos0.textContent = t || 'Simulation : rien ne compte'; }, apres = (f, ms, i) => { const mk = B.marks; clearTimeout(tj); tj = setTimeout(() => { if (vif() && phase === 'avis' && !SUITE.en && !document.querySelector('.lex') && vu === i && B.marks === mk) f(); }, ms); };
+  function jouerVite(g, m, i, ms, t, p) {
+    apres(() => {
+      const h = new Game(g.fen()), d0 = bilan(h, o.c), w = g.t * o.c, a1 = from(m), z1 = to(m); h.make(h.find(g.uci(m))); B.marks = { s: { o: [[z1, w]], f: [], x: [], q: [[a1, w], [z1, w]] } }; B.set(h, m, 1); pieces(h); etiq(t); const d = bilan(h, o.c) - d0; if (d) flotter(B, d, z1); if (p) apres(p, 2800, i);
+    }, ms, i);
   }
   /* Le bon coup, en vert, par-dessus : sa pièce entourée, ses deux cases allumées. seul : la position de départ, avec lui seulement */
   function vert(u, seul) {
-    const g0 = R.G[0], m = g0.find(u); if (!m) return; if (seul) { voir(0); const x = EIN.coupMontre(g0, m, 1), y = window.SIGNES ? SIGNES.lire(g0, m, seul, o.c) : { o: [], f: [], x: [] }; x.o.push(...y.o.filter(q => q[0] !== from(m) && q[0] !== to(m))); x.f.push(...y.f); x.x = y.x; B.marks = { s: x }; return B.draw(); }
+    const g0 = R.G[0], m = g0.find(u); if (!m) return; if (seul) { voir(0); const x = EIN.coupMontre(g0, m, 1), y = window.SIGNES ? SIGNES.lire(g0, m, seul, o.c) : { o: [], f: [], x: [] }; x.o.push(...y.o.filter(q => q[0] !== from(m) && q[0] !== to(m))); x.f.push(...y.f); x.x = y.x; B.marks = { s: x }; B.draw(); const lab = o.noms ? 'Le coup à retenir' : 'Le bon coup'; etiq(lab); return jouerVite(g0, m, 0, 1900, lab); }
     const s = (B.marks && B.marks.s) || { o: [], f: [], x: [] }, a = from(m), z = to(m), la = B.g.b[a] === g0.b[a]; s.q = [[a, 1], [z, 1]]; s.o = s.o.filter(x => x[0] !== a); if (la) s.o.push([a, 1]); s.f = [...s.f.filter(x => x[0] !== a), [a, z, 1, 0, 'coup']]; B.marks = { s }; B.draw();
   }
   const cle = (i, u, l) => ({ f: R.G[i].fen(), u: u || L[i], l: l || R.E[i + 1].pv, c: o.c, pos: u ? 1 : 0, b: u ? null : R.E[i].pv }), PH = (x, k) => window.PHR ? PHR.t(x, k) : x; // de quoi parle la phrase, pour pouvoir la toucher
@@ -77,10 +99,10 @@ function ouvrir(B, fen, o) {
       else t = `<b>${juste ? 'C’est justement la bonne solution.' : sol ? 'Bravo, c’est la bonne idée.' : 'Ton idée marche.'}</b> ${bout}${w ? `<br><b>Pourquoi :</b> ${nom(G[0], L[0])} : ${w}.` : ''}`;
       if (E[n].pv.length) F = [G[n].fen(), E[n].pv, { v: vf }]; if (n === 1 && w) revoir = () => montre(1, w);
     }
-    if (bonne && x0.moi && !(casse && casse.i)) { const r0 = revoir; revoir = () => { r0(); vert(bonne.u); }; t = t.replaceAll(le(G[0], bonne.u), `<span class="cv">${le(G[0], bonne.u)}</span>`); if (nom(G[0], L[0]) !== nom(G[0], bonne.u)) t = t.replace(le(G[0], L[0]), `<span class="cj">${le(G[0], L[0])}</span>`).replace(cap0(le(G[0], L[0])), `<span class="cj">${cap0(le(G[0], L[0]))}</span>`); plus = `<div class="cdeux"><button data-vu="1"><i class="cj"></i>Ton coup</button><button data-vu="2"><i class="cv"></i>${o.noms ? 'Le coup à retenir' : 'Le bon coup'}</button></div>` + plus; }
-    prof(t, h); revoir(); liste.innerHTML = plus + `<p class="info">${n > 1 ? 'Touche un coup pour le revoir.' : ''}</p>` + (n > 1 || !plus ? X.map(x => ligne(x)).join('') : '');
-    const bon = L.length && x0.moi && !(x0.d >= .1); barre.innerHTML = `${bi('idu', 'undo', 'Changer mon idée')}${F ? '<button class="btn alt lecb" id="idm">Montre-moi</button>' : ''}<button class="btn lecb" id="idf">${o.jouer && bon ? 'Jouer mon coup' : 'J’ai compris'}</button>`;
-    on('idu', () => { const i = casse ? casse.i : mieux && n > 1 ? mieux.i : n > 1 ? n : 0; L.length = Math.max(0, i); poser(); }); on('idf', () => { const u = L[0]; fermer(); if (o.jouer && bon) o.jouer(u); }); on('idm', () => SUITE.film(B, F[0], F[1], { ...F[2], c: o.c, fin: 'J’ai compris', apres: () => { if (vif()) { prof(t, h); revoir(); } } }));
+    if (bonne && x0.moi && !(casse && casse.i)) { const r0 = revoir; revoir = () => { puis = () => vert(bonne.u, cap0(sa) + '.'); r0(); }; t = t.replaceAll(le(G[0], bonne.u), `<span class="cv">${le(G[0], bonne.u)}</span>`); if (nom(G[0], L[0]) !== nom(G[0], bonne.u)) t = t.replace(le(G[0], L[0]), `<span class="cj">${le(G[0], L[0])}</span>`).replace(cap0(le(G[0], L[0])), `<span class="cj">${cap0(le(G[0], L[0]))}</span>`); plus = `<div class="cdeux"><button data-vu="1"><i class="cj"></i>Ton coup</button><button data-vu="2"><i class="cv"></i>${o.noms ? 'Le coup à retenir' : 'Le bon coup'}</button></div>` + plus; }
+    prof(t, h); revoir(); rubans(); liste.innerHTML = plus + `<p class="info">${n > 1 ? 'Touche un coup pour le revoir.' : ''}</p>` + (n > 1 || !plus ? X.map(x => ligne(x)).join('') : '');
+    const bon = L.length && x0.moi && !(x0.d >= .1); barre.innerHTML = `${bi('idx', 'croix', 'Fermer la simulation')}${bi('idu', 'prev', 'Changer mon idée')}${F ? '<button class="btn alt lecb" id="idm">Montre-moi</button>' : ''}<button class="btn lecb" id="idf">${o.jouer && bon ? 'Jouer mon coup' : 'J’ai compris'}</button>`;
+    on('idu', () => { const i = casse ? casse.i : mieux && n > 1 ? mieux.i : n > 1 ? n : 0; L.length = Math.max(0, i); Z = []; poser(); }); on('idx', fermer); on('idf', () => { const u = L[0]; fermer(); if (o.jouer && bon) o.jouer(u); }); on('idm', () => SUITE.film(B, F[0], F[1], { ...F[2], c: o.c, fin: 'J’ai compris', apres: () => { if (vif()) { prof(t, h); revoir(); } } }));
   }
   function mot(x) { // une courte explication de chaque coup
     const { G, E } = R, g = G[x.i], u = L[x.i]; if (x.seul) return 'le seul coup possible'; if (x.moi) return parts(x.i, x.d >= .05)[0];
@@ -91,10 +113,10 @@ function ouvrir(B, fen, o) {
     const v = e.target.closest('[data-vu]'); if (v && R) { const G0 = R.G[0], r = ref || {}, bu = r.u && r.u !== L[0] ? r.u : R.E[0].pv[0]; bas.scrollTop = 0; if (v.dataset.vu === '2') { const w = cap0(sansPoint(r.u === bu && r.t || LECON.mot(G0, bu, o.c) || pourquoiLui(0, bu) || 'ses pièces travaillent mieux ensemble')); vert(bu, w); return prof(`<b>${o.noms ? 'Le coup à retenir' : 'Le bon coup'} : <span class="cv">${nom(G0, bu)}</span>.</b> ${PH(w + '.', cle(0, bu, []))}`, 'joie'); } const t = parts(0, R.x[0].d >= .05); montre(1, t[0], R.E[1].pv[0]); return prof(`<b>Ton coup : <span class="cj">${nom(G0, L[0])}</span>.</b><br>${SUITE.deux(...t, cle(0))}`, 'pense'); }
     const y = e.target.closest('[data-m]'); if (y && R) { const i = +y.dataset.m, w = y.dataset.u, g = R.G[i], r = y.querySelector('small').innerHTML; montre(i, '', w); bas.scrollTop = 0; return prof(`<b>${y.querySelector('b').innerHTML}.</b> ${r}`, 'pense'); }
     const b = e.target.closest('[data-i]'); if (!b || !R) return; const x = R.x[+b.dataset.i], g = R.G[x.i], t = sansPoint(mot(x)); voir(x.i + 1, 1); const s = window.SIGNES ? SIGNES.lire(g, g.find(L[x.i]), mots(t), o.c, { l: R.E[x.i + 1].pv }) : null; if (s) { B.marks = { s }; B.draw(); } bas.scrollTop = 0; prof(`<b>${x.moi ? 'Toi' : 'Lui'} : ${nom(g, L[x.i])}.</b> ${PH(cap0(t) + '.', cle(x.i))}`, x.moi && x.d >= .1 ? 'severe' : 'pense'); };
-  ruban.onclick = e => { const b = e.target.closest('[data-n]'); if (!b || phase === 'calcul') return; const n = +b.dataset.n; if (phase === 'pose') { if (n < L.length) { L.length = n; poser(); } return; } const q = liste.querySelector(`[data-i="${n - 1}"]`); if (q) q.click(); };
-  function fermer() { if (en !== lui) return; en = null; document.body.classList.remove('ideem'); barre.remove(); ruban.remove(); liste.remove(); z.style.minHeight = ''; if (window.VOIX) VOIX.taire(); if (V !== EIN.vue) return; Object.assign(B.o, av.o); B.marks = av.k; B.set(av.g, av.m); P.innerHTML = av.p; bas.scrollTop = av.haut; }
-  const lui = { fermer, couper: () => { en = null; document.body.classList.remove('ideem'); } }; en = lui;
-  Object.assign(B.o, { can: () => phase === 'pose', play: m => { const g = a(L.length)[0]; L.push(g.uci(m)); poser(1); }, tap: null, trace: null, efface: null }); bas.scrollTop = 0; poser();
+  ruban.onclick = e => { const b = e.target.closest('[data-n]'); if (!b || phase === 'calcul') return; const n = +b.dataset.n; if (phase === 'pose') { if (n < L.length) { while (L.length > n) Z.push(L.pop()); poser(); } return; } const q = liste.querySelector(`[data-i="${n - 1}"]`); if (q) q.click(); };
+  function fermer() { if (en !== lui) return; en = null; clearTimeout(tj); pos0.remove(); removeEventListener('resize', bord); if (titre0 && titre0.isConnected) titre0.innerHTML = nomE; document.body.classList.remove('ideem'); barre.remove(); ruban.remove(); liste.remove(); z.style.minHeight = ''; if (window.VOIX) VOIX.taire(); if (V !== EIN.vue) return; Object.assign(B.o, av.o); B.marks = av.k; B.set(av.g, av.m); pieces(av.g); P.innerHTML = av.p; bas.scrollTop = av.haut; }
+  const lui = { fermer, couper: () => { en = null; clearTimeout(tj); pos0.remove(); removeEventListener('resize', bord); document.body.classList.remove('ideem'); } }; en = lui;
+  Object.assign(B.o, { can: () => phase === 'pose', play: m => { const g = a(L.length)[0], u = g.uci(m); if (Z[Z.length - 1] === u) Z.pop(); else Z = []; L.push(u); poser(1); }, tap: null, trace: null, efface: null }); bas.scrollTop = 0; for (const u of o.debut || []) { const g = a(L.length)[0]; if (g.find(u)) L.push(u); } if (L.length) { voir(0); setTimeout(() => { if (vif()) poser(1); }, 260); } else poser();
 }
 /* Le bouton à poser sous une explication */
 function bouton(B, fen, o) { const b = document.createElement('button'); b.className = 'btn alt voirs autre'; b.innerHTML = `${ic('plan')}<span>${new Game(fen).t === o.c ? 'Et si je jouais autre chose ?' : 'Et s’il jouait autre chose ?'}</span>`; b.onclick = () => ouvrir(B, fen, o); return b; }
