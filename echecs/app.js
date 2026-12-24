@@ -18,6 +18,7 @@ const auj = () => { if (S.jour.d !== jour()) S.jour = { d: jour(), l: 0, p: 0, g
 const I = {
   grille: '<path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/>',
   plan: '<path d="M12 4c4.700 0 8.300 2.700 8.300 6.300S16.700 16.600 12 16.600c-.9 0-1.700-.1-2.500-.3L5.300 19l.7-4C4.500 13.800 3.700 12.100 3.700 10.300 3.700 6.700 7.300 4 12 4z"/><path d="M8.500 10.400h.01M12 10.400h.01M15.500 10.400h.01" stroke-width="2.600"/>',
+  timbre: '<path d="M5 4.500h14v15H5zM8.500 8h7v8h-7z"/>',
   cafe: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.500h1.500a2.500 2.500 0 0 1 0 5H16M8 5.500c-1-1.300 1-2 0-3.300M12.500 5.500c-1-1.300 1-2 0-3.300"/>', maison: '<path d="M4 11.500L12 4.500l8 7M6.500 10v9.500h4v-5.500h3v5.500h4V10"/>',
   cours: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/>', pb: '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 3H9c0-1 0-2-1-3z"/>',
   loup: '<path d="M4 3l4 5h8l4-5v8c0 5-4 7-6 10h-4c-2-3-6-5-6-10zM9 13v.01M15 13v.01M10.500 18h3"/>', mont: '<path d="M3 20L9.500 8l4 7 2-3.500L21 20zM9.500 8V3l4 1.500-4 1.500"/>',
@@ -121,10 +122,10 @@ function maison(P, opt) { // le moteur écrit pour l'appli : adversaires faibles
   return new Promise(r => { const id = ++wid; att[id] = d => r(d || local()); wk.postMessage({ id, start: P.start, ucis: P.u.slice(), opt }); });
 }
 /* Stockfish, en WebAssembly : juge les coups et joue les adversaires au-dessus de 2 200 Elo. S'il ne démarre pas, le moteur maison prend tout. */
-const SFI = { w: null, ok: false, cur: null, q: [], t: 0, opt: '' };
+const SFI = { w: null, ok: false, cur: null, q: [], t: 0, opt: '' }; let epo = 0; const perime = x => (x.v !== vue || x.e !== epo) && !x.opt.garde, tourner = () => { epo++; if (SFI.cur && !SFI.cur.opt.garde) SFI.w.postMessage('stop'); }; // tourner la page : on a reculé ou avancé, les analyses en attente ne servent plus
 function sfMort() { const l = SFI.cur ? [SFI.cur, ...SFI.q] : SFI.q; clearTimeout(SFI.t); try { SFI.w.terminate(); } catch (e) {} SFI.w = SFI.cur = null; SFI.ok = false; SFI.q = []; for (const x of l) maison(x.P, x.opt).then(x.r); }
 function sfSuite() {
-  if (SFI.cur || !SFI.q.length || !SFI.ok) return; const x = SFI.cur = SFI.q.shift(), o = x.opt, vieux = x.v !== vue && !o.garde; x.L = [];
+  if (SFI.cur || !SFI.q.length || !SFI.ok) return; const x = SFI.cur = SFI.q.shift(), o = x.opt, vieux = perime(x); x.L = [];
   if (SFI.opt !== (o.multi || 1)) { SFI.opt = o.multi || 1; SFI.w.postMessage('setoption name MultiPV value ' + SFI.opt); }
   SFI.w.postMessage(`position fen ${x.P.start}${x.P.u.length ? ' moves ' + x.P.u.join(' ') : ''}`); SFI.w.postMessage(vieux ? 'go depth 4' : `go movetime ${o.ms}${o.depth && o.depth < 30 ? ' depth ' + o.depth : ''}`);
   clearTimeout(SFI.t); SFI.t = setTimeout(sfMort, o.ms + 6000);
@@ -136,12 +137,12 @@ function sfLigne(l) {
   if (l.startsWith('info') && l.includes(' pv ') && !l.includes('bound')) {
     const s = l.match(/score (cp|mate) (-?\d+)/), k = +(l.match(/multipv (\d+)/) || [0, 1])[1], pv = l.split(' pv ')[1].trim().split(' ').slice(0, 9); if (!s) return; const n = +s[2];
     x.L[k - 1] = { uci: pv[0], pv, v: s[1] === 'cp' ? n : n > 0 ? 30001 - 2 * n : -30000 - 2 * n, d: +(l.match(/ depth (\d+)/) || [0, 0])[1] };
-  } else if (l.startsWith('bestmove')) { clearTimeout(SFI.t); SFI.cur = null; x.r({ list: x.L.filter(Boolean), depth: x.L[0] ? x.L[0].d : 0 }); sfSuite(); }
+  } else if (l.startsWith('bestmove')) { clearTimeout(SFI.t); SFI.cur = null; x.r({ list: x.L.filter(Boolean), depth: x.L[0] ? x.L[0].d : 0, vieux: perime(x) }); sfSuite(); }
 }
 try { SFI.w = new Worker('stockfish-19.js'); SFI.w.onerror = e => { e.preventDefault && e.preventDefault(); sfMort(); }; SFI.w.onmessage = e => sfLigne(String(e.data)); SFI.w.postMessage('uci'); setTimeout(() => { if (!SFI.ok && SFI.w) sfMort(); }, 25000); } catch (e) { SFI.w = null; }
 function ask(P, opt) { // P = {start, u:[uci…]} ; rend { list: [{uci, v, pv}] }, du meilleur au moins bon
   if (!SFI.ok || opt.maison) return maison(P, opt);
-  return new Promise(r => { if (SFI.cur && SFI.cur.v !== vue && !SFI.cur.opt.garde) SFI.w.postMessage('stop'); SFI.q.push({ P: { start: P.start, u: P.u.slice() }, opt, r, v: vue }); sfSuite(); });
+  return new Promise(r => { if (SFI.cur && perime(SFI.cur)) SFI.w.postMessage('stop'); SFI.q.push({ P: { start: P.start, u: P.u.slice() }, opt, r, v: vue, e: epo }); sfSuite(); });
 }
 
 /* ---------- Crayon ---------- */
@@ -723,15 +724,15 @@ function partie(P, F) { // F = finale d'entraînement
   }
   function voir(n, garde) { finSur(); vu = Math.max(0, Math.min(P.u.length, n)); if (!garde) exp(''); B.marks = {}; const [k, m] = direct() ? [g, m0] : pos(P, vu); B.set(k, m); badge(); liCoups(); boutons(); cq(vu - 1); parle = vu - 1; const e = P.ev[vu - 1], moi = e && (e.c || C) === C; if (direct() && (!e || moi && pense)) prof(fini ? 'Fin de la partie.' : pense ? 'Je réfléchis…' : 'Position actuelle. À toi.', 'joie'); else if (direct() && !moi && !fini && !CO) prof(`<b>On reprend, à toi de jouer.</b><br>Son dernier coup : ${avis(e)}${'er ga mi'.includes(e.k) ? punir(vu - 1) : ''}`, 'joie'); else if (e) prof(moi ? dire1(vu - 1) : !direct() || fini ? expl(0) ? avis(e) + motif(vu - 1) : avis(e) + siDemande(() => explic(vu - 1)) : avis(e) + 'Coup de l’adversaire. Touche « Pourquoi ? » pour l’explication.', moi ? AV[e.k][1] : 'pense'); else prof(vu ? `Coup ${Math.ceil(vu / 2)}.` : 'Position de départ.', 'pense'); if (CO && direct() && !pense && !fini && !garde) CO.tour(); }
   function couper(n) { // revenir en arrière pour de bon
-    finSur();
-    while (n > 0 && pos(P, n)[0].t !== C) n--; if (pos(P, n)[0].t !== C) return; if (!P.av) P.av = { start: P.start, u: P.u.slice(), ev: { ...P.ev }, aide: fini ? 1 : P.aide, x: fini ? 1 : P.x }; jeton++; P.aide = 1; if (fini) P.x = 1; lui = aJuger = null; clearTimeout(tm); fini = pense = false; conf = 0;
+    finSur(); if (CO) CO.finPause();
+    while (n > 0 && pos(P, n)[0].t !== C) n--; if (pos(P, n)[0].t !== C) return; if (!P.av) P.av = { start: P.start, u: P.u.slice(), ev: { ...P.ev }, aide: fini ? 1 : P.aide, x: fini ? 1 : P.x }; jeton++; tourner(); P.aide = 1; if (fini) P.x = 1; lui = aJuger = null; clearTimeout(tm); fini = pense = false; conf = 0;
     P.u.length = n; for (const k in P.ev) if (+k >= n) delete P.ev[k]; for (const k in P.qv || {}) if (+k >= n) delete P.qv[k]; vu = n; [g, m0] = pos(P, n); B.marks = {}; exp(''); $('#bilan').innerHTML = ''; maj(m0); badge(); boutons(); tableau(); analyse(); prof(BLAGUES.dire('retour') + ' À toi de jouer.', 'joie'); remise();
   }
   function remise() { // repris par erreur ? un bouton pour remettre
     const z = $('#cq'); if (!z || !P.av || !direct() || pense) return; const n = P.av.u.filter((_, i) => i >= P.u.length && pos(P.av, i)[0].t === C).length, b = document.createElement('button'); b.className = 'btn alt voirs trait'; b.id = 'rem'; b.innerHTML = `${ic('redo')}<span>${n > 1 ? `Remettre mes ${n} coups` : 'Remettre mon coup'}</span>`; b.onclick = () => remettre(1); z.innerHTML = ''; z.append(b);
   }
   function remettre(tout) { // tout, ou un coup et sa réponse
-    const A = P.av; if (!A || pense) return; let n = P.u.length + 1; if (tout) n = A.u.length; else while (n < A.u.length && pos(A, n)[0].t !== C) n++; jeton++; lui = aJuger = null; clearTimeout(tm); fini = pense = false; conf = 0;
+    const A = P.av; if (!A || pense) return; if (CO) CO.finPause(); let n = P.u.length + 1; if (tout) n = A.u.length; else while (n < A.u.length && pos(A, n)[0].t !== C) n++; jeton++; tourner(); lui = aJuger = null; clearTimeout(tm); fini = pense = false; conf = 0;
     for (let i = P.u.length; i < n; i++) if (A.ev[i]) P.ev[i] = A.ev[i]; P.u.push(...A.u.slice(P.u.length, n)); if (n >= A.u.length) { P.aide = A.aide; P.x = A.x; P.av = null; } vu = n; [g, m0] = pos(P, n); B.marks = {}; exp(''); $('#cq').innerHTML = ''; maj(m0, 1); badge(); boutons(); tableau(); if (g.over()) return void fin();
     prof(P.av ? 'Remis. Touche encore la flèche pour avancer d’un coup.' : 'Voilà, ton coup est remis. Rien n’est perdu.', 'joie'); remise(); if (g.t === C) analyse(); else { pense = true; riposte(); }
   }
@@ -784,7 +785,8 @@ function partie(P, F) { // F = finale d'entraînement
       ask(P, { ms: 650, multi: 2, pv: 1 }).then(q => { if (V !== vue || j !== jeton) return; lui = q.list; juge(q.list[0].v, q.list[0].pv || [q.list[0].uci]); if (CO && direct() && CO.coup(n)) return; riposte(); });
     });
   }
-  function riposte() {
+  let rj = '', tR = 0; function riposte() { // à son tour, et une seule fois par position
+    if (fini || g.t === C || rj === jeton + '|' + P.u.length) return; rj = jeton + '|' + P.u.length; tR = Date.now(); pense = true;
     const RV = !F && P.elo <= MAISON ? RIVAL.reglage(P.elo) : null, lv = F ? '' : MEUTE.livre(P), dc = P.u.length ? (() => { const h = pos(P, P.u.length - 1)[0], m = h.find(P.u[P.u.length - 1]); return m && (h.b[to(m)] || flag(m) === 1) ? to(m) : -1; })() : -1;
     const [opt, bruit, hasard] = F ? [{ ms: 1200, multi: 1 }, 0, 0] : RV ? [{ ms: RV.prof > 9 ? 2500 : 1500, depth: RV.prof, multi: RV.multi, maison: 1 }, 0, 0] : force(P.elo), j = jeton, ok = () => V === vue && j === jeton;
     if (opt.haut && P.u.length < 12) { opt.multi = 4; } // variété des débuts
@@ -815,7 +817,7 @@ function partie(P, F) { // F = finale d'entraînement
   on('f', () => { B.ori *= -1; B.draw(); }); on('bb', () => { S.bar = S.bar ? 0 : 1; save(); bar(best && best[0] ? best[0].v * C : null); });
   { const j = () => $('#jug').classList.toggle('on', S.idees !== 0); j(); on('jug', () => { S.idees = S.idees === 0 ? 1 : 0; save(); j(); if (!S.idees) { B.notes = B.parPos[B.fd].n = {}; B.draw(); } idee = null; valeur(); }); }
   const ep = () => $('#cb').classList.toggle('on', !!S.look.anim); ep(); on('cb', () => { S.look.anim = S.look.anim ? 0 : 1; save(); ep(); prof(S.look.anim ? 'Combats animés activés. Que les pions se méfient.' : 'Combats animés désactivés. Le calme avant la théorie.', 'joie'); }); on('ap', () => apparence(() => F ? partie(P, F) : partie(P)));
-  on('re', () => finale(F)); on('met', () => methode(F)); let ab = 0; on('ab', () => { if (fini) return; if (!ab++) return prof('Abandonner la partie ? Touche encore pour confirmer.', 'severe'); jeton++; voir(P.u.length); fin(true); });
+  on('re', () => finale(F)); on('met', () => methode(F)); let ab = 0; on('ab', () => { if (fini) return; if (!ab++) return prof('Abandonner la partie ? Touche encore pour confirmer.', 'severe'); jeton++; tourner(); voir(P.u.length); fin(true); });
   on('exb', choixExpl); on('gg', () => { S.guide = S.guide ? 0 : 1; save(); guider(); prof(S.guide ? 'Mode guide activé : quatre questions avant chaque coup, et je t’arrête avant les gaffes.' : 'Mode guide coupé. Tu réfléchis seul, je juge après.', 'joie'); });
   on('cp', () => { const h = new Game(P.start); let t = P.start === START ? '' : `[SetUp "1"]\n[FEN "${P.start}"]\n\n`; P.u.forEach((u, i) => { const m = h.find(u); if (h.t > 0 || !i) t += h.full + (h.t > 0 ? '. ' : '... '); t += h.san(m) + ' '; h.make(m); }); const no = () => prof('La copie est refusée ici : note les coups affichés à l’écran.', 'pense'); try { navigator.clipboard.writeText(t.trim()).then(() => prof('Partie copiée au format PGN, lisible par tous les logiciels d’échecs.', 'joie'), no); } catch (e) { no(); } });
   window.relire = () => { if (V === vue) { liCoups(); if (ouvert) pourquoi(P.ev[vu] ? vu : dernier(P.u.length - 1)); else voir(vu); } };
@@ -825,6 +827,7 @@ function partie(P, F) { // F = finale d'entraînement
   if (ess) { $('#ret').onclick = ess; prof(P.mot || `Tu as les ${C > 0 ? 'Blancs' : 'Noirs'}. Applique le plan de la leçon : je joue l’autre camp. Cette partie ne compte pas dans tes statistiques.`, 'joie'); }
   else if (F) prof(`${F.x} <b>Objectif : ${F.o === 'mat' ? 'mater' : F.o === 'gain' ? 'gagner jusqu’au mat' : 'faire nulle'}.</b>${F.d ? ' <button class="lien" id="met2">Voir la méthode</button>' : ''}`, 'pense'), on('met2', () => methode(F)); else prof(P.u.length ? 'On reprend où on en était.' : P.loup !== undefined ? P.mot : C > 0 ? 'À toi l’honneur. Commence par le centre.' : 'Tu as les Noirs : observe d’abord ce que je mijote.', 'joie');
   if (g.t === C) analyse(); else { pense = true; if (!CO || !CO.reprendre()) riposte(); }
+  let calmeA = 0; const veille = setInterval(() => { if (V !== vue) return clearInterval(veille); const attend = !fini && g.t !== C && !document.hidden && !document.body.classList.contains('pause') && !SUITE.en && !QUEST.en && !IDEE.en && !$('.lex') && Date.now() - tR > 9000; if (!attend) return void (calmeA = 0); if (++calmeA > 3) { calmeA = 0; rj = ''; tourner(); riposte(); } }, 1500);
 }
 
 /* ---------- Ouvertures ---------- */

@@ -40,7 +40,7 @@ function sorte(g, m) {
 
 /* ---------- Le danger ---------- */
 const MEM = {}; async function menace(g) { // ce qu'il jouerait si c'était à lui
-  const f = g.fen(); if (MEM.f !== f) { const nf = retourne(g), r = await ask({ start: nf, u: [] }, { ms: 600, pv: 1 }); MEM.f = f; MEM.x = r.list[0]; MEM.g = nf; } return [new Game(MEM.g), MEM.x];
+  const f = g.fen(); if (MEM.f !== f) { const nf = retourne(g), r = await ask({ start: nf, u: [] }, { ms: 600, pv: 1 }); if (r.vieux) return [new Game(nf), r.list[0]]; MEM.f = f; MEM.x = r.list[0]; MEM.g = nf; } return [new Game(MEM.g), MEM.x];
 }
 function echec(g) { // qui attaque le roi, et les trois façons d'y répondre
   const c = g.t, k = g.k[c > 0 ? 0 : 1], h = new Game(g.fen()), R = [0, 0, 0]; h.t = -c; h.e = -1; const A = [...new Set(h.gen().filter(x => to(x) === k).map(from))];

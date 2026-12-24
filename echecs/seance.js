@@ -150,7 +150,7 @@ function suivre(A) {
   /* Après mon coup : l'objectif, et une pause si c'est une erreur */
   function pause(n) {
     const e = P.ev[n], [h] = pos(P, n), D = defauts(h, P.u[n], e.rl, [], e.bv, e.rv, 1), q = e.k === 'mi' || /^il laisse passer une occasion/.test(A.motif(n, 1)[0]) ? OBJ.tactique.q : D.length ? D[0][1] : O.q, z = $('.cote>.outils'), b = document.createElement('div'); K.pz = n; save(); A.cq(n, 1); z.style.minHeight = z.offsetHeight + 'px'; b.className = 'pauseb'; b.innerHTML = '<button class="btn alt" id="pzv">La suite</button><button class="btn alt" id="pzr">Rejouer ce coup</button><button class="btn" id="pzc">Continuer</button>'; z.append(b); document.body.classList.add('pause'); REPR.mot('Touche pour continuer');
-    on('pzv', () => { const y = $('#cq>.voirs'); if (y) y.click(); }); on('pzr', () => { finPause(); K.r++; reprise = { n, q }; A.couper(n); prof(`<b>On rejoue ce coup.</b> ${q}`, 'pense'); }); on('pzc', () => { finPause(); if (!A.direct()) A.voir(P.u.length, 1); A.riposte(); });
+    on('pzv', () => { const y = $('#cq>.voirs'); if (y) y.click(); }); const encore = () => P.u.length === n + 1; on('pzr', () => { finPause(); if (!encore()) return A.voir(P.u.length); K.r++; reprise = { n, q }; A.couper(n); prof(`<b>On rejoue ce coup.</b> ${q}`, 'pense'); }); on('pzc', () => { finPause(); if (!encore()) return A.voir(P.u.length); if (!A.direct()) A.voir(P.u.length, 1); A.riposte(); });
   }
   function coup(n) {
     const e = P.ev[n], [h] = pos(P, n), f = 'er ga mi'.includes(e.k), perd = e.rv > 29000 || SUITE.solde(h, [P.u[n], ...e.rl], C, { faute: 1 }) < -1, la = info && info.n === n, premier = !K.vus[n]; if (reprise && reprise.n !== n) reprise = null; K.vus[n] = (K.vus[n] || 0) + (f ? 1 : premier ? 1 : 0);
