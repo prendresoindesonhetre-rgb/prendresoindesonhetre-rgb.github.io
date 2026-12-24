@@ -60,7 +60,7 @@ const garde = () => S.blg = Array.isArray(S.blg) ? S.blg : [], cle = t => { let 
 const propre = t => haut(String(t || '').replace(/[^\p{L} ’'-]/gu, '').replace(/'/g, '’').replace(/\s+/g, ' ').trim().slice(0, 14).trim()), nom = () => propre(S.nom) || 'mon ami';
 function dire(k, tout = L[k], x = {}) { // x : { p : la pièce, k : un nombre }
   const G = garde(), T = (tout || []).filter(Boolean); if (!T.length) return ''; const vieux = t => { const i = G.lastIndexOf(cle(t)); return i < 0 ? 1e4 + Math.random() : -i; }, t = T.slice().sort((a, b) => vieux(b) - vieux(a))[0]; G.push(cle(t)); while (G.length > NB) G.shift();
-  const w = x.k === undefined ? '' : NB1[x.k] || String(x.k); return haut(t.replace(/\{n\}/g, nom()).replace(/\{p\}/g, x.p || '').replace(/\{P\}/g, haut(x.p || '')).replace(/\{k\}/g, w).replace(/\{K\}/g, haut(w)));
+  const w = x.k === undefined ? '' : NB1[x.k] || String(x.k); return haut(t.replace(/([.!?…]\s+)\{n\}/g, (m, a) => a + haut(nom())).replace(/\{n\}/g, nom()).replace(/\{p\}/g, x.p || '').replace(/\{P\}/g, haut(x.p || '')).replace(/\{k\}/g, w).replace(/\{K\}/g, haut(w)));
 }
 const heure = () => new Date().getHours(), fete = () => { const d = new Date(), j = d.getDate(), m = d.getMonth(); return m === 11 && j === 24 ? F24 : m === 11 && j === 25 ? F25 : !m && j === 1 ? F1 : null; };
 /* À l'accueil : la fête du jour, ce qui s'est passé depuis la dernière fois, ou un mot selon l'heure */
