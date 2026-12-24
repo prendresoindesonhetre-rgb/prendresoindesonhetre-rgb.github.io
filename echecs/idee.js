@@ -9,6 +9,7 @@ let en = null;
 /* o : c, mon camp ; sol, la solution d'un problème pas encore trouvé ; ref { u, l, t }, le bon coup déjà expliqué, sa suite, et pourquoi ;
    noms, les coups joués depuis le début (pour le nom de l'ouverture) ; titre, l'ouverture apprise ; debut, les premiers coups déjà posés ; jouer(u), jouer le premier coup pour de vrai ; avis(), au moment de juger */
 function ouvrir(B, fen, o) {
+  const fl = API.prep; API.prep = null; if (fl && !o.debut) { const g = new Game(fen), D = []; for (const k of fl) { const m = g.moves().find(x => name(from(x)) + name(to(x)) === k); if (m) { D.push(g.uci(m)); g.make(m); } } if (D.length) o = { ...o, debut: D }; } /* mes flèches, tant qu'elles sont des coups possibles */
   if (en) en.fermer(); if (SUITE.en) SUITE.en.fermer(); if (CRAY.on) crayon(0); const z = $('.cote>.outils'), bas = $('.bas'), P = $('.prof'), V = EIN.vue; if (!z || !P) return;
   const av = { g: B.g, m: B.lastm, k: B.marks, o: { can: B.o.can, tap: B.o.tap, play: B.o.play, trace: B.o.trace, efface: B.o.efface }, p: P.innerHTML, haut: bas.scrollTop }, barre = document.createElement('div'), ruban = document.createElement('div'), liste = document.createElement('div');
   barre.className = 'idb'; ruban.className = 'idr'; liste.className = 'idl'; z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); P.after(ruban, liste); document.body.classList.add('ideem');
@@ -120,5 +121,5 @@ function ouvrir(B, fen, o) {
 }
 /* Le bouton à poser sous une explication */
 function bouton(B, fen, o) { const b = document.createElement('button'); b.className = 'btn alt voirs autre'; b.innerHTML = `${ic('plan')}<span>${new Game(fen).t === o.c ? 'Et si je jouais autre chose ?' : 'Et s’il jouait autre chose ?'}</span>`; b.onclick = () => ouvrir(B, fen, o); return b; }
-return { ouvrir, bouton, get en() { return en; }, couper: () => { if (en) en.couper(); } };
+const API = { ouvrir, bouton, prep: null, get en() { return en; }, couper: () => { if (en) en.couper(); } }; return API;
 })();

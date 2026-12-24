@@ -3,11 +3,11 @@
    Les vrais boutons restent dans la page, cachés (.tirm) : une tuile du tiroir ne fait que les toucher. */
 window.MENU = (() => {
 const { $, ic } = EIN;
-const T = { cray: 'Flèches', f: 'Retourner', bb: 'Qui mène ?', gg: 'Me guider', exb: 'Explications', voix: 'Sa voix', lire: 'Grand texte', cot: 'Autre côté', cb: 'Combats', ap: 'Apparence', aide: 'Les signes', cp: 'Copier', met: 'La méthode', re: 'Recommencer', ab: 'Abandonner' };
-const COUCHE = matchMedia('(orientation:landscape) and (min-width:600px)'), RESTE = { bb: 1, gg: 1, voix: 1, lire: 1, cb: 1, cot: 1, f: 1 }; /* RESTE : le tiroir reste ouvert, on voit l'effet derrière */
+const T = { f: 'Retourner', jug: 'Juger mes flèches', bb: 'Qui mène ?', gg: 'Me guider', exb: 'Explications', voix: 'Sa voix', lire: 'Grand texte', cot: 'Autre côté', cb: 'Combats', ap: 'Apparence', aide: 'Les signes', cp: 'Copier', met: 'La méthode', re: 'Recommencer', ab: 'Abandonner' };
+const COUCHE = matchMedia('(orientation:landscape) and (min-width:600px)'), RESTE = { jug: 1, bb: 1, gg: 1, voix: 1, lire: 1, cb: 1, cot: 1, f: 1 }; /* RESTE : le tiroir reste ouvert, on voit l'effet derrière */
 const voix = () => window.VOIX && VOIX.possible, vrai = id => document.querySelector(`.tirm #${id}`);
 const la = id => id === 'voix' ? voix() : id === 'cot' ? COUCHE.matches && !!vrai(id) : !!vrai(id) && !vrai(id).hidden;
-const actif = id => id === 'voix' ? !!VOIX.on : id === 'cot' ? null : ['cray', 'bb', 'gg', 'lire', 'cb'].includes(id) ? vrai(id).classList.contains('on') : null; /* null : ce n'est pas un réglage oui / non */
+const actif = id => id === 'voix' ? !!VOIX.on : id === 'cot' ? null : ['jug', 'bb', 'gg', 'lire', 'cb'].includes(id) ? vrai(id).classList.contains('on') : null; /* null : ce n'est pas un réglage oui / non */
 let ouvert = null, sur = 0;
 function tuile(id) {
   const a = actif(id), d = id === 'voix' ? ic(VOIX.on ? 'son' : 'muet') : vrai(id).innerHTML;

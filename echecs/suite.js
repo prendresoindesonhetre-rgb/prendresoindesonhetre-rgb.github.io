@@ -260,7 +260,7 @@ function film(B, fen, l, o) {
   function aller(x, an) {
     x = Math.max(1, Math.min(O.length, x)); if (x === n) return; const suit = x === n + 1; n = x; const q = new Game(fen); let m = 0, d0 = 0; for (const y of O.slice(0, n)) { m = q.find(y.u); q.make(m); } if (n > 1) d0 = O[n - 2].s;
     const y = O[n - 1], moi = y.w === o.c, d = y.s * sg, fin = n === O.length; const avt = new Game(fen); for (const w of O.slice(0, n - 1)) avt.make(avt.find(w.u)); const RS = O.slice(n).map(w => w.u), SG = window.SIGNES ? SIGNES.lire(avt, m, EIN.mots(y.t), o.c, { l: RS }) : null, PH = x => window.PHR ? PHR.t(x, { f: avt.fen(), u: y.u, l: RS, c: o.c }) : x; B.marks = SG && (SG.f.length || SG.o.length) ? { s: SG } : { [moi ? 'a' : 'b']: y.u.slice(0, 4) }; B.el.querySelectorAll('.plus').forEach(e => e.remove()); B.set(q, m, an && suit); if (an && suit) flotter(B, (y.s - d0) * sg, to(m)); if ($('#mat')) bandeau(q, o.c);
-    prof(`<b>${moi ? 'Toi' : 'Lui'} : ${y.san}.</b> ${PH(o.faute && n === 1 ? y.t.replace(/([Ee])n acceptant d’être capturée?/, (x, e) => (e === 'E' ? 'M' : 'm') + 'ais cette pièce peut être prise') : y.t)}${fin ? '<br>' + bilan(O, q, o, sg) : ''}`, fin ? (d < 0 || (y.mat && !moi) ? 'severe' : o.faute ? 'pense' : 'joie') : 'pense'); if (!fin) chaine(n);
+    prof(`<b>${o.tete && n === 1 ? o.tete : `${moi ? 'Toi' : 'Lui'} : ${y.san}`}.</b> ${PH(o.faute && n === 1 ? y.t.replace(/([Ee])n acceptant d’être capturée?/, (x, e) => (e === 'E' ? 'M' : 'm') + 'ais cette pièce peut être prise') : y.t)}${fin ? '<br>' + bilan(O, q, o, sg) : ''}`, fin ? (d < 0 || (y.mat && !moi) ? 'severe' : o.faute ? 'pense' : 'joie') : 'pense'); if (!fin) chaine(n);
     ruban.innerHTML = `${$('#mat') ? '' : `<span class="pts ${d > 0 ? 'av' : d < 0 ? 're' : ''}" title="Points gagnés ou perdus depuis le début de la suite">${enPoints(d) || '='}</span>`}${fig.map((t, i) => `<button data-f="${i + 1}" class="${i + 1 === n ? 'on' : i < n ? 'vu' : ''}" aria-label="Coup ${i + 1}">${t}</button>`).join('')}${fin ? '' : puce()}`;
     /* reculer, avancer, et le bouton jaune qui rend la main : toujours au même endroit, à droite */
     barre.innerHTML = `${bi('flp', 'prev', 'Coup précédent', n < 2 ? 'disabled' : '')}<button class="btn alt" id="fls">${!fin ? 'Coup suivant' : o.jouer ? o.autre || 'Revoir' : enPause && dansJeu ? 'Rejouer ce coup' : o.encore ? o.encore[0] : 'Revoir'}</button><button class="btn" id="flr">${o.jouer ? fin ? o.fin : 'Fermer' : o.fin || 'Reprendre'}</button>`;
@@ -284,7 +284,7 @@ function film(B, fen, l, o) {
    K : [{ n: étiquette, t: phrase, s: dessin, u: coups joués depuis fen, h: humeur }] ; o : { c: mon camp, fin: dernier bouton, passer: bouton pour sortir, apres } */
 function cartes(B, fen, K, o = {}) {
   if (F) F.fermer(); if (CRAY.on) crayon(0); const z = $('.cote>.outils'), bas = $('.bas'), P = $('.prof'), V = EIN.vue; if (!K.length || !z || !P) return;
-  const av = { g: B.g, m: B.lastm, k: B.marks, o: { can: B.o.can, tap: B.o.tap, trace: B.o.trace, efface: B.o.efface }, p: P.innerHTML, haut: bas.scrollTop }, barre = document.createElement('div'), ruban = document.createElement('div'); let n = -1, tf = 0; const J0 = REPR.jeu(), direct0 = J0 && !J0.revue(), n0 = J0 ? J0.n() : 0;
+  const av = { g: B.g, m: B.lastm, k: B.marks, o: { can: B.o.can, tap: B.o.tap, trace: B.o.trace, efface: B.o.efface }, p: P.innerHTML, haut: bas.scrollTop }, barre = document.createElement('div'), ruban = document.createElement('div'); let n = -1, tf = 0; const J0 = REPR.jeu(), direct0 = J0 && !J0.revue(), n0 = J0 ? J0.n() : 0, enPause = !!J0 && document.body.classList.contains('pause') && !!$('#pzc');
   barre.className = 'filmb'; ruban.className = 'filmr cartes'; z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); P.after(ruban); document.body.classList.add('film');
   const seul = () => EIN.S.fauto !== 0 && window.VOIX && VOIX.on, chaine = x => { if (seul()) VOIX.apres(() => setTimeout(() => { if (F === lui && n === x && seul()) aller(x + 1); }, 750)); }, puce = () => window.VOIX && VOIX.on ? `<button data-auto class="autof" aria-pressed="${EIN.S.fauto !== 0}">${ic(EIN.S.fauto !== 0 ? 'pause' : 'film')}${EIN.S.fauto !== 0 ? 'Pause' : 'Tout seul'}</button>` : ''; // avec la voix, la suite s'enchaîne : le coup suivant part quand il a fini de parler
   const basculer = () => { EIN.S.fauto = EIN.S.fauto !== 0 ? 0 : 1; EIN.save(1); const b = ruban.querySelector('[data-auto]'); if (b) b.outerHTML = puce(); if (EIN.S.fauto !== 0) aller(n + 1); };
@@ -292,16 +292,17 @@ function cartes(B, fen, K, o = {}) {
     x = Math.max(0, Math.min(K.length - 1, x)); if (x === n) return; const k = K[x], fin = x === K.length - 1, U = k.u || [], suit = x === n + 1 && U.length; n = x; const q = new Game(fen); let m = 0; for (const u of U) { const y = q.find(u); if (!y) break; m = y; q.make(y); }
     B.marks = { s: k.s || null }; B.set(q, m, suit); if ($('#mat')) bandeau(q, o.c); prof(window.PHR ? PHR.t(k.t, { f: q.fen(), u: '', c: o.c || q.t }) : k.t, k.h || 'pense'); bas.scrollTop = 0; if (!fin) chaine(n);
     ruban.innerHTML = K.map((y, i) => `<button data-f="${i}" class="${i === n ? 'on' : i < n ? 'vu' : ''}">${y.n}</button>`).join('') + (fin ? '' : puce());
-    barre.innerHTML = `${bi('flp', 'prev', 'Revenir', n ? '' : 'disabled')}<button class="btn alt" id="fls">${fin ? 'Revoir' : 'Suivant'}</button><button class="btn" id="flr">${fin ? o.fin || 'Reprendre' : o.passer || 'Reprendre'}</button>`;
-    on('flp', () => aller(n - 1)); on('flr', fermer); on('fls', () => { if (!fin) return aller(n + 1); n = -1; aller(0); });
-    REPR.stop(); REPR.mot(fin ? J0 ? 'Touche pour jouer' : 'Touche pour continuer' : 'Il t’explique'); tf = fin ? Date.now() : 0; if (fin && J0) REPR.bientot($('#flr'), fermer);
+    barre.innerHTML = `${bi('flp', 'prev', 'Revenir', n ? '' : 'disabled')}<button class="btn alt" id="fls">${!fin ? 'Suivant' : o.encore ? o.encore[0] : 'Revoir'}</button><button class="btn" id="flr">${fin ? o.fin || 'Reprendre' : o.passer || 'Reprendre'}</button>`;
+    on('flp', () => aller(n - 1)); on('flr', sortir); on('fls', () => { if (!fin) return aller(n + 1); if (o.encore) { fermer(); return o.encore[1](); } n = -1; aller(0); });
+    REPR.stop(); REPR.mot(fin ? J0 ? 'Touche pour jouer' : 'Touche pour continuer' : 'Il t’explique'); tf = fin ? Date.now() : 0; if (fin && J0 && !enPause) REPR.bientot($('#flr'), sortir);
   }
   const lui = { fermer, suivant: () => aller(n + 1), avant: () => aller(n - 1), couper: () => { F = null; document.body.classList.remove('film'); REPR.passe(); } };
+  function sortir() { fermer(); if (o.fin || !J0 || V !== EIN.vue) return; if (enPause) { const b = $('#pzc'); if (b) b.click(); } else if (J0.revue()) J0.reprendre(); } /* on rend la main à la partie */
   function fermer() { // on retrouve l'écran exactement comme il était
     if (F !== lui) return; lui.couper(); if (J0 && V === EIN.vue) J0.mot(); barre.remove(); ruban.remove(); z.style.minHeight = ''; if (window.VOIX) VOIX.taire(); if (V !== EIN.vue) return;
     Object.assign(B.o, av.o); B.marks = av.k; B.set(av.g, av.m); if ($('#mat')) bandeau(av.g, o.c); P.innerHTML = av.p; bas.scrollTop = av.haut; if (o.apres) o.apres(); if (direct0 && J0.n() !== n0) J0.reprendre();
   }
-  Object.assign(B.o, { can: () => false, trace: null, efface: null, tap: e => { const r = B.el.getBoundingClientRect(), recule = e.clientX < r.left + r.width / 3; if (tf && (!recule || !n)) { if (Date.now() - tf > 700) fermer(); return true; } aller(recule ? n - 1 : n + 1); return true; } });
+  Object.assign(B.o, { can: () => false, trace: null, efface: null, tap: e => { const r = B.el.getBoundingClientRect(), recule = e.clientX < r.left + r.width / 3; if (tf && (!recule || !n)) { if (Date.now() - tf > 700) sortir(); return true; } aller(recule ? n - 1 : n + 1); return true; } });
   ruban.onclick = e => { const b = e.target.closest('[data-f]'); if (b) aller(+b.dataset.f); }; F = lui; aller(0);
 }
 /* On prolonge une suite jusqu'à une position calme, où le compte est bon. q.v est mis à jour ; vif : la page est toujours là */
@@ -322,7 +323,7 @@ function bouton(B, fen, l, o, t = 'Montre-moi la suite') {
   }; return b;
 }
 /* Le grand bouton sous la bulle ; sur téléphone, un petit dans la bulle aussi, pour ne pas avoir à défiler */
-function poser(Z, b, mot = 'Voir la suite', icone = 'film') { Z.append(b); const t = $('.bulle>div'); if (t && !t.querySelector('.voirb')) t.insertAdjacentHTML('beforeend', ` <button class="voirb${icone === 'film' ? '' : ' trait'}">${ic(icone)}${mot}</button>`); }
+function poser(Z, b, mot = 'Voir la suite', icone = 'film') { Z.append(b); const t = $('.bulle>div'); if (t && !t.querySelector('.voirb')) { t.insertAdjacentHTML('beforeend', ` <button class="voirb${icone === 'film' ? '' : ' trait'}">${ic(icone)}${mot}</button>`); EIN.actions(); } }
 document.addEventListener('click', e => { const q = e.target.closest('.voirb'); if (!q) return; const b = document.querySelectorAll('#cq>.voirs')[+q.dataset.v || 0] || $('#exp>.voirs') || $('.appro>.voirs') || document.querySelectorAll('.mtr>.voirs')[+q.dataset.v || 0]; if (b) b.click(); });
 return { lire: { butin, premiere, gros, pris, echec, sorte, LAQ }, TON, SON, solde, vises, reelle, fallait, faireCoup, mieux, etat, cible: (g, l) => gros(butin(g, l).filter(x => x.moi && !x.pion)), poser, prolonger, aider, conseil, refus, explique, parts, deux, film, cartes, bouton, gain: (g, l) => gain(butin(g, l)), menace, get en() { return F; }, couper: () => { if (F) F.couper(); document.body.classList.remove('pause'); } };
 })();
