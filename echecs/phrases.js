@@ -49,7 +49,7 @@ function fermer(revenir) {
 }
 const tout = () => fermer(1); // on revoit tout
 /* Une phrase montre un autre moment de la partie ? Le premier toucher sur l'échiquier ramène à la partie, sans rien jouer */
-const retour = B => { ecl++; if (parlant) libre = 1; if (!vif || vif.B !== B) return false; if (vif.auto) { tout(); return false; } if (!vif.d) return false; tout(); return true; };
+const retour = B => { ecl++; if (parlant) libre = 1; if (!vif || vif.B !== B) return false; if (vif.auto) { const d = vif.d; tout(); return !!d && document.body.classList.contains('pause'); } if (!vif.d) return false; tout(); return true; };
 /* Pendant qu'il parle, on reste sur la partie si c'est à toi de jouer, ou si tout ce que dit la phrase se voit déjà */
 function reste(d, V, B) { let joue = false; try { joue = !!B.o.can(B.g.t); } catch (e) {} const a = adapter(d, V); return joue ? 2 : a.o.length + a.f.length >= d.R.o.length + d.R.f.length ? 1 : 0; }
 function enVue(el) { const z = el.closest('.bas'); if (!z || z.scrollHeight < z.clientHeight + 4) return; const r = el.getBoundingClientRect(), b = z.getBoundingClientRect(); if (r.top < b.top + 6 || r.bottom > b.bottom - 6) z.scrollTo({ top: z.scrollTop + r.top - b.top - Math.max(8, (b.height - r.height) / 3), behavior: 'smooth' }); }
