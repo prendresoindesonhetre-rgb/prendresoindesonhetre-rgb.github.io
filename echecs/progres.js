@@ -95,7 +95,7 @@ function serieFiche() { const a = attente(), s = serie(); const d = fenetre('Ma 
 /* ---------- Le carnet : ce que tu as fait chaque jour, et une photo au début de chaque semaine ---------- */
 let dern = Date.now();
 function journal() { // appelé à chaque sauvegarde, sans rien enregistrer lui-même
-  const j = auj(), J = JOUR(), T = S.jl = S.jl || {}, x = T[J] = T[J] || {}; for (const k of ['p', 's', 'k', 'l', 'o', 'g', 'r', 'f', 'L', 'e', 'v']) if (nb(j[k]) > nb(x[k])) x[k] = nb(j[k]);
+  const j = auj(), J = JOUR(), T = S.jl = S.jl || {}, x = T[J] = T[J] || {}; for (const k of ['p', 's', 'k', 'l', 'o', 'g', 'r', 'f', 'L', 'e', 'v', 'cf']) if (nb(j[k]) > nb(x[k])) x[k] = nb(j[k]);
   const n = Date.now(), d = n - dern; dern = n; if (d > 0 && d < 18e4) x.t = nb(x.t) + Math.round(d / 1000); const K = Object.keys(T); if (K.length > 75) for (const k of K.sort((a, b) => a - b).slice(0, K.length - 75)) delete T[k];
 }
 const sem = J => Math.floor((J + 3) / 7), lundi = w => w * 7 - 3; // le jour 0 était un jeudi

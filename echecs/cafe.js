@@ -1,47 +1,72 @@
-/* « Le temps d'un café » : six gorgées chaque matin. Une ouverture à regarder puis à refaire de mémoire, une position à observer, trois problèmes choisis pour toi, et une seule idée à garder pour la journée. La tasse se vide à mesure.
-   S.caf : { d : le jour, k : le nombre de gorgées de ce café, e : gorgées bues, w : l'ouverture du jour, wf : refaite, r : { ouverture : [ dernier jour, coups à refaire ] }, o : la position observée, z : les trois problèmes, i : l'idée du jour, v : les idées déjà vues, j : le dernier café fini, n : combien de jours de suite } */
+/* « Le temps d'un café » : l'entraînement de chaque jour, gorgée par gorgée. Une ouverture à refaire de mémoire, des jeux de mémoire, une position à observer, des problèmes choisis pour toi dont une de tes propres erreurs, et une seule idée à garder pour la journée.
+   Trois tailles : Expresso, Allongé, Grand café. La tasse se vide à mesure. Quand elle est vide, on peut en reprendre une autre, avec d'autres exercices.
+   S.caf : { d : le jour, k : 6 (pour les versions d'avant), t : la taille de chaque jour, s : celle de la tasse en plus, l : les gorgées, e : combien sont bues, u : tasses finies aujourd'hui, x : les résultats, w : l'ouverture, r : { ouverture : [ dernier jour, coups à refaire ] }, o : la position observée, z : les problèmes, er : l'erreur à revoir, i : l'idée du jour, v : les idées déjà vues, j : le dernier café fini, n : combien de jours de suite } */
 window.CAFE = (() => {
-const { $, app, S, save, ic, bi, on, prof, pick, show, ecran, Board, PZ, PZI, nivPb, monNiv, JOUR, mots, cap0, auj, coupVu, attendre, coupsHTML, coupMontre, lire } = EIN, { Game, START, from, to } = Chess, N = 6;
-const jour = () => { const J = JOUR(), c = S.caf || {}; if (c.d !== J) S.caf = { v: c.v || [], r: c.r || {}, j: c.j, n: c.n || 0, d: J, k: N, e: 0 }; else if (c.k !== N) { c.k = N; c.r = c.r || {}; if (c.e) c.e = Math.min(N, c.e + 1); } /* commencé avant l'arrivée de l'échauffement */ return S.caf; }, bues = () => Math.min(N, jour().e || 0), fait = () => bues() >= N, heure = () => new Date().getHours(), matin = () => heure() > 3 && heure() < 12, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
-
-/* ---------- La tasse : une tasse en verre, on voit le café descendre ---------- */
-let no = 0; function tasse(n, cl = '') {
-  const id = 'cf' + ++no, y = 36 + n / N * 44; return `<svg class="tasse ${cl}" viewBox="0 0 100 100" role="img" aria-label="${n >= N ? 'La tasse est vide' : `Il reste ${pl(N - n, 'gorgée')}`}"><defs><clipPath id="${id}"><path d="M20 32h50v34a16 16 0 0 1-16 16H36a16 16 0 0 1-16-16z"/></clipPath></defs>${n < N ? '<g class="vap"><path d="M33 26c-4-5 4-8 0-13"/><path d="M45 24c-4-6 4-9 0-15"/><path d="M57 26c-4-5 4-8 0-13"/></g>' : ''}<ellipse cx="45" cy="90" rx="36" ry="5" class="souc"/><path d="M70 40h5a12 12 0 0 1 0 24h-7" class="anse"/><path d="M20 32h50v34a16 16 0 0 1-16 16H36a16 16 0 0 1-16-16z" class="verre"/><g clip-path="url(#${id})"><g class="caf" style="transform:translateY(${y}px)"><rect x="10" y="0" width="70" height="70" class="jus"/><ellipse cx="45" cy="0" rx="26" ry="3.600" class="mou"/></g></g><path d="M20 32h50v34a16 16 0 0 1-16 16H36a16 16 0 0 1-16-16z" class="bord"/><path d="M27 39v22" class="refl"/></svg>`;
+const { $, app, S, save, ic, bi, on, prof, pick, show, ecran, Board, PZ, PZI, nivPb, monNiv, JOUR, mots, cap0, auj, coupVu, attendre, coupsHTML, coupMontre, lire } = EIN, { Game, START, from, to } = Chess;
+const TITRE = 'Le temps d’un café', TAI = [['Expresso', 5], ['Allongé', 10], ['Grand café', 20]], VIEUX = ['ouv', 'obs', 'pb', 'pb', 'pb', 'idee'], pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, heure = () => new Date().getHours(), matin = () => heure() > 3 && heure() < 12, bas = t => t.charAt(0).toLowerCase() + t.slice(1);
+/* chaque sorte de gorgée : son image, et comment on l'annonce */
+const ETA = { ouv: ['ouv', 'une ouverture'], pho: ['photo', 'jeu de mémoire'], bou: ['bouge', 'jeu de mémoire'], mat: ['mat', 'jeu de mémoire'], oei: ['cible', 'jeu de mémoire'], obs: ['oeil', 'une position'], pb: ['pb', 'problème'], err: ['refaire', 'problème'], idee: ['soleil', 'une idée'] };
+EIN.I.soleil = '<path d="M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>';
+function composer(t, u = 0) { // u : tasses déjà finies aujourd'hui. Les jeux de mémoire tournent d'un jour à l'autre
+  const q = JOUR() + u, A = ['pho', 'bou', 'pho', 'mat'][q % 4], B = q % 2 ? 'bou' : 'mat', L = [['ouv', A, 'pb', 'pb', 'idee'], ['ouv', 'pho', 'obs', 'pb', 'pb', 'pb', 'err', B, 'idee'], ['ouv', 'pho', 'obs', 'pb', 'pb', 'err', 'bou', 'pb', 'pb', 'mat', 'oei', 'pb', 'idee']][t]; return u ? L.filter(k => k !== 'idee') : L;
 }
-function verser(n) { const c = $('.top .tasse .caf'); if (c) c.style.transform = `translateY(${36 + n / N * 44}px)`; const v = $('.top .tasse .vap'); if (v && n >= N) v.remove(); } /* une gorgée : le niveau descend sous les yeux */
+const jour = () => {
+  const J = JOUR(), a = S.caf || {}; if (a.d !== J) S.caf = { d: J, k: 6, e: 0, t: TAI[a.t] ? a.t : 1, v: a.v || [], r: a.r || {}, j: a.j, n: a.n || 0 }; const c = S.caf; if (!TAI[c.t]) c.t = 1; if (!Array.isArray(c.l) || !c.l.length) c.l = c.e ? VIEUX.slice() : composer(c.t); if (c.j === J && !c.u) c.u = 1; return c; }; /* un café commencé avec la version d'avant garde ses six gorgées */
+const taille = () => { const c = jour(); return c.u && c.s !== undefined ? c.s : c.t; }, bues = () => { const c = jour(); return Math.min(c.l.length, c.e || 0); }, vide = () => bues() >= jour().l.length, fait = () => jour().j === JOUR();
+
+/* ---------- La tasse : en verre, on voit le café descendre. Trois tailles ---------- */
+const FORMES = [[46, 25, 65, 8], [32, 20, 70, 12], [19, 16, 73, 15]]; let no = 0;
+function tasse(n, cl = '', t = taille(), N = jour().l.length) {
+  const id = 'cf' + ++no, [h, g, d, r] = FORMES[t], y = h + 4 + n / N * (76 - h), p = `M${g} ${h}h${d - g}v${66 - h}a16 16 0 0 1-16 16H${g + 16}a16 16 0 0 1-16-16z`;
+  return `<svg class="tasse ${cl}" viewBox="0 0 100 100" data-verre="${h},${N}" role="img" aria-label="${n >= N ? 'La tasse est vide' : `Il reste ${pl(N - n, 'gorgée')}`}"><defs><clipPath id="${id}"><path d="${p}"/></clipPath></defs>${n < N && cl !== 'mini' ? `<g transform="translate(0 ${h - 32})"><g class="vap"><path d="M33 26c-4-5 4-8 0-13"/><path d="M45 24c-4-6 4-9 0-15"/><path d="M57 26c-4-5 4-8 0-13"/></g></g>` : ''}<ellipse cx="45" cy="90" rx="${[30, 36, 39][t]}" ry="5" class="souc"/><path d="M${d} ${h + 8}h5a${r} ${r} 0 0 1 0 ${2 * r}h-7" class="anse"/><path d="${p}" class="verre"/><g clip-path="url(#${id})"><g class="caf" style="transform:translateY(${y}px)"><rect x="10" y="0" width="70" height="80" class="jus"/><ellipse cx="45" cy="0" rx="${(d - g) / 2 + 1}" ry="3.600" class="mou"/></g></g><path d="${p}" class="bord"/><path d="M${g + 7} ${h + 7}v${Math.max(9, 54 - h)}" class="refl"/></svg>`;
+}
+function verser(n) { const s = $('.top .tasse'); if (!s) return; const [h, N] = s.dataset.verre.split(',').map(Number), c = s.querySelector('.caf'), v = s.querySelector('.vap'); c.style.transform = `translateY(${h + 4 + Math.min(1, n / N) * (76 - h)}px)`; if (v && n >= N) v.remove(); } /* une gorgée : le niveau descend sous les yeux */
 function habille(n = bues()) { const t = $('.top'); if (!t || t.querySelector('.tasse')) return; t.insertAdjacentHTML('beforeend', tasse(n, 'pte')); }
-function bu(n) { const c = jour(); if (n > c.e) { c.e = n; if (n >= N) { c.n = c.j === JOUR() - 1 ? (c.n || 0) + 1 : c.j === JOUR() ? c.n || 1 : 1; c.j = JOUR(); } save(); } requestAnimationFrame(() => verser(n)); }
+function bu(n, k, v) { // n gorgées bues ; k, v : ce qu'il y avait dedans, pour le bilan
+  const c = jour(), N = c.l.length; if (n > (c.e || 0)) { if (k) { const X = c.x = c.x || {}, a = X[k]; X[k] = a ? [a[0] + v[0], a[1] + v[1]] : v; } c.e = Math.min(N, n); if (c.e >= N) { if (c.j !== JOUR()) { c.n = c.j === JOUR() - 1 ? (c.n || 0) + 1 : 1; c.j = JOUR(); c.u = 0; } c.u = (c.u || 0) + 1; auj().cf = c.u; } } save(); requestAnimationFrame(() => verser(c.e));
+}
 
 /* ---------- La carte de l'accueil ---------- */
+const NOMB = ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept'], menu = L => { const n = f => L.filter(f).length, m = n(k => ETA[k][1] === 'jeu de mémoire'), p = n(k => ETA[k][1] === 'problème'), P = [L.includes('ouv') && 'une ouverture', m && `${NOMB[m]} ${m > 1 ? 'jeux' : 'jeu'} de mémoire`, L.includes('obs') && 'une position', p && `${NOMB[p]} problèmes${L.includes('err') ? ' dont une de tes erreurs' : ''}`, L.includes('idee') && 'une idée pour ta journée'].filter(Boolean); return cap0(P.join(', ')) + '.'; };
+const tailles = (t, mot) => `<div class="cft" role="group" aria-label="${mot}">${TAI.map(([n, m], i) => `<button data-taz="${i}"${t === undefined ? '' : ` aria-pressed="${i === t}"`}>${tasse(0, 'mini', i, 1)}<span>${n}<small>${m} min</small></span></button>`).join('')}</div>`;
+const fil = (L, n) => `<div class="cfl" aria-hidden="true">${L.map((k, i) => `<i class="${i < n ? 'ok' : i === n ? 'ici' : ''}">${ic(ETA[k][0])}</i>`).join('')}</div>`;
 function carte() {
-  const c = jour(), n = bues(), I = c.i !== undefined ? IDEES[c.i] : null;
-  if (fait()) return `<button class="cafe fini" id="caf">${tasse(N)}<span><b>${I ? `L’idée du jour : ${bas(I.t)}` : 'Café terminé'}</b><small>${I ? I.a : 'À demain matin.'}</small></span></button>${encore()}`;
-  if (!matin() && !n) return `<button class="cafe fini" id="caf">${tasse(0)}<span><b>Le temps d’un café</b><small>Cinq minutes, quand tu veux : une ouverture à refaire, une position, trois problèmes, une idée.</small></span></button>`;
-  return `<button class="cafe" id="caf">${tasse(n)}<span><b>Le temps d’un café</b><small>${n ? `Il te reste ${pl(N - n, 'gorgée')}.` : `Cinq minutes, six gorgées : une ouverture pour te dégourdir, une position, trois problèmes, une idée pour ta journée.${c.n > 1 && c.j === JOUR() - 1 ? ` <em>${c.n} matins de suite.</em>` : ''}`}</small><i class="btn">${n ? 'Reprendre mon café' : 'Première gorgée'}</i></span></button>`;
+  const c = jour(), n = bues(), N = c.l.length, I = c.i !== undefined ? IDEES[c.i] : null, plus = c.u > 0;
+  if (vide()) return `<div id="cafz"><button class="cafe fini" id="caf">${tasse(N)}<span><b>${I ? `L’idée du jour : ${bas(I.t)}` : 'Café terminé'}</b><small>${I ? I.a : 'À demain matin.'}</small></span></button>${encore()}</div>`;
+  return `<div id="cafz"><section class="cafe grd">${tasse(n)}<div class="cfx"><b>${plus ? 'Encore une tasse' : TITRE}</b><small>${n ? `Il te reste ${pl(N - n, 'gorgée')}.` : menu(c.l)}${!n && !plus && c.n > 1 && c.j === JOUR() - 1 ? ` <em>${c.n} jours de suite.</em>` : ''}</small>${n || plus ? '' : tailles(c.t, 'La taille de ta tasse')}${n ? fil(c.l, n) : ''}<button class="btn" id="caf">${n ? 'Reprendre mon café' : 'Première gorgée'}</button></div></section></div>`;
 }
-const bas = t => t.charAt(0).toLowerCase() + t.slice(1);
-const encore = () => `<button class="rgca cafo" id="cafo">${ic('redo')}<span><b>Refaire une ouverture de mémoire</b><small>Une minute, pour se dégourdir</small></span>${ic('next')}</button>`; /* le café est fini : l'échauffement reste à portée de main */
-const brancher = () => { on('caf', () => fait() ? idee(1) : etape()); on('cafo', () => ouverture(1)); };
+/* la tasse est vide : en reprendre une autre, ou juste refaire une ouverture */
+const encore = ouvert => { const T = tailles(undefined, 'Reprendre une tasse'), O = `<button class="rgca cafo" id="cafo">${ic('redo')}<span><b>Refaire une ouverture de mémoire</b><small>Une minute, pour se dégourdir</small></span>${ic('next')}</button>`; return ouvert ? `<div class="cfe"><p><b>Encore une tasse ?</b> D’autres exercices, quand tu veux.</p>${T}</div>${O}` : `<details class="cfe"><summary>${ic('cafe')}<span><b>Encore une tasse ?</b><small>D’autres exercices, quand tu veux</small></span>${EIN.chev}</summary>${T}${O}</details>`; };
+function resservir(t) { const c = jour(); if (!vide()) return etape(); if (c.j !== JOUR()) return etape(); Object.assign(c, { s: t, e: 0, x: {}, w: '', wf: 0, z: null }); delete c.o; delete c.er; c.l = composer(t, c.u || 1); save(); etape(); }
+function brancher() {
+  on('caf', () => vide() ? idee(1) : etape()); on('cafo', () => ouverture(1)); document.querySelectorAll('.cfe [data-taz]').forEach(b => b.onclick = () => resservir(+b.dataset.taz));
+  document.querySelectorAll('.cafe .cft [data-taz]').forEach(b => b.onclick = () => { const c = jour(); if (c.e || c.u) return; c.t = +b.dataset.taz; c.l = composer(c.t); c.z = null; save(); $('#cafz').outerHTML = carte(); brancher(); const x = document.querySelector(`.cafe .cft [data-taz="${c.t}"]`); if (x) x.focus({ preventScroll: true }); });
+}
 
 /* ---------- Les gorgées, dans l'ordre ---------- */
-let va = 0; function etape() { const n = bues(); if (n < 1) return ouverture(); if (n < 2) return observer(); if (n < 5) { choisir3(); va = 1; return EIN.probleme('cafe'); } if (n < N) return idee(); fin(); }
-const TITRE = 'Le temps d’un café', sortie = () => { $('#ret').onclick = () => show('cours'); };
+let va = ''; const mot = () => { const c = jour(), k = c.l[c.e]; return !k ? 'Finir ma tasse' : k === 'idee' ? 'L’idée du jour' : 'Gorgée suivante'; }, sortie = () => { $('#ret').onclick = () => show('cours'); };
+const jeu = (k, n) => { const i = jour().e; return { titre: TITRE, n, habille, passe: () => { bu(i + 1); etape(); }, fini: (a, b) => { bu(i + 1, k, [a, b]); return [mot(), etape]; } }; }; /* un jeu de mémoire dans la tasse */
+const prend = k => { if (va !== k) return null; va = ''; return jeu(k); };
+function etape() {
+  const c = jour(), k = c.l[c.e], t = taille(); va = ''; if (!k) return fin(); if (k === 'ouv') return ouverture(); if (k === 'obs') return observer(); if (k === 'err') return erreur(); if (k === 'idee') return idee();
+  if (k === 'pb') { choisir(); va = 'pb'; return EIN.probleme('cafe'); } if (k === 'oei') { va = 'oei'; return TETE.flash(1); } return k === 'pho' ? MEMO.photo(jeu(k, [2, 2, 3][t])) : k === 'bou' ? MEMO.bouge(jeu(k, [3, 3, 5][t])) : MEMO.refais(jeu(k, [1, 1, 2][t]));
+}
 
 /* 1. Pour se dégourdir : quelques coups d'une ouverture. On la regarde se jouer, l'échiquier revient au départ, et on la refait de mémoire. Sans faute, il y a un coup de plus la fois suivante */
-const BASE = ['Partie italienne', 'Défense Caro-Kann', 'Système de Londres', 'Gambit dame refusé', 'Partie des quatre cavaliers', 'Défense scandinave', 'Système Colle'], ouvD = n => OUV.find(o => o.n === n), OUI = ['Oui.', 'C’est ça.', 'Exact.', 'Bien.', 'Parfait.'];
+const ENCORE = ['Encore toi ? Quelle bonne nouvelle ! Je remets de l’eau à chauffer.', 'Une autre tasse ! Attention, tes neurones vont danser le swing !', 'J’espérais que tu reviendrais. J’ai gardé le meilleur pour maintenant !', 'Ah ! Tu as goûté au génie, et tu en redemandes.'], BASE = ['Partie italienne', 'Défense Caro-Kann', 'Système de Londres', 'Gambit dame refusé', 'Partie des quatre cavaliers', 'Défense scandinave', 'Système Colle'], ouvD = n => OUV.find(o => o.n === n), OUI = ['Oui !', 'C’est ça !', 'Exact !', 'Bien !', 'Parfait !'];
 function choisirOuv(autre) { // celles que tu travailles, sinon les plus simples : celle que tu n'as pas refaite depuis le plus longtemps
   const c = jour(), R = c.r = c.r || {}; if (!autre && c.w && ouvD(c.w)) return ouvD(c.w); const M = REPERT.miennes().map(o => o.n), T = M.length > 2 ? M : [...new Set([...M, ...BASE])], q = n => (R[n] || [0])[0];
   c.w = T.filter(n => ouvD(n) && (!autre || n !== c.w)).sort((a, b) => q(a) - q(b))[0]; save(); return ouvD(c.w);
 }
 function ouverture(libre) { // libre : pour le plaisir, la tasse ne bouge pas
-  const o = choisirOuv(libre), c = o.c, R = jour().r, T = lire(o.m).u, lg = Math.max(3, Math.min(6, (R[o.n] || [0, 3])[1])); let nb = 0, fin1 = 0; while (fin1 < T.length && nb < lg) { if ((fin1 % 2 ? -1 : 1) === c) nb++; fin1++; } const U = T.slice(0, fin1);
+  const i0 = jour().e, o = choisirOuv(libre), c = o.c, R = jour().r, T = lire(o.m).u, lg = Math.max(3, Math.min(6, (R[o.n] || [0, 3])[1])); let nb = 0, fin1 = 0; while (fin1 < T.length && nb < lg) { if ((fin1 % 2 ? -1 : 1) === c) nb++; fin1++; } const U = T.slice(0, fin1);
   const el = ecran(libre ? 'De mémoire' : TITRE, `${bi('rv', 'redo', 'La revoir depuis le début')}<button class="btn alt" id="ind">Un indice</button><button class="btn alt" id="pas">Je passe</button><button class="btn" id="suiv">À moi</button>`, '<div class="coups"></div>', 1), V = EIN.vue; EIN.sub = true; sortie(); if (!libre) habille();
   let g = new Game(), n = 0, phase = 'voir', faux = 0, rate = 0, tour = 0; const Q = { start: START, u: [] }, vif = t => V === EIN.vue && t === tour, bon = m => ({ o: [[to(m), g.t * c]], f: [], x: [], q: [[from(m), g.t * c], [to(m), g.t * c]] });
   const B = new Board(el, { ori: c, can: t => phase === 'refaire' && t === c && g.t === c && n < U.length, play: jouer, tap: () => { if (phase !== 'voir') return false; refaire(); return true; } }), aff = (m, a) => { B.set(g, m || 0, a); const z = $('.coups'); z.hidden = !n; z.innerHTML = coupsHTML(Q, n); z.scrollTop = 1e6; }, avance = (m, a) => { const s = bon(m); Q.u.push(U[n]); g.make(m); n++; B.marks = { s }; aff(m, a); };
   const depart = () => { g = new Game(); n = 0; Q.u = []; B.marks = {}; aff(); }, voix = async ms => { await attendre(ms); for (let i = 0; i < 90 && (document.body.classList.contains('parle') || document.body.classList.contains('souffle')); i++) await attendre(150); }, une = t => t.split(/(?<=[.!?])\s/)[0], raison = u => { const x = LECON.texte(g, u, c); return x ? une(x.t) : ''; };
-  const barre = () => { $('#ind').hidden = phase !== 'refaire'; $('#pas').hidden = phase === 'fin'; $('#suiv').hidden = phase === 'refaire'; const b = $('#suiv'); if (phase === 'voir') { b.textContent = 'À moi'; b.onclick = refaire; } else if (phase === 'fin') { b.textContent = libre ? 'Terminé' : 'Gorgée suivante'; b.onclick = () => libre ? show('cours') : etape(); } };
+  const barre = () => { $('#ind').hidden = phase !== 'refaire'; $('#pas').hidden = phase === 'fin'; $('#suiv').hidden = phase === 'refaire'; const b = $('#suiv'); if (phase === 'voir') { b.textContent = 'À moi'; b.onclick = refaire; } else if (phase === 'fin') { b.textContent = libre ? 'Terminé' : mot(); b.onclick = () => libre ? show('cours') : etape(); } };
   async function regarder() { // Einstein joue les deux camps, et dit chaque coup en une phrase
-    const t = ++tour; phase = 'voir'; depart(); barre(); prof(`${window.TIMBRES ? TIMBRES.pastille(o.n) : ''}${libre || rate ? '' : `<span class="blg">${BLAGUES.dire(matin() ? 'matin' : 'jour')}</span><br>`}<b>On se dégourdit : ${o.n}.</b><br>Regarde bien ces ${nb} coups. Après, tu la refais de mémoire.`, 'joie'); await voix(3200);
+    const t = ++tour; phase = 'voir'; depart(); barre(); prof(`${window.TIMBRES ? TIMBRES.pastille(o.n) : ''}${libre || rate ? '' : `<span class="blg">${jour().u ? pick(ENCORE) : BLAGUES.dire(matin() ? 'matin' : 'jour')}</span><br>`}<b>On se dégourdit : ${o.n}.</b><br>Regarde bien ces ${nb} coups. Après, tu la refais de mémoire.`, 'joie'); await voix(3200);
     for (const u of U) { if (!vif(t)) return; const m = g.find(u), moi = g.t === c, nom = LECON.enMots(g, m), x = raison(u); avance(m, 1); prof(`<b>${moi ? 'Toi' : 'Lui'} : ${nom}.</b> ${x}`, moi ? 'joie' : 'pense'); await voix(moi ? 2600 : 1700); } await attendre(500); if (vif(t)) refaire();
   }
   function refaire() { tour++; phase = 'refaire'; faux = rate = 0; depart(); barre(); prof(`<b>À toi : refais-la.</b> Tu joues tes coups, je joue les siens.${c > 0 ? ' Tu as les Blancs, à toi de commencer.' : ' Tu as les Noirs, je commence.'}`, 'joie'); suite(1600); }
@@ -53,10 +78,10 @@ function ouverture(libre) { // libre : pour le plaisir, la tasse ne bouge pas
   }
   let la = 0; function jouer(m) { if (g.uci(m) === U[n]) { la = 0; avance(m); if (n < U.length) prof(`<b>${pick(OUI)}</b>`, 'joie'); return suite(520); } if (!la) faux++; la = Math.min(2, la + 1); B.draw(); prof(`Pas celui-là. ${aide(la)}`, la < 2 ? 'pense' : 'severe'); }
   function fini() {
-    phase = 'fin'; barre(); R[o.n] = [JOUR(), Math.max(3, Math.min(6, lg + (faux > 2 ? -1 : faux ? 0 : 1)))]; jour().wf = 1; if (libre) save(); else bu(1); const h = (window.HIST && HIST.L[o.n] || {}).q || o.w, k = { f: g.fen(), u: '', c };
+    phase = 'fin'; R[o.n] = [JOUR(), Math.max(3, Math.min(6, lg + (faux > 2 ? -1 : faux ? 0 : 1)))]; jour().wf = 1; if (libre) save(); else bu(i0 + 1, 'ouv', [faux, 1]); barre(); const h = (window.HIST && HIST.L[o.n] || {}).q || o.w, k = { f: g.fen(), u: '', c };
     prof(`${window.TIMBRES ? TIMBRES.pastille(o.n) : ''}<b>${faux ? 'Voilà, tu l’as refaite.' : 'Sans faute, de mémoire !'}</b> ${window.PHR ? PHR.t(h, k) : h}${!faux && nb >= lg && lg < 6 ? '<br><b>La prochaine fois, un coup de plus.</b>' : ''}`, 'joie');
   }
-  on('rv', () => { rate++; la = 0; regarder(); }); on('pas', () => { if (libre) return show('cours'); bu(1); etape(); }); on('ind', () => { if (g.t !== c || n >= U.length) return; if (!la) faux++; la = Math.min(2, la + 1); prof(aide(la), 'pense'); }); regarder();
+  on('rv', () => { rate++; la = 0; regarder(); }); on('pas', () => { if (libre) return show('cours'); bu(i0 + 1); etape(); }); on('ind', () => { if (g.t !== c || n >= U.length) return; if (!la) faux++; la = Math.min(2, la + 1); prof(aide(la), 'pense'); }); regarder();
 }
 
 /* 2. Une position à observer : qui te menace, et quoi ? */
@@ -66,37 +91,51 @@ async function trouver() { // une position où il menace vraiment de prendre que
   if (un) { c.o = un.z.i; save(); } return un;
 }
 async function observer() {
-  const el = ecran(TITRE, '<button class="btn alt" id="suiv">Je passe</button>', '', 1), V = EIN.vue; EIN.sub = true; sortie(); habille(); const B = new Board(el, { can: () => false, play() {} }), suite = () => { const b = $('#suiv'); bu(2); b.className = 'btn'; b.textContent = 'Gorgée suivante'; b.onclick = etape; }; { const v = new Game(); v.b.fill(0); B.set(v); } $('#suiv').onclick = () => { bu(2); etape(); };
-  prof('<b>Prends une gorgée.</b> Je te prépare une position…', 'joie'); const t0 = Date.now(), x = await trouver(); if (V !== EIN.vue) return; if (!x) { bu(2); return etape(); }
+  const i0 = jour().e, el = ecran(TITRE, '<button class="btn alt" id="suiv">Je passe</button>', '', 1), V = EIN.vue; EIN.sub = true; sortie(); habille(); const B = new Board(el, { can: () => false, play() {} }), suite = () => { const b = $('#suiv'); bu(i0 + 1); b.className = 'btn'; b.textContent = mot(); b.onclick = etape; }; { const v = new Game(); v.b.fill(0); B.set(v); } $('#suiv').onclick = () => { bu(i0 + 1); etape(); };
+  prof('<b>Prends une gorgée.</b> Je te prépare une position…', 'joie'); const t0 = Date.now(), x = await trouver(); if (V !== EIN.vue) return; if (!x) { bu(i0 + 1); return etape(); }
   await EIN.attendre(Math.max(0, 1500 - (Date.now() - t0))); if (V !== EIN.vue) return; const { z, g, Q } = x; B.ori = g.t; B.set(g, z.lm ? coupVu(z.lm) : 0);
-  prof(`<b>Regarde cette position, sans te presser.</b> Tu as les ${g.t > 0 ? 'Blancs' : 'Noirs'}, en bas. Il vient de jouer. Dans un instant, je te pose une question.`, 'pense'); await EIN.attendre(5200); if (V !== EIN.vue || QUEST.en || jour().e > 1) return;
-  QUEST.ouvrir(B, Q, { c: g.t, debut: '', passe: 'Gorgée suivante', quitte: () => { bu(2); etape(); }, fin: r => { B.marks = r.m ? { s: r.m } : {}; B.draw(); auj().p++; suite(); prof(`${r.t}<br><b>C’est la question à poser après chacun de ses coups : qu’est-ce qu’il menace ?</b>`, 'joie'); } });
+  prof(`<b>Regarde cette position, sans te presser.</b> Tu as les ${g.t > 0 ? 'Blancs' : 'Noirs'}, en bas. Il vient de jouer. Dans un instant, je te pose une question.`, 'pense'); await EIN.attendre(5200); if (V !== EIN.vue || QUEST.en || jour().e > i0) return;
+  QUEST.ouvrir(B, Q, { c: g.t, debut: '', passe: 'Gorgée suivante', quitte: () => { bu(i0 + 1); etape(); }, fin: r => { B.marks = r.m ? { s: r.m } : {}; B.draw(); auj().p++; suite(); prof(`${r.t}<br><b>C’est la question à poser après chacun de ses coups : qu’est-ce qu’il menace ?</b>`, 'joie'); } });
 }
 
-/* 3, 4, 5. Trois problèmes sur ton point du moment : un facile, un moyen, un à ton niveau */
-function choisir3() {
-  const c = jour(); if (Array.isArray(c.z) && c.z.length === 3 && c.z.every(i => PZI.get(i))) return; const r = monNiv().r, Z = [];
-  for (const d of [-230, -110, 0]) { const cible = Math.max(560, r + d), P = GUIDE.choix(cible).filter(z => !S.pz[z.i] && z.s.length < 6 && !Z.includes(z.i) && z.i !== c.o), L = (P.length > 5 ? P : PZ.filter(z => z.s.length < 6 && !Z.includes(z.i) && Math.abs(nivPb(z) - cible) < 260)).map(z => [Math.abs(nivPb(z) - cible), z]).sort((a, b) => a[0] - b[0]).slice(0, 12); Z.push(pick(L)[1].i); } c.z = Z; save();
+/* 3. Des problèmes sur ton point du moment, du plus facile au plus dur */
+const rangs = () => jour().l.map((k, i) => k === 'pb' ? i : -1).filter(i => i >= 0); // leur place dans la tasse
+function choisir() {
+  const c = jour(), n = rangs().length; if (Array.isArray(c.z) && c.z.length === n && c.z.every(i => PZI.get(i))) return; const r = monNiv().r, Z = [], D = { 2: [-170, -20], 3: [-230, -110, 0], 5: [-230, -120, -30, 40, 110] }[n] || Array.from({ length: n }, (_, i) => i * 60 - 200);
+  for (const d of D) { const cible = Math.max(560, r + d), P = GUIDE.choix(cible).filter(z => !S.pz[z.i] && z.s.length < 6 && !Z.includes(z.i) && z.i !== c.o), L = (P.length > 5 ? P : PZ.filter(z => z.s.length < 6 && !Z.includes(z.i) && Math.abs(nivPb(z) - cible) < 260)).map(z => [Math.abs(nivPb(z) - cible), z]).sort((a, b) => a[0] - b[0]).slice(0, 12); Z.push(pick(L)[1].i); } c.z = Z; save();
 }
-const probleme = () => { if (!va) return null; va = 0; const c = jour(), i = c.e - 2; return c.z && i >= 0 && i < 3 ? PZI.get(c.z[i]) : null; };
-const bout = () => { const n = jour().e; bu(Math.min(5, n + 1)); return [n < 4 ? 'Gorgée suivante' : 'L’idée du jour', etape]; }, rang = () => jour().e - 1;
+const probleme = () => { if (va !== 'pb') return null; va = ''; const c = jour(), i = rangs().indexOf(c.e); return i >= 0 && c.z ? PZI.get(c.z[i]) : null; };
+const bout = (id, juste) => { const c = jour(), i = rangs()[(c.z || []).indexOf(id)]; if (i >= 0) bu(i + 1, 'pb', [juste ? 1 : 0, 1]); return [mot(), etape]; } /* recommencé deux fois, un problème ne compte qu'une gorgée */, rang = () => { const R = rangs(); return `${R.indexOf(jour().e) + 1} sur ${R.length}`; };
 
-/* 6. Une seule idée, avec son image. revoir : le café est déjà fini, on la relit */
+/* 4. Une de tes propres erreurs : celle de tes parties qui attend depuis le plus longtemps, sinon un problème que tu avais raté */
+function erreur() {
+  const c = jour(), i = c.e, R = S.rev || {}, vieux = f => Object.keys(R).filter(f).sort((a, b) => R[a].d - R[b].d)[0], k = R[c.er] ? c.er : vieux(k => !R[k].p && R[k].f && R[k].l && R[k].l.length) || vieux(k => R[k].p && PZI.get(R[k].p));
+  if (!k) { c.l[i] = 'pb'; c.z = null; save(); return etape(); } c.er = k; save(); const libre = R[k].d > JOUR();
+  const retour = () => jour().e > i ? etape() : show('cours'); Object.assign(retour, { muet: 1, libre, titre: TITRE, apres: () => { habille(); const p = document.querySelector('.bas>.info'); if (p) p.textContent = 'Une erreur à toi, revue à froid.'; }, sortie: () => show('cours'), fini: ok => bu(i + 1, 'pb', [ok ? 1 : 0, 1]), mot }); EIN.reviser([k], retour);
+}
+
+/* 5. Une seule idée, avec son image. revoir : le café est déjà fini, on la relit */
 function choisirIdee() {
   const c = jour(); if (c.i !== undefined && IDEES[c.i]) return c.i; let V = c.v || []; if (V.length >= IDEES.length) V = V.slice(-8); const P = GUIDE.point && GUIDE.point(), L = IDEES.map((_, i) => i).filter(i => !V.includes(i)), M = L.filter(i => IDEES[i].k === P); c.i = M.length && JOUR() % 2 ? M[0] : pick(L.slice(0, 9)); c.v = [...V, c.i]; save(); return c.i;
 }
 function idee(revoir) {
-  const I = IDEES[choisirIdee()], g = new Game(I.f), c = I.c || 1, el = ecran(revoir ? 'L’idée du jour' : TITRE, `${I.l ? `<button class="btn alt" id="mon">Montre-moi</button>` : ''}<button class="btn" id="suiv">${revoir ? 'D’accord' : 'Dernière gorgée'}</button>`, '', 1), V = EIN.vue; EIN.sub = true; sortie(); if (!revoir) habille(); const B = new Board(el, { ori: c, can: () => false, play() {} });
+  const i0 = jour().e, I = IDEES[choisirIdee()], g = new Game(I.f), c = I.c || 1, el = ecran(revoir ? 'L’idée du jour' : TITRE, `${I.l ? `<button class="btn alt" id="mon">Montre-moi</button>` : ''}<button class="btn" id="suiv">${revoir ? 'D’accord' : 'Dernière gorgée'}</button>`, '', 1), V = EIN.vue; EIN.sub = true; sortie(); if (!revoir) habille(); const B = new Board(el, { ori: c, can: () => false, play() {} });
   const s = SIGNES.lire(g, 0, mots(I.x), c), poser = () => { B.marks = { s }; B.set(new Game(I.f), 0); }; poser(); prof(`<b>${I.t}.</b><br>${window.PHR ? PHR.t(I.x, { f: I.f, u: '', c }) : I.x}<br><b>Aujourd’hui :</b> ${bas(I.a)}`, 'joie');
   let t = 0; on('mon', () => { clearTimeout(t); const h = new Game(I.f); let i = 0; B.marks = {}; B.set(h, 0); const pas = () => { if (V !== EIN.vue) return; if (i >= I.l.length) { t = setTimeout(() => { if (V === EIN.vue) poser(); }, 2600); return; } const m = h.find(I.l[i++]); if (!m) return poser(); const w = h.t * c, a = Chess.from(m), z = Chess.to(m); h.make(m); B.marks = { s: { o: [[z, w]], f: [], x: [], q: [[a, w], [z, w]] } }; B.set(h, m, 1); t = setTimeout(pas, 1500); }; t = setTimeout(pas, 700); });
-  $('#suiv').onclick = () => { if (revoir) return show('cours'); bu(N); setTimeout(() => { if (V === EIN.vue) fin(); }, 900); };
+  $('#suiv').onclick = () => { if (revoir) return show('cours'); bu(i0 + 1); setTimeout(() => { if (V === EIN.vue) fin(); }, 900); };
 }
 
-/* La tasse est vide */
+/* ---------- La tasse est vide : ce que tu as fait, ta semaine, ton idée ---------- */
+function semaine() { // sept tasses, une par jour : pleine quand le café a été pris
+  const J = JOUR(), c = S.caf || {}, lun = J - (J + 3) % 7, L = Array.from({ length: 7 }, (_, i) => { const d = lun + i; return [d, d <= J && (nbr(((S.jl || {})[d] || {}).cf) > 0 || c.j && d <= c.j && d > c.j - (c.n || 0))]; }), n = L.filter(x => x[1]).length;
+  return `<div class="cfs" role="img" aria-label="Cette semaine : ${pl(n, 'café')} sur sept">${L.map(([d, ok], i) => `<span class="${ok ? 'ok' : ''}${d === J ? ' ici' : d > J ? ' av' : ''}">${tasse(ok ? 0 : 1, 'mini', 1, 1)}<small>${'LMMJVSD'[i]}</small></span>`).join('')}</div>`;
+}
+const nbr = x => +x || 0;
 function fin() {
-  const c = jour(), I = IDEES[c.i]; EIN.tab = 'cours'; EIN.sub = true; EIN.passe(); document.body.classList.remove('jeu'); scrollTo(0, 0);
-  app.innerHTML = `<div class="top">${bi('ret', 'back', 'Retour')}<h2>${TITRE}</h2></div><div class="cafin">${tasse(N, 'gde')}</div><div class="prof" style="max-width:620px;margin:0 auto 14px"></div>${I ? `<button class="cafe fini" id="cid">${ic('idea')}<span><b>${I.t}</b><small>${I.a}</small></span></button>` : ''}<div class="stats" style="margin:16px 4px"><span><b>${c.n || 1}</b>${(c.n || 1) > 1 ? 'cafés de suite' : 'premier café'}</span><span><b>${Object.keys(S.pz).length}</b>problèmes résolus</span></div><div class="duo"><button class="btn" id="cse">Continuer avec ma séance</button><button class="btn alt" id="cba">Bonne journée</button></div>${encore()}${window.RAPPEL ? '<p style="margin-top:12px"><button class="btn alt" id="cra" style="width:100%">Me le rappeler chaque matin</button></p>' : ''}`;
-  prof(`<b>${BLAGUES.dire('cafe')}</b>`, 'joie'); sortie(); on('cid', () => idee(1)); on('cse', () => PROGRES.lancer()); on('cba', () => show('cours')); on('cafo', () => ouverture(1)); on('cra', () => RAPPEL.ouvrir && RAPPEL.ouvrir(8, 0));
+  const c = jour(), I = IDEES[c.i], X = c.x || {}, R = [], met = (k, i, t) => { if (X[k]) R.push([i, `${X[k][0]} sur ${X[k][1]}`, t]); }; if (X.ouv) R.push(['ouv', X.ouv[0] ? pl(X.ouv[0], 'faute') : 'Sans faute', 'ouverture de mémoire']); met('pho', 'photo', 'pièces remises'); met('bou', 'bouge', 'coups repérés'); met('mat', 'mat', 'mat de mémoire'); met('pb', 'pb', 'problèmes justes'); met('oei', 'cible', 'd’un coup d’œil');
+  EIN.tab = 'cours'; EIN.sub = true; EIN.passe(); document.body.classList.remove('jeu'); scrollTo(0, 0); const plus = c.u > 1, jrs = c.n || 1;
+  app.innerHTML = `<div class="top">${bi('ret', 'back', 'Retour')}<h2>${TITRE}</h2></div><div class="cfin"><div class="cafin">${tasse(c.l.length, 'gde')}</div><div class="prof" style="margin:0 0 14px"></div>${R.length ? `<div class="cfr">${R.map(([i, v, t]) => `<span>${ic(i)}<b>${v}</b><small>${t}</small></span>`).join('')}</div>` : ''}<div class="cfw">${semaine()}<p>${jrs > 1 ? `<b>${jrs}</b> jours de suite` : 'Premier jour, le plus important !'}</p></div>${I ? `<button class="cafe fini" id="cid">${ic('soleil')}<span><b>${I.t}</b><small>${I.a}</small></span></button>` : ''}<div class="duo"><button class="btn" id="cba">Bonne journée</button><button class="btn alt" id="cse">Continuer avec ma séance</button></div>${encore(1)}${window.RAPPEL ? '<p style="margin-top:12px"><button class="btn alt" id="cra" style="width:100%">Me le rappeler chaque matin</button></p>' : ''}</div>`;
+  prof(`<b>${plus ? pick(['Une deuxième tasse ! À ce rythme, c’est l’adversaire qui va trembler !', 'Encore vide ! Ton cerveau vient de prendre deux centimètres, je l’ai mesuré !', 'Deux tasses ! Je note : ne plus jamais jouer contre toi après le petit déjeuner.']) : BLAGUES.dire('cafe')}</b>`, plus ? 'fou' : 'joie'); sortie(); on('cid', () => idee(1)); on('cse', () => PROGRES.lancer()); on('cba', () => show('cours')); on('cafo', () => ouverture(1)); on('cra', () => RAPPEL.ouvrir && RAPPEL.ouvrir(8, 0)); document.querySelectorAll('.cfe [data-taz]').forEach(b => b.onclick = () => resservir(+b.dataset.taz));
 }
 
 /* ---------- Les idées : k, le point travaillé ; t, l'idée ; f, la position ; x, ce que l'on voit ; a, à faire aujourd'hui ; l, les coups à montrer ; c, mon camp ---------- */
@@ -143,5 +182,5 @@ const IDEES = [
   { k: 'prise', t: 'Un gardien de plus', f: 'r1bqk2r/pppp1ppp/2n2n2/4p3/1b2P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 4', x: 'Ton cavalier c3 est le seul à protéger ton pion e4, et son fou b4 attaque ton cavalier. Ton pion d2 en d3 ajoute un gardien. Tu dors tranquille.', a: 'Donne deux gardiens à tes pièces importantes.', l: ['d2d3'] },
   { k: 'mat', t: 'Pas peur du berger', f: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3', c: -1, x: 'Sa dame h5 et son fou c4 attaquent ton pion f7. Ne panique pas : ton pion g7 vient en g6 et chasse la dame.', a: 'Au début, garde un œil sur le pion devant ton roi, côté fou.', l: ['g7g6'] }
 ];
-return { carte, brancher, etape, probleme, bout, rang, habille, fait, matin, tasse, idee, fin, ouverture, IDEES, commence: () => bues() > 0 };
+return { carte, brancher, etape, prend, probleme, bout, rang, habille, fait, vide, matin, tasse, idee, fin, ouverture, resservir, composer, IDEES, commence: () => bues() > 0 };
 })();
