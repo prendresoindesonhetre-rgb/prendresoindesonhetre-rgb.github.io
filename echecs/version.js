@@ -1,5 +1,5 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 160, s: 160, d: '2026-12-24', q: [
+window.VERSION = { n: 161, s: 160, d: '2026-12-24', q: [
   ['cafe', 'Le café, ton entraînement de chaque jour', 'Trois tailles, de cinq à vingt minutes : une ouverture de mémoire, des jeux, des problèmes et une de tes erreurs. Et encore une tasse, quand tu veux.'],
   ['photo', 'Trois jeux de mémoire', 'La photo : remets les pièces disparues. Qui a bougé ? Touche la pièce. Refais le mat : tu le regardes une fois, puis tu le joues. Ils sont aussi dans Problèmes.'],
   ['idea', 'Une idée à la fois, en grand', 'Après une erreur, touche la flèche ronde : Einstein passe à l’idée suivante, et l’échiquier la montre. Toutes les aides sont là, juste au-dessus de l’échiquier.'],
