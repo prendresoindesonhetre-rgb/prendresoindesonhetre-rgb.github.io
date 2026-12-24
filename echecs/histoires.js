@@ -381,7 +381,7 @@ function carte(B, o, avant, suivant) {
 let no = 0; const muet = () => !(window.VOIX && VOIX.on && VOIX.suit);
 function arreter() { if (no % 2 && window.PHR) PHR.fin(); no += 2 - no % 2; document.querySelectorAll('.cpo').forEach(e => e.remove()); }
 function defiler() {
-  if (!muet() || !window.PHR) return; const P = [...document.querySelectorAll('.prof .phz')]; if (!P.length) return; const n = no += 1 + no % 2; let i = 0; PHR.debut();
+  if (!muet() || !window.PHR || EIN.S.unf !== 0) return; const P = [...document.querySelectorAll('.prof .phz')]; if (!P.length) return; const n = no += 1 + no % 2; let i = 0; PHR.debut();
   const pas = () => { if (n !== no) return; if (!P[0].isConnected || i >= P.length || !muet()) { no++; return PHR.fin(); } PHR.suivre(P[i]); setTimeout(pas, Math.max(2500, 1000 + P[i].textContent.length * 52)); i++; }; setTimeout(pas, 1100);
 }
 /* La page k de l'ouverture o. x : { B, P : ses coups, avant, suivant, aller(k) } */
@@ -392,10 +392,10 @@ function page(o, k, x) {
     if (k) { B.set(b, m); carte(B, o, x.avant, x.suivant); } else { B.set(a, 0); later(() => { if ($('.cpo')) return; B.marks = { s }; B.set(b, m, 1); }, 650); }
   } else { B.marks = {}; B.set(fin, 0); }
   const autre = Array.isArray(h.a) ? pos(P, h.a[1])[0] : fin;
-  if (!k) { E.innerHTML = `<div class="hid">${TIMBRES.timbre(o.n)}<div><b>${TIMBRES.nom(o.n)}</b>${jauge('Attaque', h.j[0])}${jauge('Solidité', h.j[1])}${jauge('Facile à apprendre', h.j[2])}</div></div>`; prof(`<b>${o.n}, c’est quoi ?</b> ${phrase(h.q, g, c)}`, 'joie'); }
+  if (!k) { E.innerHTML = `<div class="hid">${TIMBRES.timbre(o.n)}<div><b>${TIMBRES.nom(o.n)}</b>${jauge('Attaque', h.j[0])}${jauge('Solidité', h.j[1])}${jauge('Facile à apprendre', h.j[2])}</div></div>`; prof(`<b>${o.n}, c’est quoi ?</b> <i class="fil"></i>${phrase(h.q, g, c)}`, 'joie'); }
   else if (k === 1) { E.innerHTML = ''; prof(`<b>Son histoire.</b> ${h.h}`, 'joie'); }
-  else if (k === 2) { E.innerHTML = ''; prof(`${TIMBRES.pastille(o.n)}<b>En quoi ça consiste.</b> ${phrase(h.c, fin, c)}`, 'pense'); }
-  else { E.innerHTML = ''; prof(`<b>Pourquoi ${il(o.n) ? 'le' : 'la'} jouer ?</b>${h.r.map(t => `<br><i class="oui"></i>${phrase(t, fin, c)}`).join('')}<br><i class="gare"></i><b>Attention :</b> ${phrase(h.a[0].length > 1 ? h.a[0] : h.a, autre, c)}`, 'joie'); }
+  else if (k === 2) { E.innerHTML = ''; prof(`${TIMBRES.pastille(o.n)}<b>En quoi ça consiste.</b> <i class="fil"></i>${phrase(h.c, fin, c)}`, 'pense'); }
+  else { E.innerHTML = ''; prof(`<b>Pourquoi ${il(o.n) ? 'le' : 'la'} jouer ?</b><i class="fil"></i>${h.r.map(t => `<br><i class="oui"></i>${phrase(t, fin, c)}`).join('')}<br><i class="gare"></i><b>Attention :</b> ${phrase(h.a[0].length > 1 ? h.a[0] : h.a, autre, c)}`, 'joie'); }
   points(E, o, k, x); defiler(); return g;
 }
 function points(E, o, k, x) { if (nb(o) < 2) return; E.insertAdjacentHTML('beforeend', reperes(o, k)); E.querySelectorAll('[data-h]').forEach(b => b.onclick = () => x.aller(+b.dataset.h)); }

@@ -56,7 +56,7 @@ function deviner(p) {
     etat = 'lu'; boutons(); const Z = $('#exp'); Z.innerHTML = mots(x || '');
     if (!pv && !g.over()) { const c = await ask({ start: f0, u: [but] }, { ms: 400, pv: 1 }); if (V !== EIN.vue || etat !== 'lu' || $('#exp') !== Z) return; pv = c.list[0] && c.list[0].pv; vc = c.list[0] ? -c.list[0].v : 0; }
     const g0 = new Game(f0), mx = p.f && p.f[n] && g0.fromSan(p.f[n]), cr = mx ? `<p><b>Avec le recul :</b> l’ordinateur préfère ${nc(g0.san(mx, 1))}. Même les champions se trompent, et l’idée reste à étudier.</p>` : ''; const h = new Game(f0), l = [but, ...(pv || [])], R = raisons(h, but, l, g.over() === 'mat' ? 30000 : vc || 0, 1);
-    Z.innerHTML = mots(`<p><b>${cap0(mots(nc(h.san(h.find(but), 1))))} :</b><br>${SUITE.explique(f0, but, l.slice(1), { c: p.c, vj: g.over() === 'mat' ? 30000 : vc || 0, peut: 1 })}</p>`) + mots(cr) + mots(x || '');
+    const LI = (h, u, l) => window.PHR && h ? PHR.parmi(h, [{ f: f0, u, l: l || [], c: p.c }]) : h || ''; Z.innerHTML = mots(LI(`<p><b>${cap0(mots(nc(h.san(h.find(but), 1))))} :</b><br>${SUITE.explique(f0, but, l.slice(1), { c: p.c, vj: g.over() === 'mat' ? 30000 : vc || 0, peut: 1 })}</p>`, but, l.slice(1))) + (mx ? mots(LI(cr, g0.uci(mx))) : '') + mots(mien ? LI(x, mien.l[0], mien.l.slice(1)) : x || '');
     const a0 = mien && [...Z.children].pop(); approfondir(Z, new Game(f0), but, { B, l, montrer: (l2, i) => { const y = new Game(f0); let w = 0; for (const u of l2.slice(0, i)) { w = y.find(u); if (!w) break; y.make(w); } B.marks = {}; B.set(y, w, 1); } }); if (a0) a0.after(SUITE.bouton(B, f0, mien.l, { c: p.c, faute: mien.faute, v: mien.v }, `La suite de${mots(' ' + mien.nom)}`)); if (window.VOIX) VOIX.lireAussi(Z);
   }
   function suite() {

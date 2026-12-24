@@ -54,7 +54,7 @@ async function voir(g0, u, suite, v, c, sure) {
   if (p) T.push(p);
   /* 4. et s'il refuse */
   const r0 = suite[0] && g1.find(suite[0]); if (r0 && to(r0) !== z && !force) { const n = bilanMat(g0, [u, ...suite]); T.push(v > 29000 ? `S${moi ? '’il' : 'i tu'} refuse${moi ? '' : 's'}, c’est mat quand même.` : n > 0 ? `S${moi ? '’il' : 'i tu'} refuse${moi ? '' : 's'}, ${moi ? 'tu gagnes' : 'il gagne'} quand même ${pts(n)}.` : `S${moi ? '’il' : 'i tu'} refuse${moi ? '' : 's'}, ${M(p0)} reste là et la menace aussi.`); }
-  const q = moi ? 1 : -1; return { t: T.join(' '), s: { o: [[z, q], [s0, -q]], f: [[s0, z, -q, 0, 'coup'], [a2, z2, q, 1]], x: [] }, l: [u, b.w, ...b.pv], v: b.v, mat: N, tot, id, ici, p0, k, promo: !!promo(m2), z, s0, a2, z2, aide, don: T[0], idee: p, comp, force, moi };
+  const q = moi ? 1 : -1; return { t: window.PHR ? PHR.parmi(T.join(' '), [{ f: fen, u, c, l: [b.w, ...b.pv] }, { f: g1.fen(), u: b.w, c, l: b.pv }, { f: g2.fen(), u: b.pv[0], c, l: b.pv.slice(1) }]) : T.join(' '), s: { o: [[z, q], [s0, -q]], f: [[s0, z, -q, 0, 'coup'], [a2, z2, q, 1]], x: [] }, l: [u, b.w, ...b.pv], v: b.v, mat: N, tot, id, ici, p0, k, promo: !!promo(m2), z, s0, a2, z2, aide, don: T[0], idee: p, comp, force, moi };
 }
 /* Les huit grandes idées. r : comment la trouver soi-même */
 const IDEES = {

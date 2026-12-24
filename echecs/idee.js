@@ -60,7 +60,7 @@ function ouvrir(B, fen, o) {
   let puis = null; const etiq = t => { pos0.textContent = t || 'Simulation : rien ne compte'; }, apres = (f, ms, i) => { const mk = B.marks; clearTimeout(tj); tj = setTimeout(() => { if (vif() && phase === 'avis' && !SUITE.en && !document.querySelector('.lex') && vu === i && B.marks === mk) f(); }, ms); };
   function jouerVite(g, m, i, ms, t, p) {
     apres(() => {
-      const h = new Game(g.fen()), d0 = bilan(h, o.c), z1 = to(m); h.make(h.find(g.uci(m))); B.marks = {}; B.set(h, m, 1); pieces(h); etiq(t); const d = bilan(h, o.c) - d0; if (d) flotter(B, d, z1); if (p) apres(p, 2800, i);
+      const h = new Game(g.fen()), d0 = bilan(h, o.c), z1 = to(m); h.make(h.find(g.uci(m))); B.marks = { s: { o: [], f: [], x: [], q: [], joue: 1 } }; B.set(h, m, 1); pieces(h); etiq(t); const d = bilan(h, o.c) - d0; if (d) flotter(B, d, z1); if (p) apres(p, 2800, i);
     }, ms, i);
   }
   /* Le bon coup, en vert, par-dessus : sa pièce entourée, ses deux cases allumées. seul : la position de départ, avec lui seulement */

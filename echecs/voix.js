@@ -8,7 +8,7 @@ window.VOIX = (() => {
   /* ---------- Du texte affiché au texte dit ---------- */
   const LET = { a: 'a', b: 'bé', c: 'cé', d: 'dé', e: 'e', f: 'effe', g: 'gé', h: 'ache' };
   function texte(h, brut, marques) { // marques : un signe invisible au début et à la fin de chaque phrase que l'échiquier sait montrer
-    const si = sienne(), LL = si ? SIEN : LET; let t = brut ? String(h) : EIN.mots(String(h).replace(/<div class="dj">[^]*?<\/div>/, ''), 1); const z = document.createElement('textarea'); if (si) t = signes(t);
+    const si = sienne(), LL = si ? SIEN : LET; let t = brut ? String(h) : EIN.mots(String(h).replace(/<div class="dj"><small>[^]*?<\/div>/, ''), 1); const z = document.createElement('textarea'); if (si) t = signes(t);
     if (marques && t.includes('phz')) { const d = document.createElement('div'); d.innerHTML = t; d.querySelectorAll('.phz').forEach((e, i) => { e.prepend(String.fromCharCode(0xE000 + +(e.dataset.v || i))); e.append('\uF8FF'); }); d.querySelectorAll('[data-b]').forEach(e => e.prepend(String.fromCharCode(0xF000 + +e.dataset.b))); t = d.innerHTML; }
     t = t.replace(/<button[^>]*>[^]*?<\/button>/g, ' ').replace(/<i class="ia">[^]*?<\/i>/g, '').replace(/(<span class="avis[^>]*>[^<]*)<\/span>/g, '$1, ').replace(/<br\s*\/?>|<\/(p|li|h\d|div|tr|small)>/g, '. ').replace(/<[^>]+>/g, '');
     z.innerHTML = t; t = z.value.replace(/[\u00a0\u202f\s]+/g, ' ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1');
@@ -50,7 +50,7 @@ window.VOIX = (() => {
   function morceaux(h, brut, zone) {
     const E = zone && zone.isConnected ? [...zone.querySelectorAll('.phz')] : [], Z = zone && zone.isConnected ? [...zone.querySelectorAll('[data-b]')] : [], S = []; let bl = null; // bl : le paragraphe en cours, pour que le texte défile avec la voix
     for (const x of texte(h, brut, 1).split(/(?=[\uE000-\uF8FE])|\uF8FF/)) {
-      const c = x.charCodeAt(0), b = c >= 0xF000 && c < 0xF8FF, p = c >= 0xE000 && c < 0xF000, t0 = (p || b ? x.slice(1) : x).trim(), t = /[\wÀ-ÿ]/.test(t0) ? t0.replace(/^[\s.,:!?]+/, '') : t0, d = S[S.length - 1], el = p ? E[c - 0xE000] || null : null; if (t !== t0 && d && !/[.!?]$/.test(d.t)) d.t += '.'; if (b) bl = Z.find(z => +z.dataset.b === c - 0xF000) || null;
+      const c = x.charCodeAt(0), b = c >= 0xF000 && c < 0xF8FF, p = c >= 0xE000 && c < 0xF000, t0 = (p || b ? x.slice(1) : x).trim(), t = /[\wÀ-ÿ]/.test(t0) ? t0.replace(/^[\s.,:!?]+/, '') : t0, d = S[S.length - 1], el = p ? E.find(e => +e.dataset.v === c - 0xE000) || E[c - 0xE000] || null : null; if (t !== t0 && d && !/[.!?]$/.test(d.t)) d.t += '.'; if (b) bl = Z.find(z => +z.dataset.b === c - 0xF000) || null;
       if (!/[\wÀ-ÿ]/.test(t)) { if (d && /^[.!?]/.test(t) && !/[.!?]$/.test(d.t)) d.t += t[0]; } // un point resté seul
       else if (d && (d.el === el && (el || d.bl === bl) || !d.el && d.t.length < 26)) { d.t += ' ' + t; d.el = el; d.bl = bl; } // « Pourquoi ? » : l'échiquier s'allume déjà
       else S.push({ t, el, bl });
@@ -82,7 +82,7 @@ window.VOIX = (() => {
   function avancer() { const s = file.shift(); if (!s) { enFile = 0; return fini(); } enFile = 1; doigt(s); const x = maVoix(); C.dire(JSON.stringify(phrases(s.t)), R.lent ? .82 : 1, .88, (x && x.nom) || '', false); }
   const PASSE = /^(Je réfléchis|Je calcule|Une seconde|Position (actuelle|de départ)|Coup \d+\.?$|Je cherche tes|Je te cherche|Je choisis|Je regarde (ce|la position))/;
   function dire(h, brut, zone) { // appelé à chaque nouvelle bulle ; zone : où le texte est affiché, si ce n'est pas dans la bulle
-    der = [h, brut, zone]; if (!R.on) return; const t = texte(h, brut); if (PASSE.test(t)) return; clearTimeout(tm); chut();
+    der = [h, brut, zone]; if (!R.on) return; if (String(h).includes('<i class="tu">')) return void (clearTimeout(tm), chut()); /* il va le dire dans un instant, avec la suite */ const t = texte(h, brut); if (PASSE.test(t)) return; clearTimeout(tm); chut();
     if (!document.body.classList.contains('jeu')) { if (lus.has(t)) return; lus.add(t); } // dans les menus, une seule fois
     tm = setTimeout(() => lire(morceaux(h, brut, zone || bulle())), 220);
   }

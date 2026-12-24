@@ -60,6 +60,7 @@ function lecon(o, chap, num = 0, debut = 0) {
   function cloture() { der = 1; at = -1; noter(o, chap); B.marks = {}; B.draw(); pq(0); if (chap === 'l') REPERT.lue(o); prof(`<b>À retenir.</b> ${ph(X ? X[num][1] : o.w, pos(P, P.u.length)[0].fen(), '', o.c)}`, 'joie'); bout(X && num + 1 < X.length ? chap === 'v' ? 'Autre réponse' : 'Autre piège' : apres()[0]); $('#exp').innerHTML = ''; if (chap === 'l') $('#exp').append(PLANCHE.bouton(o, 'Revoir en images')); }
   const apres = () => { if (chap === 'l' && window.PROGRES && PROGRES.en && !S.ouv[o.n]) return ['La réciter', () => EIN.recite(o, 0)]; const C = chapitres(o), i = C.findIndex(([k]) => k === chap), y = C[i + 1]; return y ? [{ l: 'Voir les coups', v: 'Et s’il change ?', p: 'La suite', g: 'Les pièges' }[y[0]], () => lecon(o, y[0])] : ['À toi de réciter', () => EIN.recite(o, 0)]; };
   function suivant() {
+    if (at !== n && window.PAGES && PAGES.tourner()) return;
     if (chap === 'i') { if (hp < NP - 1) return void (hp++, montrer()); noter(o, 'i'); HIST.arreter(); const k = prochain(o); return lecon(o, k === 'i' ? 'l' : k); } if (chap === 'p') { if (n < fin) { n++; return montrer(); } return noter(o, 'p'), apres()[1](); }
     if (der) return X && num + 1 < X.length ? lecon(o, chap, num + 1) : apres()[1](); if (n >= fin) return cloture(); n++; montrer(1);
   }
