@@ -121,7 +121,7 @@ function coup(g, u, suite, v, c, prec, un) {
       t = t.replace(/^Il (?=[a-zéè])/, 'Ce coup ');
     }
   }
-  const s = SIGNES.lire(g, m, t, c); if (!s.f.length && d) s.f.push(...d.f.slice(0, 3)); return [t, s, m, pris ? { z, p: pris } : null];
+  const s = SIGNES.lire(g, m, t, c); if (!s.f.length && d) s.f.push(...d.f.slice(0, 3)); s.coup = 1; return [t, s, m, pris ? { z, p: pris } : null];
 }
 const fiche = (g, l, x, c) => { try { return x && FICHE[x.id] ? FICHE[x.id]({ g, c, x, H: mesCoups(g, l) }) : null; } catch (e) { return null; } };
 const but = (g, l, x, c) => { const f = fiche(g, l, x, c); return f ? { t: f.but[0], s: f.but[1] } : null; };

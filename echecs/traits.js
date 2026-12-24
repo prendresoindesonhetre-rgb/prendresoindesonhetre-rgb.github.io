@@ -1,5 +1,4 @@
-/* Les dessins posés sur l'échiquier : des couleurs douces, et une forme pour chaque idée.
-   Vert : toi ; corail : lui ; orange : attaque, la cible est cadrée ; bleu avec un bouclier : protège ; en gouttes : plus tard, la pièce apparaît en transparence là où elle ira ; croix : la case est interdite. */
+/* Les dessins posés sur l'échiquier : des couleurs douces, et trois signes seulement, le rond, la case colorée et la flèche (voir « regle »). */
 window.TRAITS = (() => {
 /* la couleur, puis son contour */
 const C = { toi: ['#8adbb1', '#2b7d59'], lui: ['#f9a59b', '#b04a40'], att: ['#ffc271', '#a9651a'], pro: ['#a5caff', '#3a67b4'], voir: ['#ffe38f', '#94731a'], idee: ['#cbb6f7', '#6b4fb3'] };
@@ -34,36 +33,57 @@ const cercle = (x, y, r = .445) => `M${n3(x - r)} ${n3(y)}a${r} ${r} 0 1 0 ${2 *
 function sens(g, [a, z, c, plan, t]) { if (t) return t; if (!c) return 'voie'; const A = signe(g.b[a]), Z = signe(g.b[z]); return plan || !A ? 'va' : Z && A === Z ? 'def' : 'att'; }
 
 /* ---------- Tout ce qui se pose sur un échiquier ---------- */
-/* B : l'échiquier ; ses marques : s { o ronds, f flèches, x croix, q cases, g pièces en transparence }, a b j p : les coups fléchés ; D : les traits du joueur { e2e4: couleur }
-   → s : ce que montre Einstein ; h : les coups fléchés et le crayon ; f : les pièces en transparence */
+/* Une seule règle, partout. Une pièce dont on parle : elle est entourée. Une case dont on parle : elle se colore. Un déplacement : une flèche, la case de départ et la case d'arrivée colorées dessous, et la pièce entourée.
+   La couleur dit le reste. Vert : toi ; corail : lui ; orange : ça attaque ; bleu, avec un bouclier : ça protège. Une case barrée d'une croix : interdite.
+   Le dernier coup joué, quand personne n'explique rien : la flèche et ses deux cases, rien de plus. Pendant une explication, ses deux cases restent, plus pâles. */
+const TEINTE = { toi: 'v', lui: 'r', voir: 'j', att: 'o', pro: 'b' };
+function chemin(a, z) { // les cases de a (exclue) à z, si une ligne ou une diagonale les relie
+  const x = (z & 7) - (a & 7), y = (z >> 4) - (a >> 4); if (a === z || x && y && Math.abs(x) !== Math.abs(y)) return null; const d = signe(x) + 16 * signe(y), L = []; for (let q = a + d; ; q += d) { L.push(q); if (q === z) return L; }
+}
+/* B : l'échiquier ; ses marques : s { o ronds [case, à qui], f flèches [départ, arrivée, à qui, plus tard ? (2 : en pâle), sens], x cases interdites, q cases [case, à qui], coup : on commente le dernier coup, v [case, pièce prise] }, h des cases, a b j p les coups fléchés
+   → { R ronds, Q cases, F flèches, X interdites, P les cases du dernier coup, en pâle, der : c'est seulement le dernier coup, v : la pièce prise, montrée en petit } */
+function regle(B) {
+  const g = B.g, M = B.marks || {}, S = M.s, dm = B.lastm || 0, da = dm ? Chess.from(dm) : -1, dz = dm ? Chess.to(dm) : -1, moi = B.o && B.o.ori || B.ori || 1, R = new Map(), Q = new Map(), F = [], X = new Set(), pale = [];
+  const cote = s => camp(signe(g.b[s]) * moi), rond = (s, k) => { if (g.b[s] && !R.has(s)) R.set(s, k || cote(s)); }, teint = (s, k) => { if (!Q.has(s)) Q.set(s, k); }, trait = (a, z, k) => { if (a === z || F.some(f => f[0] === a && f[1] === z)) return; F.push([a, z, k]); teint(a, k); teint(z, k); };
+  const bouge = (a, z, k) => { trait(a, z, k); rond(g.b[a] ? a : z, k); };
+  if (S) {
+    for (const s of S.x || []) X.add(s); for (const [s, c] of S.o || []) if (g.b[s]) R.set(s, camp(c)); else teint(s, camp(c)); // un rond sur une case vide : c'est la case qui compte
+    if (dm && g.b[dz] && (S.coup || [da, dz].every(s => (S.q || []).some(q => q[0] === s)) && !(S.f || []).some(f => f[1] === dz && f[0] === da))) bouge(da, dz, cote(dz));
+    for (const x of S.f || []) {
+      const [a, z, c] = x, t = sens(g, x); if (x[3] === 2) { pale.push([a, z, camp(c), 1]); continue; } // « d'habitude, il joue… » : en pâle if (t === 'non') { X.add(z); rond(a, camp(c)); continue; }
+      if (t === 'voie') { const L = chemin(a, z); if (L) { for (const s of L) teint(s, camp(c)); rond(a, camp(c)); continue; } } // une route ouverte : ses cases s'allument
+      if (t === 'att' || t === 'def') { trait(a, z, t === 'att' ? 'att' : 'pro'); rond(a, camp(c)); rond(z); } else bouge(a, z, camp(c));
+    }
+    for (const [s, c] of S.q || []) teint(s, camp(c));
+  }
+  const fleches = (l, k) => { for (const a of (l || '').split(' ')) if (a) bouge(Chess.sqOf(a.slice(0, 2)), Chess.sqOf(a.slice(2, 4)), k); };
+  fleches(M.b, 'lui'); fleches(M.a, 'toi'); fleches((M.p || []).map(x => x[0]).join(' '), 'toi'); fleches(M.j, 'voir');
+  const der = !!dm && !!g.b[dz] && !F.length && !R.size && !Q.size && !X.size && !M.h; if (der) { const k = cote(dz); trait(da, dz, k); }
+  const v = S && S.v && dz === S.v[0] && g.b[dz] ? [S.v[0], S.v[1], cote(dz) === 'toi' ? 'lui' : 'toi'] : null; // la pièce qui vient d'être prise
+  for (const s of X) Q.delete(s); const P = dm && !der && g.b[dz] && !F.some(f => f[0] === da && f[1] === dz) ? new Map([da, dz].filter(s => !Q.has(s) && !X.has(s)).map(s => [s, cote(dz)])) : new Map(); for (const f of pale) { F.push(f); for (const s of f.slice(0, 2)) if (!Q.has(s) && !X.has(s)) P.set(s, f[2]); } return { R, Q, F, X, P, der, v }; // P : pendant une explication, le dernier coup joué reste là, en pâle
+}
 const MOI = ['att', 'pro', 'idee']; // les trois couleurs du crayon
 const svg = h => h && `<svg viewBox="0 0 8 8">${h}</svg>`;
-function dessus(B, D) {
-  const g = B.g, M = B.marks, S = M.s, XY = s => { const p = B.xy(s); return [p[0] + .5, p[1] + .5]; }, G = new Map();
-  const planche = () => { // une couche : les ronds et les cadres dessous, les flèches, puis les boucliers par-dessus tout
-    const cible = new Set(), P = { ronds: '', haut: '', fin: '', cible };
+/* → s : ce que montre Einstein ; h : les traits du joueur { e2e4: couleur } */
+function dessus(B, D, G) {
+  const g = B.g, XY = s => { const p = B.xy(s); return [p[0] + .5, p[1] + .5]; };
+  const planche = () => { // une couche : les ronds dessous, les flèches, puis les boucliers et les croix par-dessus tout
+    const cible = new Set(), P = { ronds: '', haut: '', fin: '' };
     P.tire = (a, z, k, o = {}) => { // du bord de la pièce au bord de l'arrivée
       const A = XY(a), Z = XY(z), L = Math.hypot(Z[0] - A[0], Z[1] - A[1]), u = (Z[0] - A[0]) / L, v = (Z[1] - A[1]) / L, fin = L - (o.fin === undefined ? .4 : o.fin), deb = Math.min(o.deb === undefined ? .3 : o.deb, Math.max(.12, fin - .3)), x0 = A[0] + u * deb, y0 = A[1] + v * deb;
-      if (k === 'att') cible.add(z); if (k !== 'pro') { P.haut += plein(fleche(x0, y0, A[0] + u * fin, A[1] + v * fin, o), k); return; }
+      if (o.cadre) cible.add(z); if (k !== 'pro') { P.haut += plein(fleche(x0, y0, A[0] + u * fin, A[1] + v * fin, o), k); return; }
       const x = Z[0] - u * .47, y = Z[1] - v * .47; P.haut += plein(ligne(x0, y0, x - u * .1, y - v * .1, o), k); P.fin += plein(bouclier(x, y, 1.1), k) + `<path d="${coche(x, y, 1.1)}" fill="none" stroke="#fff" stroke-width=".055" stroke-linecap="round" stroke-linejoin="round"/>`;
     };
-    P.rond = (s, k) => { const [x, y] = XY(s); P.ronds += `<g class="rd">${trace(cercle(x, y, cible.has(s) ? .39 : .445), k, .08)}</g>`; }; // dans un cadre, le rond se serre un peu
+    P.rond = (s, k) => { const [x, y] = XY(s); P.ronds += `<g class="rd">${trace(cercle(x, y, .425), k, .085)}</g>`; };
     P.croix = s => { const [x, y] = XY(s), d = croix(x, y); P.fin += `<rect x="${n3(x - .46)}" y="${n3(y - .46)}" width=".92" height=".92" rx=".11" fill="${C.lui[0]}" fill-opacity=".5"/><g fill="none" stroke-linecap="round"><path d="${d}" stroke="${C.lui[1]}" stroke-width=".175"/><path d="${d}" stroke="#fff" stroke-width=".1"/></g>`; };
     P.tout = () => { let c = ''; for (const s of cible) { const [x, y] = XY(s); c += trace(cadre(x, y), 'att', .075); } return svg(P.ronds + c + P.haut + P.fin); }; return P;
   };
-  let s = ''; if (S) {
-    const P = planche(), R = new Set(S.o.map(x => x[0])), F = S.f.map(x => [...x.slice(0, 4), sens(g, x)]), parts = {}, vient = {}; for (const [a, z, , plan, t] of F) { if (t === 'va' && plan) parts[a] = (parts[a] || 0) + 1; if (t === 'va' || t === 'coup') vient[z] = a; }
-    const qui = (s, n = 0) => g.b[s] || (n < 5 && s in vient ? qui(vient[s], n + 1) : 0); // la pièce qui sera là
-    for (const [a, z, c, plan, t] of F) {
-      const o = { gouttes: !!plan && t !== 'coup' || t === 'voie' && !!c, deb: R.has(a) ? .5 : .3 }; P.tire(a, z, t === 'def' ? 'pro' : t === 'att' ? 'att' : camp(c), { ...o, fin: t === 'att' ? R.has(z) || g.b[z] ? .5 : .34 : R.has(z) ? .5 : t === 'non' ? .3 : .36 });
-      if (t === 'va' && plan && parts[a] === 1 && !g.b[z] && !S.x.includes(z)) { const p = qui(a); if (p) G.set(z, Math.abs(p) === 1 && (z >> 4 === 0 || z >> 4 === 7) ? 5 * signe(p) : p); }
-    }
-    for (const [s, p] of S.g || []) if (!g.b[s]) G.set(s, p); if (G.size > 4) G.clear(); for (const [s, c] of S.o) P.rond(s, camp(c)); for (const s of S.x) P.croix(s); s = P.tout();
+  let s = ''; if (B.marks) {
+    const { R, F, X, der, v } = G || regle(B), P = planche(); if (!der || !(B.sel >= 0) && EIN.S.fdc !== 0 && !document.body.classList.contains('crayon')) for (const [a, z, k, pale] of F) { const A = XY(a), Z = XY(z), pres = Math.hypot(Z[0] - A[0], Z[1] - A[1]) < 1.5, h0 = P.haut; P.tire(a, z, k, { deb: !g.b[a] ? .06 : R.has(a) ? pres ? .36 : .5 : .33, fin: g.b[z] ? pres ? .38 : .5 : .33 }); if (pale) P.haut = `${h0}<g opacity=".42">${P.haut.slice(h0.length)}</g>`; } // deux cases voisines : la flèche mord un peu sur les ronds, pour rester visible ; la case de départ est vide : elle part de son milieu
+    for (const [q, k] of R) P.rond(q, k); for (const q of X) P.croix(q); if (v) { const [x, y] = XY(v[0]); P.fin += `<circle cx="${n3(x + .3)}" cy="${n3(y + .3)}" r=".23" fill="#fff8ea"/>` + window.dessinPiece((v[1] > 0 ? 'w' : 'b') + 'PNBRQK'[Math.abs(v[1]) - 1]).replace('<svg ', `<svg x="${n3(x + .11)}" y="${n3(y + .1)}" width=".38" height=".38" `) + trace(cercle(x + .3, y + .3, .23), v[2], .055, .03); } s = P.tout(); if (der && s) s = s.replace('<svg ', '<svg class="der" ');
   }
-  const P = planche(), droites = (l, k) => { for (const a of (l || '').split(' ')) if (a) P.tire(Chess.sqOf(a.slice(0, 2)), Chess.sqOf(a.slice(2, 4)), k); };
-  droites(M.b, 'lui'); droites([M.a, ...(M.p || []).map(x => x[0])].filter(Boolean).join(' '), 'toi'); droites(M.j, 'voir');
-  for (const k in D || {}) if (k.length > 2) { const m = MOI[D[k]]; P.tire(Chess.sqOf(k.slice(0, 2)), Chess.sqOf(k.slice(2, 4)), m, { fin: m === 'att' ? .5 : .34 }); }
-  return { s, h: P.tout(), f: [...G].map(([s, p]) => { const [x, y] = B.xy(s); return `<div class="p" style="left:${x * 12.5}%;top:${y * 12.5}%">${window.dessinPiece((p > 0 ? 'w' : 'b') + 'PNBRQK'[Math.abs(p) - 1])}</div>`; }).join('') };
+  const P = planche(); for (const k in D || {}) if (k.length > 2) { const m = MOI[D[k]]; P.tire(Chess.sqOf(k.slice(0, 2)), Chess.sqOf(k.slice(2, 4)), m, { fin: m === 'att' ? .5 : .34, cadre: m === 'att' }); }
+  return { s, h: P.tout() };
 }
 
 /* Le même trait, sur une petite image (une case = t points) */
@@ -72,9 +92,10 @@ function surImage(d, t, F, XY) {
 }
 
 /* Une petite image pour la légende : deux cases, et le trait entre les deux */
-const PETIT = { coup: k => plein(fleche(.3, .5, 1.68, .5), k), va: k => plein(fleche(.3, .5, 1.68, .5, { gouttes: 1 }), k), att: () => trace(cadre(1.5, .5), 'att', .075) + plein(fleche(.3, .5, 1.42, .5), 'att'), def: () => plein(ligne(.3, .5, 1.3, .5, {}), 'pro') + plein(bouclier(1.45, .5, 1.5), 'pro') + `<path d="${coche(1.45, .5, 1.5)}" fill="none" stroke="#fff" stroke-width=".075" stroke-linecap="round" stroke-linejoin="round"/>`, rond: k => trace(cercle(1, .5, .38), k, .08), non: () => `<rect x=".58" y=".08" width=".84" height=".84" rx=".11" fill="${C.lui[0]}" fill-opacity=".5"/><g fill="none" stroke-linecap="round"><path d="${croix(1, .5, .19)}" stroke="${C.lui[1]}" stroke-width=".175"/><path d="${croix(1, .5, .19)}" stroke="#fff" stroke-width=".1"/></g>` };
+const PCASE = (x, k) => `<rect x="${x + .05}" y=".05" width=".9" height=".9" rx=".1" fill="${C[k][0]}" fill-opacity=".62" stroke="${C[k][1]}" stroke-opacity=".7" stroke-width=".035"/>`, PDEP = k => PCASE(0, k) + PCASE(1, k) + trace(cercle(.5, .5, .33), k, .075) + plein(fleche(.88, .5, 1.7, .5), k);
+const PETIT = { coup: PDEP, va: PDEP, casee: k => PCASE(.5, k), att: () => PCASE(0, 'att') + PCASE(1, 'att') + trace(cercle(.5, .5, .33), 'toi', .075) + plein(fleche(.88, .5, 1.7, .5), 'att'), def: () => PCASE(0, 'pro') + PCASE(1, 'pro') + trace(cercle(.5, .5, .33), 'toi', .075) + plein(ligne(.88, .5, 1.3, .5, {}), 'pro') + plein(bouclier(1.47, .5, 1.5), 'pro') + `<path d="${coche(1.47, .5, 1.5)}" fill="none" stroke="#fff" stroke-width=".075" stroke-linecap="round" stroke-linejoin="round"/>`, rond: k => trace(cercle(1, .5, .38), k, .08), non: () => `<rect x=".58" y=".08" width=".84" height=".84" rx=".11" fill="${C.lui[0]}" fill-opacity=".5"/><g fill="none" stroke-linecap="round"><path d="${croix(1, .5, .19)}" stroke="${C.lui[1]}" stroke-width=".175"/><path d="${croix(1, .5, .19)}" stroke="#fff" stroke-width=".1"/></g>` };
 /* Les boutons du crayon : une cible, un bouclier, une flèche */
 const crayon = i => `<svg viewBox="0 0 1 1" aria-hidden="true">${i === 0 ? trace(cadre(.5, .5, .4, .2), 'att', .09, .045) + trace(goutte(.5, .5, .09), 'att', .03, .045) + `<path d="${goutte(.5, .5, .1)}" fill="${C.att[0]}"/>` : i === 1 ? plein(bouclier(.5, .48, 1.9), 'pro', .045) + `<path d="${coche(.5, .5, 1.8)}" fill="none" stroke="#fff" stroke-width=".09" stroke-linecap="round" stroke-linejoin="round"/>` : plein(fleche(.12, .84, .88, .14, { k: 1.35 }), 'idee', .045)}</svg>`;
 const petit = (t, k) => `<svg class="ptr" viewBox="0 0 2 1" aria-hidden="true">${PETIT[t](k)}</svg>`;
-return { C, MOI, dessus, sens, surImage, petit, crayon, fleche, bouclier, cadre, camp };
+return { C, MOI, TEINTE, regle, dessus, sens, surImage, petit, crayon, fleche, bouclier, cadre, camp };
 })();

@@ -29,11 +29,11 @@ function depuis(g0, m, c) {
   if (!A.length && !D.length && !K.length) return ''; const L = (T, f) => EIN.liste(T.slice(0, 3).map(f)), il = F(p) ? 'elle' : 'il', B = [A.length && `${il} attaque ${L(A, possA)}`, D.length && `${il} protège ${L(D, possA)}`, K.length && `${il} contrôle ${L(K, name)}`].filter(Boolean);
   return { t: `Depuis ${name(z)}, ${B.length > 1 ? B.slice(0, -1).join(', ') + ' et ' + B[B.length - 1] : B[0]}.`, f: [...A.slice(0, 3), ...D.slice(0, 3), ...K.slice(0, 3)].map(q => [z, q, s * c, 0]) };
 }
-const signes = (g, m, t, c, l) => window.SIGNES ? SIGNES.lire(g, m, t, c, { l }) : null, ph = (t, f, u, c, l) => window.PHR ? PHR.t(t, { f, u: u || '', c, l }) : t; // ph : des phrases que l'on peut toucher
+const signes = (g, m, t, c, l) => { if (!window.SIGNES) return null; const r = SIGNES.lire(g, m, t, c, { l }); if (m) r.coup = 1; return r; }, /* un coup commenté : sa flèche d'abord */ ph = (t, f, u, c, l) => window.PHR ? PHR.t(t, { f, u: u || '', c, l }) : t; // ph : des phrases que l'on peut toucher
 const retourne = EIN.outils.retourne;
 /* « Pourquoi ce coup ? » : à quoi il sert, ce qu'il fait depuis sa case, ce qui arrive sans lui. B : l'échiquier, déjà après le coup */
 function pourquoi(B, g0, u, c, o = {}) {
-  const m = g0.find(u), x = texte(g0, u, c); if (!m || !x) return false; const d = depuis(g0, m, c), f0 = g0.fen(), T = [`<b>Pourquoi ${flag(m) === 2 ? 'le ' : ''}${enMots(g0, m)} ?</b> ${ph(x.t, f0, u, c)}`, d && ph(d.t, f0, u, c), x.s && `<b>Et ${x.moi ? 'si tu ne le joues' : 's’il ne le jouait'} pas ?</b> ${g0.check() ? x.s : ph(x.s, retourne(g0), '', c, x.pv)}`].filter(Boolean), G = signes(g0, m, x.t, c) || { o: [], f: [], x: [] };
+  const m = g0.find(u), x = texte(g0, u, c); if (!m || !x) return false; const d = depuis(g0, m, c), f0 = g0.fen(), T = [`<b>Pourquoi ${flag(m) === 2 ? 'le ' : ''}${enMots(g0, m)} ?</b> ${ph(x.t, f0, u, c)}`, d && ph(d.t, f0, u, c), x.s && `<b>Et ${x.moi ? 'si tu ne le joues' : 's’il ne le jouait'} pas ?</b> ${g0.check() ? x.s : ph(x.s, retourne(g0), '', c, x.pv)}`].filter(Boolean), G = signes(g0, m, x.t, c) || { o: [], f: [], x: [], coup: 1 };
   if (d) for (const a of d.f) if (!G.f.some(b => b[0] === a[0] && b[1] === a[1])) G.f.push(a);
   B.marks = { s: G }; B.draw(); prof(T.join('<br>'), 'pense');
   const E = o.zone || $('#exp'); if (E) { E.innerHTML = ''; if (x.pv && !g0.check()) E.append(SUITE.bouton(B, retourne(g0), x.pv, { c, faute: x.moi ? 1 : 0, v: 0, fin: 'J’ai compris' }, x.moi ? 'Montre-moi ce qui arriverait' : 'Montre-moi ce que je ferais')); if (window.IDEE && g0.moves().length > 1) E.append(IDEE.bouton(B, g0.fen(), { c, ref: { u, t: x.t }, noms: o.noms, titre: o.titre })); }
@@ -79,8 +79,8 @@ function lecon(o, chap, num = 0, debut = 0) {
     const suite = P.u[n] ? g.find(P.u[n]) : 0; if (aMoi && !(X && n === n0)) t += `<br><b>À toi :</b> ${flag(suite) === 2 ? 'fais le ' : ''}${enMots(g, suite)}, suis la flèche jaune.`;
     B.marks = { s: T ? signes(g0, m, T.t, o.c, P.u.slice(n)) : X && n === n0 ? deuxChoix(g) : null, j: aMoi ? P.u[n].slice(0, 4) : '' }; B.set(g, m, an); ruban(n); pq(n > n0); prof(t, n === fin ? 'joie' : 'pense'); bout(n >= fin ? 'À retenir' : aMoi ? 'Joue-le pour moi' : 'Suivant', aMoi && n < fin);
   }
-  function deuxChoix(g) { // d'habitude (en pointillé), et cette fois
-    const f = (u, plan) => { const m = u && g.find(u); return m ? [from(m), to(m), g.t * o.c, plan] : null; }, a = f(P0.u[k0], 1), b = f(P.u[k0], 0); return { o: b && g.t !== o.c ? [[b[0], -1]] : [], f: [a, g.t !== o.c && b].filter(Boolean), x: [] };
+  function deuxChoix(g) { // d'habitude (en pâle), et cette fois
+    const f = (u, plan) => { const m = u && g.find(u); return m ? [from(m), to(m), g.t * o.c, plan, 'coup'] : null; }, a = f(P0.u[k0], 2), b = f(P.u[k0], 0); return { o: b && g.t !== o.c ? [[b[0], -1]] : [], f: [a, g.t !== o.c && b].filter(Boolean), x: [] };
   }
   function debutX() { // on reconnaît la position, puis il sort du chemin
     const g = pos(P, k0)[0], a = P.u[k0] ? enMots(g, g.find(P.u[k0])) : '', b = P0.u[k0] ? enMots(g, g.find(P0.u[k0])) : '', c = g.t === o.c; if (chap === 'g') return `<b>Un piège à connaître.</b> Tu reconnais cette position. ${c ? `Normalement, tu joues <b>${b}</b>. Regarde ce qui arrive avec <b>${a}</b>.` : `Normalement, il joue <b>${b}</b>. Regarde ce qui arrive s’il joue <b>${a}</b>.`}${c ? `<br><b>À toi :</b> ${a}, juste pour voir.` : ''}`;

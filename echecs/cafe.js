@@ -74,7 +74,7 @@ function ouverture(libre) { // libre : pour le plaisir, la tasse ne bouge pas
     if (n >= U.length) return fini(); if (g.t === c) return; const t = tour; setTimeout(() => { if (!vif(t) || phase !== 'refaire' || g.t === c || n >= U.length) return; avance(g.find(U[n]), 1); suite(520); }, ms);
   }
   function aide(k) { // d'abord la pièce, puis le coup et sa raison
-    const m = g.find(U[n]), p = Math.abs(g.b[from(m)]); if (k < 2) { B.marks = { s: { o: [[from(m), 1]], f: [], x: [], q: [] } }; B.draw(); return `<b>Un indice :</b> c’est ${SUITE.TON[p]} ${Chess.name(from(m))} qui bouge.`; } B.marks = { s: coupMontre(g, m, 1) }; B.draw(); return `<b>${cap0(LECON.enMots(g, m))}.</b> ${raison(U[n])} <b>Joue-le.</b>`;
+    const m = g.find(U[n]), p = Math.abs(g.b[from(m)]); if (k < 2) { B.marks = { s: { o: [[from(m), 1]], f: [], x: [], q: [] } }; B.draw(); return `<b>Un indice :</b> c’est ${SUITE.TON[p]} ${Chess.name(from(m))} qui bouge.`; } B.marks = { s: coupMontre(g, m, 1) }; B.draw(); return `<b>${cap0(LECON.enMots(g, m))}.</b> ${PHR.t(raison(U[n]), { f: g.fen(), u: U[n], l: U.slice(n + 1), c })} <b>Joue-le.</b>`;
   }
   let la = 0; function jouer(m) { if (g.uci(m) === U[n]) { la = 0; avance(m); if (n < U.length) prof(`<b>${pick(OUI)}</b>`, 'joie'); return suite(520); } if (!la) faux++; la = Math.min(2, la + 1); B.draw(); prof(`Pas celui-là. ${aide(la)}`, la < 2 ? 'pense' : 'severe'); }
   function fini() {

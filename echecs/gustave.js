@@ -1,5 +1,28 @@
 /* La voix d'Einstein, « Gustave » : on la télécharge une fois, elle reste sur l'appareil et marche sans Internet.
    Le calcul est dans gustave-ouvrier.js et gustave.wasm. Modèle : Pocket TTS, de Kyutai (CC BY 4.0). Voix toute prête, qui n'imite personne. */
+/* L'accent d'Einstein : le texte est écrit comme il le prononce, juste avant d'être dit. n : 0 léger (rien ne change), 1 marqué, 2 très marqué.
+   Ce qu'il faut comprendre du premier coup ne bouge pas : les cases (« cé six »), les nombres, le nom des pièces, les couleurs, « jouer », « bouger », « piège », et les mots qu'on prendrait pour un autre (« fous » et « vous », « rouge » et « ruche »). */
+{
+const GARDE = /^(?:(?:re)?jou(?!r|jou)\p{L}*|jeux?|bouge\p{L}*|bougé\p{L}*|pièg\p{L}*|piég\p{L}*|génies?|géniale?s?|gé|gens|juillet|juin|jeudi|gin|sages?|pages?|caves?|neuves?|vides?|monde|aides?|cases?|bases?|phases?|roses?|rouges?|jaunes?|oranges?|rangées?|graves?|nage|cage|juge\p{L}*|jugé\p{L}*|gilet|giuoco|blancs?|blanches?|deux|douze|quatorze|quinze|treize|seize|onze)$/iu;
+const F1 = /^(?:re)?voilà$|^vois$|^voit$|^voyons$|^voyez$|^vraiment$|^avec$|^mauvaise?s?$|^souvent$|^avantage|^avance|^merveill|^vieux$|^vieille$|^savant|^invent|^cheveux$|^novembre$|^vitesse$|^victoire/i; // v → f
+const F2 = /^(?:vrai|veux|veut|viens|vient|venir|vite|cavalier|ouvert|ouvr|trouv|arriv|rêv|valeur|travail|savoi|pouvoi|devant|devin|suivant|couvert|découvr|nouve|laver|sauv|grav|vis|vol|voisin|avou|avan)/i;
+const P2 = /^(?:bien|bons?|bonnes?|bonjour|bonsoir|bravo|beau|belles?|beaux|brill|bras|bruit|bizarre)/i, T2 = /^(?:danger|défen|diagonal|difficile|doucement|dommage|dernier|dormir|dormi|diable)/i, K2 = /^(?:gagn|grand|gard|gros|goût|gauche|glisse)/i;
+const CAS = '(?:A|bé|cé|dé|E|èf|gé|ache) (?:un|deux|trois|quatre|cinq|six|sept|huit)';
+window.ACCENT = (t, n) => {
+  if (!n) return t;
+  if (n > 1) t = t.replace(/(?<![\wÀ-ÿœ])c(?='(?:est|était)(?![\wÀ-ÿœ]))/gi, m => m === 'C' ? 'Z' : 'z').replace(/(?<![\wÀ-ÿœ])(?:ç|Ç)a(?![\wÀ-ÿœ])/g, m => m[0] === 'Ç' ? 'Za' : 'za'); // c'est → z'est, ça → za
+  return t.replace(new RegExp(`(?<![\\wÀ-ÿœ])${CAS}(?![\\wÀ-ÿœ])|[\\wÀ-ÿœ]+`, 'gi'), w => {
+    if (/ /.test(w) || GARDE.test(w)) return w; let x = w.toLowerCase(); const u = x;
+    x = x.replace(/ge(?=[aoâôu])/g, 'ch').replace(/gg(?=[eéèêëiîïy])/g, 'gch').replace(/g(?=[eéèêëiîïy])/g, 'ch').replace(/j/g, 'ch'); // je → che, bonjour → bonchour, échange → échanche, protège → protèche
+    if (x.length > 4) x = x.replace(/(?<=[aiouyrn])de(?=s?$)/, 'te'); // regarde → regarte, grande → grante
+    x = x.replace(/(?<=[aeiouéèêyr])ve(?=s?$|nt$)/, 'fe'); // arrive → arrife
+    if (x.length > 4 && !/^(?:vis|crois)/.test(x)) x = x.replace(/(?<=[aiouéè])se(?=s?$|nt$)/, 'sse'); // chose → chosse
+    if (F1.test(u) || n > 1 && F2.test(u)) x = x.replace(/v/g, 'f'); // voilà → foilà
+    if (n > 1) { if (P2.test(u)) x = x.replace(/^b/, 'p'); if (T2.test(u)) x = x.replace(/^d/, 't'); if (K2.test(u)) x = x.replace(/^g/, 'k'); } // bien → pien, danger → tancher, gagner → kagner
+    return w[0] === w[0].toLowerCase() ? x : x[0].toUpperCase() + x.slice(1);
+  });
+};
+}
 window.GUSTAVE = (() => {
   const V = 'g1', BOITE = 'voix-einstein-' + V, CLE = 'echestein-gustave', hote = location.hostname, APPLI = hote === 'echecs.local', TAILLE = { lm: 92339008, mimi: 12177088 };
   const P = [ // nom, taille à recevoir, taille ouverte, empreinte
@@ -70,9 +93,9 @@ window.GUSTAVE = (() => {
 
   /* ---------- 3. La faire parler ---------- */
   function sorti({ data: d }) { if (d.son) return temoin.push(d.son); if (d.trou) { api.trous++; return; } if (d.marque !== undefined) { if (ev && ev.n === d.n && ev.marque) ev.marque(ev.S[d.marque]); return; } if (!ev || ev.n !== (d.debut || d.fini)) return; if (d.debut) { ev.parti = 1; if (ev.debut) ev.debut(); } else { const e = ev; ev = null; if (e.fini) e.fini(); clearTimeout(repos); repos = setTimeout(() => { if (!ev && ctx.state === 'running') ctx.suspend(); }, 5000); } }
-  function dire(S, o = {}) { // S : des morceaux { t, … } ; o : { lent, suite, fois, debut(), marque(morceau), fini(), rate() }
+  function dire(S, o = {}) { // S : des morceaux { t, … } ; o : { lent, acc : son accent, suite, fois, debut(), marque(morceau), fini(), rate() }
     if (!(o.suite && ev)) { taire(); ev = { ...o, n, S: [] }; } const moi = ev, i0 = moi.S.length; moi.S.push(...S); clearTimeout(repos); clearTimeout(veille); veille = setTimeout(() => { if (ev !== moi || moi.parti) return; taire(); if (ctx && ctx.state === 'running') { if (moi.rate) moi.rate('muette'); } else if (moi.fini) moi.fini(); }, 45000); debloquer();
-    reveiller().then(() => { if (ev !== moi) return; const v = o.lent ? .84 : 1; if (v !== lent) { lent = v; B.postMessage({ lent: v }); } A.postMessage({ n: moi.n, L: S.map((s, i) => [s.t, i0 + i]), temp: .45, pas: 2, fois: o.fois || 0 }); }, e => { if (ev === moi) { ev = null; if (o.rate) o.rate(String(e)); } });
+    reveiller().then(() => { if (ev !== moi) return; const v = o.lent ? .84 : 1; if (v !== lent) { lent = v; B.postMessage({ lent: v }); } A.postMessage({ n: moi.n, L: S.map((s, i) => [ACCENT(s.t, o.acc), i0 + i]), temp: .45, pas: 2, fois: o.fois || 0 }); }, e => { if (ev === moi) { ev = null; if (o.rate) o.rate(String(e)); } });
   }
   function taire() { n++; ev = null; if (A) W.forEach(w => w.postMessage({ stop: n })); if (noeud) noeud.port.postMessage({ stop: n }); }
   if (possible && !etat) caches.has(BOITE).then(h => h ? caches.open(BOITE).then(c => c.keys()) : []).then(k => { if (k.length && !etat && !faute) { faute = 'reste'; dit(); } }).catch(() => {}); // commencé, jamais fini
