@@ -31,7 +31,7 @@ function deviner(p) {
   const P = lire(p.m), N = P.u.length, nom = nomC(p), tot = Math.ceil((N - p.d) / 2), de = /^[AEIOUÉÈHY]/.test(nom) ? 'd’' : 'de ';
   let n = p.d, pts = 0, q = 0, aide = 0, etat = 'cherche'; const c0 = S.che; if (c0 && c0.i === p.i && c0.n > p.d && c0.n < N) { n = c0.n; pts = c0.p; q = c0.q; }
   EIN.tab = 'cours'; const el = ecran(p.t, `${bi('re', 'redo', 'Recommencer')}${bi('voirp', 'cours', 'Lire la partie')}<button class="btn" id="idee">Aide-moi</button><button class="btn alt" id="suiv">Montre</button>`, '<div class="pq" id="exp"></div><p class="info" id="sc"></p><div class="coups"></div>'), V = EIN.vue; ici(champions);
-  let [g, m0] = pos(P, n); const B = new Board(el, { ori: p.c, can: t => t === p.c && etat === 'cherche', play, tap: suivre(() => etat === 'lu' || etat === 'fini') });
+  let [g, m0] = pos(P, n); const B = new Board(el, { ori: p.c, can: t => t === p.c && etat === 'cherche', play });
   const score = () => { $('#sc').innerHTML = `Coup <b>${Math.min(q + 1, tot)}</b> sur ${tot}. Points : <b>${pts}</b>${q ? ` sur ${q * 3}` : ''}${record(p) ? `. Record : ${record(p)} %` : ''}`; $('.coups').innerHTML = coupsHTML({ start: P.start, u: P.u.slice(0, n) }, n); $('.coups').scrollTop = 1e6; };
   const boutons = () => { const c = etat === 'cherche'; $('#idee').hidden = !c; $('#idee').textContent = aide ? `Aide ${Math.min(3, aide + 1)} sur 3` : 'Aide-moi'; const b = $('#suiv'); b.textContent = c ? 'Montre' : etat === 'fini' ? 'Une autre partie' : 'Continuer'; b.className = c ? 'btn alt' : 'btn'; b.disabled = etat === 'calcul'; };
   const demande = t => { aide = 0; etat = 'cherche'; B.marks = {}; $('#exp').innerHTML = ''; prof(t, 'pense'); boutons(); score(); };

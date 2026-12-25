@@ -43,10 +43,10 @@ function chemin(a, z) { // les cases de a (exclue) à z, si une ligne ou une dia
 }
 /* B : l'échiquier. B.marks, ce que pose l'écran : s { o ronds [case, à qui], f flèches [départ, arrivée, à qui, plus tard ? (2 : en pâle), sens], x cases interdites, q cases [case, à qui], coup : on commente le dernier coup, joue : un coup joué pendant une explication, v [case, pièce prise], w pièces d'alors [case, pièce, à qui] }, h des cases, a b j p les coups fléchés.
    B.expl, ce que dit le texte qu'on a sous les yeux (voir phrases.js) : il s'ajoute aux marques de l'écran. Celles qui venaient déjà du texte (lu) lui laissent la place : une page ne montre que ce qu'elle dit.
-   → { R ronds, Q cases, F flèches, X interdites, P cases en pâle, L les deux cases du dernier coup, der : l'échiquier de jeu, sans explication, v : la pièce prise, montrée en petit, w : les pièces d'alors } */
-const fondre = (a, b) => a ? { ...a, o: [...a.o || [], ...b.o], f: [...a.f || [], ...b.f], x: [...a.x || [], ...b.x], q: [...a.q || [], ...b.q], v: a.v || b.v, w: b.w } : b;
+   → { R ronds, Q cases, F flèches, X interdites, P cases en pâle, L les deux cases du dernier coup, der : l'échiquier de jeu, sans explication, v : la pièce prise, montrée en petit, w : les pièces d'alors, j : ce que valait un coup d'autrefois [case, signe] } */
+const fondre = (a, b) => a ? { ...a, o: [...a.o || [], ...b.o], f: [...a.f || [], ...b.f], x: [...a.x || [], ...b.x], q: [...a.q || [], ...b.q], v: a.v || b.v, w: b.w, j: b.j } : b;
 function regle(B) {
-  const g = B.g, M = B.marks || {}, E = B.vif || document.body.classList.contains('crayon') ? null : B.expl, S = !E ? M.s : M.s && M.s.lu ? { ...E, coup: M.s.coup, joue: M.s.joue } : fondre(M.s, E), dm = B.lastm || 0, da = dm ? Chess.from(dm) : -1, dz = dm ? Chess.to(dm) : -1, moi = B.o && B.o.ori || B.ori || 1, R = new Map(), Q = new Map(), F = [], X = new Set(), pale = [], w = [];
+  const g = B.g, M = B.marks || {}, E = B.vif ? null : B.expl, S = !E ? M.s : M.s && M.s.lu ? { ...E, coup: M.s.coup, joue: M.s.joue } : fondre(M.s, E), dm = B.lastm || 0, da = dm ? Chess.from(dm) : -1, dz = dm ? Chess.to(dm) : -1, moi = B.o && B.o.ori || B.ori || 1, R = new Map(), Q = new Map(), F = [], X = new Set(), pale = [], w = [];
   const cote = s => camp(signe(g.b[s]) * moi), rond = (s, k) => { if (g.b[s] && !R.has(s)) R.set(s, k || cote(s)); }, teint = (s, k) => { if (!Q.has(s)) Q.set(s, k); }, trait = (a, z, k) => { if (a === z || F.some(f => f[0] === a && f[1] === z)) return; F.push([a, z, k]); teint(a, k); teint(z, k); };
   const bouge = (a, z, k) => { trait(a, z, k); rond(g.b[a] ? a : z, k); }, campQ = c => c ? camp(c) : 'cite';
   for (const a of (M.b || '').split(' ')) if (a) { const x = Chess.sqOf(a.slice(0, 2)), y = Chess.sqOf(a.slice(2, 4)); trait(x, y, 'lui'); rond(g.b[x] ? x : y); } // le coup joué, quand un autre était meilleur : flèche corail
@@ -65,7 +65,7 @@ function regle(B) {
   const dit = F.length || R.size || Q.size || X.size || pale.length || M.h, der = !!dm && !!g.b[dz] && !dit; if (der && EIN.S.fdc === 1) trait(da, dz, cote(dz)); // un réglage : la flèche du dernier coup, même quand on joue
   const v = S && S.v && dz === S.v[0] && g.b[dz] ? [S.v[0], S.v[1], cote(dz) === 'toi' ? 'lui' : 'toi'] : null; // la pièce qui vient d'être prise
   for (const s of X) Q.delete(s); const P = new Map(); for (const f of pale) { F.push(f); for (const s of f.slice(0, 2)) if (!Q.has(s) && !X.has(s)) P.set(s, f[2]); }
-  const L = new Set(dm && g.b[dz] ? [da, dz].filter(s => !Q.has(s) && !X.has(s) && !P.has(s)) : []); return { R, Q, F, X, P, L, der, v, w };
+  const L = new Set(dm && g.b[dz] ? [da, dz].filter(s => !Q.has(s) && !X.has(s) && !P.has(s)) : []); return { R, Q, F, X, P, L, der, v, w, j: S && S.j };
 }
 const MOI = ['att', 'pro', 'idee']; // les trois couleurs du crayon
 const svg = h => h && `<svg viewBox="0 0 8 8">${h}</svg>`;

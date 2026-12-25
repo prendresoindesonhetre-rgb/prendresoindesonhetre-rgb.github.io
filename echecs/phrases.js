@@ -1,6 +1,6 @@
 /* Toucher une phrase d'Einstein : l'échiquier n'allume que ce qu'elle dit. Vert : tes pièces ; corail : les siennes ; orange : attaque ; bleu : protège.
    Au repos, il montre tout ce que dit le texte qu'on a sous les yeux (repos) : une pièce citée est entourée, une case citée colorée, un déplacement cité a sa flèche. Un toucher sur l'échiquier, pendant une partie, l'enlève : on joue sans aide.
-   t(texte, k) prépare un texte ; k : { f: la position avant le coup, u: le coup dont on parle ('' si l'on parle de la position), l: la suite connue après lui, b: la meilleure suite, quand ce coup n'est pas le bon, c: le camp de celui qui lit, sol: un coup à ne pas dévoiler, pos: montrer la position d'avant le coup } */
+   t(texte, k) prépare un texte ; k : { f: la position avant le coup, u: le coup dont on parle ('' si l'on parle de la position), l: la suite connue après lui, b: la meilleure suite, quand ce coup n'est pas le bon, c: le camp de celui qui lit, sol: un coup à ne pas dévoiler, pos: montrer la position d'avant le coup, j: ce que valait ce coup (« er », une erreur) : son signe se pose sur la case, et le premier toucher de l'échiquier l'enlève } */
 window.PHR = (() => {
 const { Game, from, to, name } = Chess, { $, S } = EIN, K = new Map(); let no = 0, vif = null;
 const MIEUX = /^il (?:valait mieux|y avait (?:bien )?mieux)/i, nu = h => String(h).replace(/<svg[^]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(), lettre = s => /[a-zà-ÿ]{3}/i.test(s);
@@ -10,7 +10,7 @@ const BOUGE = '(?:place|met|mets|amène|pose|joue|joues|avance|avances|pousse|po
 const DEBUT = new RegExp(`^(?:et |puis |ensuite,? |ici,? |maintenant,? )?(?:(?:il|elle|tu|ce coup|cette prise|(?:ton|ta|son|sa|ce|cette|le|la|un|une) (?:petit |grand )?(?:pion|cavalier|fou|tour|dame|roi|pièce)(?: [a-h][1-8])?),? )?(?:le |la |te |se |s’|y )?${BOUGE}(?![\\wÀ-ÿ])`, 'i'), LOIN = /(?:^|\s)(?:ensuite|puis|s’il|si tu|en \d+ coups?|dans (?:un|deux|trois|\d+) coups?|au coup suivant|plus tard|pourras?|peut|peux)(?=[\s,])/i, PRISE = /(?:^|[\s,])(?:prends?|reprends?|gagnes?|captures?|manges?|élimine|récupère|échange|en prenant|en reprenant)(?=\s)/i;
 const raconte = (t, m, z) => { let loin = false; for (const p of t.split(/\s*[,;:]\s+|\s+(?=et\s)/)) { if (LOIN.test(p)) loin = true; if (!loin && DEBUT.test(p) && !/^\S+ (?:ne |n’)/.test(p)) return true; } return !LOIN.test(t) && new RegExp(`(?:\\ben |\\bla case )${name(z)}(?![\\wÀ-ÿ])`).test(t.split(/[.;:]/)[0]); };
 /* Rien que le nom d'un coup : « Et pion g3 ? », « Cavalier prend b5 : », « petit roque » */
-const NOMME = /^(?:(?:et|ton coup|son coup|s’il y a|d’abord|puis|ensuite),? )?(?:(?:ton|son|ta|sa|le|la|un|une) )?(?:(?:petit|grand) roque|(?:pion|cavalier|fou|tour|dame|roi)(?: (?:[a-h]|\d))?(?: \(venant de [^)]*\))?(?: prend| en)? [a-h][1-8](?: en passant)?(?: et devient [a-zà-ÿ]+)?)(?: \([^)]*\))?\s*[?!:.,]*$/i;
+const NOMME = /^(?:(?:et|ton coup|son coup|s’il y a|d’abord|puis|ensuite|(?:ici, )?(?:tu (?:avais|as)|il (?:avait|a)) joué),? )?(?:(?:ton|son|ta|sa|le|la|un|une) )?(?:(?:petit|grand) roque|(?:pion|cavalier|fou|tour|dame|roi)(?: (?:[a-h]|\d))?(?: \(venant de [^)]*\))?(?: prend| en)? [a-h][1-8](?: en passant)?(?: et devient [a-zà-ÿ]+)?)(?: \([^)]*\))?\s*[?!:.,]*$/i;
 /* ---------- Ce que dit une phrase, dans la position dont elle parle. brut : seulement ce que la lecture a compris, sans compléter ---------- */
 function dessin(k, s, brut) {
   const mieux = k.b && k.b[0] && MIEUX.test(nu(s).replace(/^Pourquoi\s*:\s*/, '')); if (mieux) k = { ...k, u: k.b[0], l: k.b.slice(1), pos: 1 }; // « il valait mieux… » : un autre coup, dans la même position
@@ -23,7 +23,7 @@ function dessin(k, s, brut) {
     const e0 = (R.e || []).find(x => x.p), autre = e0 && e0.i < 6 && e0.s >= 0 && e0.s !== z, nom = NOMME.test(t.trim()) && (t.includes(name(z)) || /roque/i.test(t)), sujet = mieux || nom || !autre && /^(?:l’erreur ?! ?)?(?:mais |et |ensuite,? )?(?:ce|cet|cette|ton|ta|son|sa|le|la|un|une|il|elle|tu (?:prends|reprends|gagnes|menaces|attaques|donnes|forces|ouvres)|(?:écarte|sauve|recule|retire|replace) (?:ton|ta|son|sa))\s/i.test(t) || R.f.some(x => x[0] === z);
     const elle = (R.e || []).some(x => x.z) || /^(?:met|active|prend|gagne|installe|donne|occupe|pénètre|entre|pare|s’installe|sort|échange|reprend|force|fait|retire|libère|vise|contrôle|approche|cloue|enfile|démasque|protège|attaque)(?![\wÀ-ÿ])/i.test(t); const muet = rien && !sujet && !elle && !(R.v && !LOIN.test(t)); if (muet && brut) return null; if ((sujet || elle) && !R.o.some(x => x[0] === z)) R.o.push([z, w]); if (!muet && (rien || nom || raconte(t, z))) { R.f.unshift([from(m), z, w, 0, 'coup']); if (!R.o.some(x => x[0] === z)) R.o.push([z, w]); } // « ton fou recule » : le coup lui-même
   } else if (rien && brut) return null;
-  if (!brut) { completer(R, cites(t0), T, g, m, k, t); if (R.v && !R.o.length && !R.f.length && T.b[z]) { R.f.push([from(m), z, w, 0, 'coup']); R.o.push([z, w]); } if (k.sol) R.f = R.f.filter(x => { if (name(x[0]) + name(x[1]) !== k.sol.slice(0, 4)) return true; R.q.push([x[1], 0]); return false; }); } return R.o.length + R.f.length + R.x.length + R.q.length + (R.w || []).length || R.v ? { R, T, g, m, k } : null;
+  if (!brut) { completer(R, cites(t0), T, g, m, k, t); if (R.v && !R.o.length && !R.f.length && T.b[z]) { R.f.push([from(m), z, w, 0, 'coup']); R.o.push([z, w]); } if (k.sol) R.f = R.f.filter(x => { if (name(x[0]) + name(x[1]) !== k.sol.slice(0, 4)) return true; R.q.push([x[1], 0]); return false; }); } if (k.j && m) R.j = [z, k.j]; return R.o.length + R.f.length + R.x.length + R.q.length + (R.w || []).length || R.v ? { R, T, g, m, k } : null;
 }
 /* La règle stricte : tout ce que la phrase cite se voit. Une case se colore, une pièce est entourée ; « cavalier f6 », s'il n'y est pas encore, est un déplacement ; une pièce qui n'est plus là se voit en transparence */
 const tous = (G, p) => { const o = []; for (let s = 0; s < 120; s++) if (!(s & 136) && G.b[s] === p) o.push(s); return o; };
@@ -67,7 +67,7 @@ function adapter({ R, T, g, m, k }, V) {
   const ou = q => { const p = T.b[q]; if (!p || V.b[q] === p) return q; if (avant && q === z) return from(m); for (let s = 0; s < 120; s++) if (!(s & 136) && V.b[s] === p && T.b[s] !== p) return s; return -1; };
   const o = R.o.map(([q, c]) => [ou(q), c]).filter(x => x[0] >= 0), f = R.f.map(([a, b, c, p, t]) => [avant && a === z ? z : ou(a), T.b[b] ? ou(b) : b, c, p, t]).filter(x => x[0] >= 0 && x[1] >= 0 && x[0] !== x[1]), q = R.q.slice();
   if (avant) { const w = g.t * k.c; if (!f.some(x => x[0] === from(m) && x[1] === z)) f.unshift([from(m), z, w, 0, 'coup']); if (!q.some(x => x[0] === z)) q.push([from(m), w], [z, w]); if (V.b[z] && !o.some(x => x[0] === z)) o.push([z, -w]); } /* et la pièce qu'il prend */
-  return { o, f, x: R.x, q, v: R.v && !avant && V.b[R.v[0]] === T.b[R.v[0]] ? R.v : null, w: R.w || [] };
+  return { o, f, x: R.x, q, v: R.v && !avant && V.b[R.v[0]] === T.b[R.v[0]] ? R.v : null, w: R.w || [], j: R.j };
 }
 
 /* La même phrase, posée sur une autre position de la partie : les flèches restent celles du moment dont elle parle ; une pièce qui a bougé ou disparu se voit aussi à sa place d'alors, en transparence */
@@ -78,7 +78,7 @@ function sur(d, V) {
   for (const [s, c] of R.o) { const n = ou(s); if (n >= 0) o.push([n, c]); if (n !== s && T.b[s]) { w.push([s, T.b[s], c]); q.push([s, c]); } } return { o, f: R.f.slice(), x: R.x, q, v: null, w };
 }
 function unir(E, V) { // tout ce que disent ces phrases, sur la position V
-  const S = { o: [], f: [], x: [], q: [], v: null, w: [] }, O = new Set(), F = new Set(); for (const e of E) { const d = lire(e), a = d && sur(d, V); if (!a) continue; for (const x of a.o) if (!O.has(x[0])) { O.add(x[0]); S.o.push(x); } for (const x of a.f) { const c = x[0] * 128 + x[1]; if (!F.has(c)) { F.add(c); S.f.push(x); } } S.x.push(...a.x); S.q.push(...a.q); S.w.push(...a.w); S.v = S.v || a.v; }
+  const S = { o: [], f: [], x: [], q: [], v: null, w: [], j: null }, O = new Set(), F = new Set(); for (const e of E) { const d = lire(e), a = d && sur(d, V); if (!a) continue; for (const x of a.o) if (!O.has(x[0])) { O.add(x[0]); S.o.push(x); } for (const x of a.f) { const c = x[0] * 128 + x[1]; if (!F.has(c)) { F.add(c); S.f.push(x); } } S.x.push(...a.x); S.q.push(...a.q); S.w.push(...a.w); S.v = S.v || a.v; S.j = S.j || a.j; }
   return S.o.length + S.f.length + S.x.length + S.q.length + S.w.length ? S : null;
 }
 const lire = e => { const k = K.get(+e.dataset.p); try { return k ? dessin(k, e.textContent) : null; } catch (x) { return null; } }, moment = d => (d.k.pos ? d.g : d.T).fen().split(' ')[0]; // moment : la position dont parle cette phrase
@@ -133,7 +133,7 @@ const monTour = B => { try { return !!B.o.garde && !!B.o.can(B.g.t); } catch (e)
 const retour = B => { ecl++; if (parlant) libre = 1; ecarter(B); if (!vif || vif.B !== B) return false; if (vif.auto) { const d = vif.d; tout(); return !!d && document.body.classList.contains('pause'); } if (!vif.d) return false; tout(); return !monTour(B); };
 /* ---------- Au repos : l'échiquier montre tout ce que dit le texte qu'on a sous les yeux ---------- */
 let ecart = null, tr = 0; const zone = () => $('.prof .bulle'), vues = () => { const z = zone(), L = z ? [...z.querySelectorAll('.phz')].filter(e => !e.closest('[hidden]')) : [], B = plateau(); return B && B.o.garde && !(window.SUITE && SUITE.en) && L.every(e => e.classList.contains('ver')) ? [] : L; }; // une page qui dit seulement « Bon coup, cavalier f3 », pendant une partie, n'est pas une explication : son signe est déjà sur la case, l'échiquier reste simple
-function ecarter(B) { if (!monTour(B)) return; ecart = zone(); if (B.expl) { B.expl = null; B.explc = ''; B.draw(); } } // je touche l'échiquier pour jouer : plus rien dessus
+function ecarter(B) { if (!monTour(B) && !(B.expl && B.expl.j)) return; ecart = zone(); if (B.expl) { B.expl = null; B.explc = ''; B.draw(); } } // je touche l'échiquier pour jouer : plus rien dessus. Un coup d'autrefois, qui était une erreur, s'en va aussi
 const seul = () => { clearTimeout(tr); tout(); ecart = zone(); const B = plateau(); if (B) { B.expl = null; B.explc = ''; } }; // l'écran montre lui-même quelque chose : le texte de la bulle attend
 function repos(ms) {
   clearTimeout(tr); const f = () => {
