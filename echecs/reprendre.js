@@ -21,7 +21,7 @@ function mot(t) {
 const passe = () => { stop(); mot(''); }; /* on change d'écran */
 /* La flèche en haut à gauche ferme d'abord ce qui est ouvert, comme le retour du téléphone : elle ne quitte plus la partie par surprise */
 document.addEventListener('click', e => {
-  if (!e.target.closest || !e.target.closest('#ret')) return; const j = jeu(); if (window.SUITE && SUITE.en || window.IDEE && IDEE.en || window.QUEST && QUEST.en || j && j.revue()) { e.stopImmediatePropagation(); e.preventDefault(); window.appBack(); }
+  if (!e.target.closest || !e.target.closest('#ret')) return; const j = jeu(); if (window.SUITE && SUITE.en || window.IDEE && IDEE.en || window.QUEST && QUEST.en || j && j.revue()) { e.stopImmediatePropagation(); e.preventDefault(); window.appBack(1); }
 }, true);
 return { jeu, compter, bientot, stop, mot, passe, get en() { return !!C; } };
 })();
