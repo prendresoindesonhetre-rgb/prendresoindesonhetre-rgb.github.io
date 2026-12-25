@@ -1,7 +1,8 @@
 /* Mes notes sur l'échiquier. Douze outils : le dessin libre, au doigt, comme sur une feuille ; colorer une pièce (la mienne ou la sienne), colorer une case (même sous une pièce), case libre, zone en danger, pièce en danger, cible, numéro, les trois flèches (attaque, protège, idée), et la gomme. Quelques mots par position. « Vérifier » : Einstein regarde mes repères.
    Avec une flèche, toucher une pièce trace tous ses coups ; la toucher encore, ceux de toutes les pièces pareilles. La gomme : un toucher enlève une seule chose, frotter efface sous le doigt. « Geler » met de côté ce qui est dessiné, à l'abri de la gomme : on dessine par-dessus.
-   Chaque position garde ses notes : B.rq = { d: les flèches et les cases de couleur, n: leur jugement, r: les repères { e4l: 1 }, nu: les cases numérotées, dans l'ordre, px: les traits au doigt [couleur, épaisseur, [x, y, x, y…]] (en centièmes de case, Blancs en bas), g: les couches gelées [{ d, r, nu, px, v: visible }] }. Dans une partie, elles restent enregistrées avec elle (o.garde = la partie, dans .no).
-   Une case colorée le reste d'un coup à l'autre, jusqu'à ce qu'on l'efface : la position suivante en hérite (heriter).
+   Une seule règle : ce que je dessine reste, coup après coup, en avant comme en arrière, jusqu'à ce que je l'efface. C'est une feuille transparente, une par partie, posée sur l'échiquier (feuille) : B.fe, et B.rq, celle qu'on voit = { d: les flèches et les cases de couleur, n: leur jugement, pour cette position, r: les repères { e4l: 1 }, nu: les cases numérotées, dans l'ordre, px: les traits au doigt [couleur, épaisseur, [x, y, x, y…]] (en centièmes de case, Blancs en bas), g: les couches gelées [{ d, r, nu, px, v: visible }] }. Quand Einstein montre un autre moment (un film, une page), la feuille se lève, puis elle revient.
+   Dans une partie, elle est enregistrée avec elle (o.garde = la partie) : .no = { position: la feuille, telle qu'elle était là ; 0 : effacée }, .nf = la position de la dernière. Une partie finie que je relis montre donc mes notes de ce moment-là.
+   « Fini » dit que les notes restent, et propose de tout effacer (fini). La corbeille efface tout, vraiment tout.
    Une pièce colorée le reste quand elle bouge : B.tp = { case: couleur } suit les coups, en avant comme en arrière. La partie garde les dernières : P.nc = [position, { case: couleur }].
    Les mots sont gardés par position : S.ndp = { position: [mes mots, l'heure, la position entière] } */
 window.NOTES = (() => {
@@ -81,11 +82,12 @@ const rienIci = q => (q.g || []).some(z => z.v !== 0) ? 'Rien à effacer ici. Ce
 
 /* ---------- Sur l'échiquier : une couche sous les pièces, une couche dessus ---------- */
 const svg = h => h ? `<svg viewBox="0 0 8 8">${h}</svg>` : '';
+const la = (B, k, r) => r[k] === 1 || r[k] === B.g.b[sqOf(k.slice(0, 2))]; // « pièce en danger » : c'est toujours la même pièce sur cette case
 const TEINTE = [['#ffd096', '#a9651a'], ['#bcd8ff', '#3a67b4'], ['#d8c8fa', '#6b4fb3']];
 function couches(B) {
-  if (!B.cp) return; if (!B.nb || B.nb.parentNode !== B.el) { B.nb = document.createElement('div'); B.nb.className = 'nb'; B.el.insertBefore(B.nb, B.cp); B.nh = document.createElement('div'); B.nh.className = 'nb'; B.cp.after(B.nh); B.nb0 = B.nh0 = ''; }
+  if (!B.cp) return; { const c = $('#cray'); if (c && B.el === $('#ech')) c.classList.toggle('nn', plein(B)); } if (!B.nb || B.nb.parentNode !== B.el) { B.nb = document.createElement('div'); B.nb.className = 'nb'; B.el.insertBefore(B.nb, B.cp); B.nh = document.createElement('div'); B.nh.className = 'nb'; B.cp.after(B.nh); B.nb0 = B.nh0 = ''; }
   const q = B.rq || {}, V = B.vf && B.vf.f === B.fd ? B.vf : null, P = s => { const p = B.xy(s); return [p[0], p[1]]; }; let a = '', b = '';
-  const une = (r, nu) => { let u = '', o = ''; for (const k in r || {}) { const s = sqOf(k.slice(0, 2)), t = k[2], [x, y] = P(s); if (/\d/.test(t)) u = F.w(x, y, +t) + u; else if (t === 'p') o += F.p(x, y); else if (t === 'z') u = F.z(x, y) + u; else u += t === 'l' ? F.l(x, y, B.g.b[s]) : F.c(x, y); } (nu || []).forEach((c, i) => { const [x, y] = P(sqOf(c)); o += F.n(x, y, i + 1); }); return [u, o]; };
+  const une = (r, nu) => { let u = '', o = ''; for (const k in r || {}) { const s = sqOf(k.slice(0, 2)), t = k[2], [x, y] = P(s); if (/\d/.test(t)) u = F.w(x, y, +t) + u; else if (t === 'p') { if (la(B, k, r)) o += F.p(x, y); } else if (t === 'z') u = F.z(x, y) + u; else u += t === 'l' ? F.l(x, y, B.g.b[s]) : F.c(x, y); } (nu || []).forEach((c, i) => { const [x, y] = P(sqOf(c)); o += F.n(x, y, i + 1); }); return [u, o]; };
   for (const c of q.g || []) if (c.v !== 0) { const [u, o] = une(c.r, c.nu); let t = ''; for (const k in c.d) if (k.length === 2) { const [x, y] = P(sqOf(k)), [f, l] = TEINTE[c.d[k]] || TEINTE[2]; t += `<rect x="${x + .04}" y="${y + .04}" width=".92" height=".92" rx=".1" fill="${f}" stroke="${l}" stroke-width=".04"/>`; } const fl = TRAITS.dessus({ g: B.g, marks: {}, xy: s => B.xy(s) }, c.d).h.replace(/^<svg[^>]*>|<\/svg>$/g, ''); if (t || u) a += `<g opacity=".5">${t}${u}</g>`; { const l = lignes(B, c.px); if (fl || o || l) b += `<g opacity=".48">${fl}${o}${l}</g>`; } } // gelé : plus pâle, sous le reste
   { const [u, o] = une(q.r, q.nu); a += u; b += o + lignes(B, q.px); } if (V) { for (const s of V.m) b += F.m(...P(s)); for (const [s, k] of V.v) b += F.v(...P(s), k); }
   a = svg(a && (a.includes('#hz') ? HACHE : '') + a); b = svg(b); if (a !== B.nb0) { B.nb0 = a; B.nb.innerHTML = a; } if (b !== B.nh0) { B.nh0 = b; B.nh.innerHTML = b; } mots(B);
@@ -113,19 +115,24 @@ function teindre(B, s, k) { const T = { ...B.tp }; if (k < 0) delete T[s]; else 
 function peindre(B) { // la pièce elle-même est redessinée dans sa couleur
   const T = B.tp || {}; for (const s in B.pm) { const e = B.pm[s], k = COULS[T[s]] ? T[s] : -1, v = k + e.c + e.st; if (e.tv === v || k < 0 && !(e.tk >= 0)) continue; if (k >= 0 || e.tk >= 0) e.innerHTML = window.dessinPiece(e.c, k < 0 ? '' : COULS[k][e.c[0] === 'w' ? 1 : 2]); e.tv = v; e.tk = k; }
 }
-/* Une case colorée suit la partie : quand un coup est joué, la nouvelle position garde les cases peintes de celle d'avant. Une position déjà vue garde les siennes, même effacées */
-function heriter(B, g) {
-  const q = B.rq, f = g.fen(); if (!q || !B.fd || f === B.fd || B.parPos[f] || B.o.garde && clef(f) in (B.o.garde.no || {}) || window.SUITE && SUITE.en) return; const C = Object.keys(q.r || {}).filter(k => /\d/.test(k[2])); if (!C.length) return;
-  const a = photo(new Game(B.fd)), b = photo(g); let n = 0; for (const s of new Set([...Object.keys(a), ...Object.keys(b)])) if (a[s] !== b[s]) n++; if (!n || n > 8) return; B.parPos[f] = { d: {}, n: {}, r: Object.fromEntries(C.map(k => [k, 1])), nu: [], g: [] }; garde1 = 1; // une autre partie, un autre problème : rien
+/* La feuille posée sur l'échiquier. Une autre position, sans rapport avec la précédente (un autre exercice) : une feuille neuve */
+const vierge = () => ({ d: {}, n: {}, r: {}, nu: [], px: [], g: [] }), copie = x => { x = JSON.parse(JSON.stringify(x)); return { d: x[0] || {}, n: {}, r: x[1] || {}, nu: x[2] || [], g: x[3] || [], px: x[4] || [] }; };
+function feuille(B, g) {
+  if (B.o.sans || window.SUITE && SUITE.en || window.PHR && PHR.ailleurs === B) return vierge(); const f = g.fen(), P = B.o.garde, J = B.fj = B.fj || {};
+  if (P && P.res) { const q = B.parPos[f] && B.parPos[f].lue ? B.parPos[f] : relue(B, P, f); q.n = J[f] = J[f] || {}; return B.fe = q; }
+  if (f !== B.fd) ranger(); const b = photo(g); if (!B.fe) B.fe = lire(B, f) || vierge(); else if (!P && B.fb && !(f in J)) { let n = 0; for (const s of new Set([...Object.keys(B.fb), ...Object.keys(b)])) if (B.fb[s] !== b[s]) n++; if (n > 8) { B.fe = vierge(); B.hi = []; } }
+  B.fb = b; B.fe.n = J[f] = J[f] || {}; return B.fe;
 }
-let garde1 = 0;
+function relue(B, P, f) { // une partie finie : la feuille telle qu'elle était à ce moment-là
+  if (B.rl !== P) { B.rl = P; B.rk = P.u.map((_, i) => clef(EIN.pos(P, i)[0].fen())); B.rk.push(clef(EIN.pos(P, P.u.length)[0].fen())); } const N = P.no || {}; let i = B.rk.lastIndexOf(clef(f)); while (i >= 0 && !(B.rk[i] in N)) i--; const x = i >= 0 && N[B.rk[i]]; return Object.assign(x ? copie(x) : vierge(), { lue: 1 });
+}
 const ota = (r, c) => { for (const k in r) if (k.slice(0, 2) === c && /\d/.test(k[2])) delete r[k]; };
 { const Q = EIN.Board.prototype, draw0 = Q.draw, trait0 = Q.trait, tracer0 = Q.tracer, set0 = Q.set;
-  Q.set = function (g, m, ...a) { garde1 = 0; if (!this.o.sans) { reporter(this, g, m); heriter(this, g); } const h = garde1, r = set0.call(this, g, m, ...a); if (h) garder(this); return r; };
+  Q.set = function (g, m, ...a) { if (!this.o.sans) reporter(this, g, m); return set0.call(this, g, m, ...a); };
   Q.draw = function (...a) { const t = this.tr; if (t && /^[lzwq]$/.test(t.c) && (t.z !== t.a || this.peint)) { if (!this.peint) { memo(this); this.peint = new Set(); etale(this, t.a, t.c); } etale(this, t.z, t.c); } const r = draw0.apply(this, a); couches(this); peindre(this); return r; }; // le doigt glisse : il peint les cases
   Q.trait = function (e) { if (CRAY.on && !e.button && (CRAY.c === 'b' || CRAY.c === 'k') && !this.o.sans && this.nh && !this.el.querySelector('.promo')) return CRAY.c === 'b' ? dessiner(this, e) : frotter(this, e); const c = this.el.getBoundingClientRect(); this.pt = [(e.clientX - c.left) / c.width * 8, (e.clientY - c.top) / c.height * 8]; const vieux = this.peint; this.peint = null; const r = trait0.call(this, e); if (!r) this.peint = vieux; else if (this.expl && window.PHR) PHR.seul(); return r; };
   Q.tracer = function (a, z, c) { if (typeof c === 'number' && !(a === z && this.g.b[a] && eventail(this, a, c))) { if (a !== z || !this.g.b[a]) { memo(this); tracer0.call(this, a, z, c); } } else if (typeof c !== 'number') poser(this, a, z, c); garder(this); };
-  Q.effacer = function () { memo(this); const q = this.rq; q.d = this.des = {}; q.n = this.notes = {}; q.r = {}; q.nu = []; q.px = []; if (this.tb) { this.tf = new Map(); changer(this, {}); } this.draw(); if (this.o.efface) this.o.efface(); garder(this); };
+  Q.effacer = function () { raser(this); };
 }
 const etale = (B, s, t) => { if (s < 0 || B.peint.has(s)) return; B.peint.add(s); if (peint(t)) { const p = t === 'w' && !!B.g.b[[...B.peint][0]], r = B.rq.r = B.rq.r || {}; if (t === 'w' && !!B.g.b[s] !== p) return; /* parti d'une pièce, le doigt ne colore que des pièces ; parti d'une case, que des cases */ if (p) teindre(B, s, coul()); else { ota(r, name(s)); r[name(s) + coul()] = 1; } return; } (B.rq.r = B.rq.r || {})[name(s) + t] = 1; };
 const camp = B => B.o.ori || B.ori || 1;
@@ -146,16 +153,16 @@ function eventail(B, s, c) {
 function gommer(B, s) {
   const q = B.rq, [x, y] = B.pt || [0, 0], centre = c => { const p = B.xy(sqOf(c)); return [p[0] + .5, p[1] + .5]; }; let mieux = null, d0 = .27; for (const k in q.d) if (k.length === 4) { const [ax, ay] = centre(k.slice(0, 2)), [zx, zy] = centre(k.slice(2)), L = (zx - ax) ** 2 + (zy - ay) ** 2, t = Math.max(.12, Math.min(1, ((x - ax) * (zx - ax) + (y - ay) * (zy - ay)) / L)), d = Math.hypot(ax + (zx - ax) * t - x, ay + (zy - ay) * t - y); if (d < d0) { d0 = d; mieux = k; } }
   { const X = sens(B, x, y).map(v => v * 100); let l = -1, m = 1e9; (q.px || []).forEach((T, j) => { const d = aLigne(X[0], X[1], T[2]) - EP[T[1]] * 50; if (d < 24 && d <= m) { m = d; l = j; } }); if (l >= 0 && (!mieux || m / 100 < d0)) { memo(B); q.px.splice(l, 1); return B.draw(); } }
-  const c = name(s), i = (q.nu || []).indexOf(c), r = q.r || {}, tp = B.tp && B.tp[s] !== undefined, t = ['p', 'c', 'l', ...(tp ? [] : ['z', 0, 1, 2, 3, 4, 5, 6])].find(t => r[c + t]); if (!mieux && i < 0 && t === undefined && !tp && !(c in q.d)) return dire(rienIci(q));
+  const c = name(s), i = (q.nu || []).indexOf(c), r = q.r || {}, tp = B.tp && B.tp[s] !== undefined, t = ['p', 'c', 'l', ...(tp ? [] : ['z', 0, 1, 2, 3, 4, 5, 6])].find(t => r[c + t] && (t !== 'p' || la(B, c + t, r))); if (!mieux && i < 0 && t === undefined && !tp && !(c in q.d)) return dire(rienIci(q));
   memo(B); if (mieux) { delete q.d[mieux]; delete B.notes[mieux]; } else if (i >= 0) q.nu.splice(i, 1); else if (t !== undefined) delete r[c + t]; else if (tp) teindre(B, s, -1); else delete q.d[c]; B.draw(); if (mieux && B.o.efface) B.o.efface();
 }
 /* Geler : ce qui est dessiné passe dessous, plus pâle, à l'abri de la gomme */
 const vide = q => !Object.keys(q.d || {}).length && !Object.keys(q.r || {}).length && !(q.nu || []).length && !(q.px || []).length, couche1 = q => ({ d: q.d, r: q.r || {}, nu: q.nu || [], px: q.px || [], v: 1 });
 function geler(B) { // une fois gelé, le doigt dessine librement par-dessus
   const q = B.rq, stylo = t => { CRAY.c = 'b'; avant0 = 'b'; const p = $('.nop'); if (p && p.choix) p.choix(); dire(t); }; if (vide(q)) return stylo('Rien ne bouge plus. Dessine avec ton doigt.'); if ((q.g || []).length > 4) return dire('Cinq couches, c’est le maximum. Reprends-en une.');
-  memo(B); (q.g = q.g || []).push(couche1(q)); q.d = B.des = {}; q.n = B.notes = {}; q.r = {}; q.nu = []; q.px = []; B.draw(); if (B.o.efface) B.o.efface(); garder(B); rangs(B); stylo('Gelé ! Dessine par-dessus, avec ton doigt.');
+  memo(B); (q.g = q.g || []).push(couche1(q)); q.d = B.des = {}; nets(B); q.r = {}; q.nu = []; q.px = []; B.draw(); if (B.o.efface) B.o.efface(); garder(B); rangs(B); stylo('Gelé ! Dessine par-dessus, avec ton doigt.');
 }
-function reprendre(B, i) { const q = B.rq, c = q.g[i]; if (!c) return; memo(B); if (!vide(q)) q.g.push(couche1(q)); q.g.splice(i, 1); q.d = B.des = { ...c.d }; q.n = B.notes = {}; q.r = { ...c.r }; q.nu = [...c.nu]; q.px = [...c.px || []]; B.draw(); garder(B); rangs(B); dire('Tu as repris cette couche. Les autres restent gelées.'); }
+function reprendre(B, i) { const q = B.rq, c = q.g[i]; if (!c) return; memo(B); if (!vide(q)) q.g.push(couche1(q)); q.g.splice(i, 1); q.d = B.des = { ...c.d }; nets(B); q.r = { ...c.r }; q.nu = [...c.nu]; q.px = [...c.px || []]; B.draw(); garder(B); rangs(B); dire('Tu as repris cette couche. Les autres restent gelées.'); }
 let ouverte = -1; function rangs(B) { // une pastille par couche gelée
   const z = $('.nopc'); if (!z) return; const G = (B.rq || {}).g || []; if (ouverte >= G.length) ouverte = -1; z.hidden = !G.length; z.innerHTML = G.map((c, i) => `<button data-ca="${i}" class="${c.v === 0 ? 'non' : ''}" aria-pressed="${i === ouverte}" aria-label="Couche ${i + 1}${c.v === 0 ? ', cachée' : ''}">${ic('flocon')}${i + 1}</button>`).join('') + `<span>${ic('trait')}par-dessus</span>`;
 }
@@ -168,16 +175,24 @@ function poser(B, a, z, t) {
   const g = B.g, q = B.rq, r = q.r = q.r || {}, nu = q.nu = q.nu || []; if (B.peint && B.peint.size > 1) { B.peint = null; return B.draw(); } B.peint = null; const s = a, v = g.b[s];
   if (peint(t)) { const k = coul(), c = name(s); memo(B); if (v && t === 'w') teindre(B, s, B.tp && B.tp[s] === k ? -1 : k); else { const y = r[c + k]; ota(r, c); if (!y) r[c + k] = 1; } return B.draw(); } // la même couleur une deuxième fois : elle s'en va
   if (t === 'p' && !v) return dire('Ici, il n’y a pas de pièce. Touche une pièce.'); let L = null; if (t === 'l' && v) { L = cases(g, s); if (!L.length) return dire('Cette pièce ne peut aller nulle part.'); } if (t === 'z' && v && Math.sign(v) !== camp(B)) L = attaque(g, s);
-  memo(B); if (L) bascule(r, L, t); else if (t === 'n') { const i = nu.indexOf(name(s)); if (i >= 0) nu.splice(i, 1); else if (nu.length < 9) nu.push(name(s)); } else if (r[name(s) + t]) delete r[name(s) + t]; else r[name(s) + t] = 1; B.draw();
+  memo(B); if (L) bascule(r, L, t); else if (t === 'n') { const i = nu.indexOf(name(s)); if (i >= 0) nu.splice(i, 1); else if (nu.length < 9) nu.push(name(s)); } else if (r[name(s) + t] && (t !== 'p' || la(B, name(s) + t, r))) delete r[name(s) + t]; else r[name(s) + t] = t === 'p' ? v : 1; B.draw();
 }
 /* revenir en arrière, un trait à la fois */
+const nets = B => { B.rq.n = B.notes = {}; if (B.fj) B.fj[B.fd] = B.notes; }, etat = q => JSON.stringify([q.d || {}, q.r || {}, q.nu || [], q.g || [], q.px || []]);
 function memo(B) { B.vf = null; const q = B.rq; if (!q) return; (B.hi = B.hi || []).push([B.fd, JSON.stringify([q.d || {}, q.r || {}, q.nu || [], q.g || [], B.tp || {}, q.px || []])]); if (B.hi.length > 60) B.hi.shift(); }
-function defaire(B) { const H = B.hi || []; while (H.length && H[H.length - 1][0] !== B.fd) H.pop(); const x = H.pop(); if (!x) return dire('Rien à retirer.'); const [d, r, nu, G, T, px] = JSON.parse(x[1]), q = B.rq; q.px = px || []; if (B.tb) changer(B, T); q.d = B.des = d; q.r = r; q.nu = nu; q.g = G; rangs(B); for (const k in B.notes) if (!(k in d)) delete B.notes[k]; B.vf = null; B.draw(); if (B.o.efface) B.o.efface(); garder(B); }
+function defaire(B) { // un geste fait à un autre moment de la partie se retire aussi ; la couleur d'une pièce, seulement là où elle a été posée
+  const q = B.rq, H = B.hi || []; let x, y; do { x = H.pop(); if (!x) return dire('Rien à retirer.'); y = JSON.parse(x[1]); } while (x[0] !== B.fd && etat(q) === JSON.stringify([y[0], y[1], y[2], y[3], y[5] || []]));
+  const [d, r, nu, G, T, px] = y; q.px = px || []; if (B.tb && x[0] === B.fd) changer(B, T); q.d = B.des = d; q.r = r; q.nu = nu; q.g = G; rangs(B); for (const k in B.notes) if (!(k in d)) delete B.notes[k]; B.vf = null; B.draw(); if (B.o.efface) B.o.efface(); garder(B);
+}
 
 /* ---------- Garder ---------- */
 const clef = f => f.split(' ').slice(0, 2).join(' ');
-function garder(B) { const P = B.o.garde, q = B.rq; if (!P || !q) return; const N = P.no = P.no || {}, k = clef(B.fd), plein = !vide(q) || (q.g || []).length; if (plein) N[k] = [q.d || {}, q.r || {}, q.nu || [], q.g || [], ...(q.px && q.px.length ? [q.px] : [])]; else if (k in N) N[k] = 0; if (P.u && S.partie === P) EIN.save(); }
-const lire = (B, f) => { const N = B.o.garde && B.o.garde.no, x = N && N[clef(f)]; return x ? { d: { ...x[0] }, n: {}, r: { ...x[1] }, nu: [...x[2]], g: JSON.parse(JSON.stringify(x[3] || [])), px: JSON.parse(JSON.stringify(x[4] || [])) } : null; };
+function garder(B) {
+  const P = B.o.garde, q = B.rq; if (!P || !q || q !== B.fe) return; const rien = vide(q) && !(q.g || []).length, N = P.no = P.no || {}, k = clef(B.fd);
+  if (rien) { delete P.nf; for (const j in N) if (j !== k && !N[j]) delete N[j]; if (Object.keys(N).length) N[k] = 0; else delete P.no; } else { P.nf = k; N[k] = JSON.parse(JSON.stringify([q.d || {}, q.r || {}, q.nu || [], q.g || [], ...(q.px && q.px.length ? [q.px] : [])])); for (const j in N) { if (JSON.stringify(N).length < 6e4) break; if (j !== k) delete N[j]; } } // les plus anciennes laissent la place
+  if (P.u && S.partie === P) EIN.save();
+}
+const lire = (B, f) => { const P = B.o.garde, N = P && P.no, x = N && (P.nf ? N[P.nf] : N[clef(f)]); return x ? copie(x) : null; };
 const texte = f => { const x = (S.ndp || {})[clef(f)]; return x && x[0] || ''; }, liste = () => Object.values(S.ndp || {}).filter(x => x && x[0] && x[2]).sort((a, b) => b[1] - a[1]);
 function ecrire(f, t) { const N = S.ndp = S.ndp || {}, k = clef(f); if (t) N[k] = [t, Date.now(), f]; else if (N[k]) N[k] = [0, Date.now()]; const L = Object.keys(N).sort((a, b) => N[b][1] - N[a][1]); for (const x of L.slice(60)) delete N[x]; EIN.save(); }
 
@@ -203,16 +218,30 @@ function carnet() {
 let dt = 0, avant0 = 0; const dire = t => { const z = $('.nopt'); if (!z) return; z.innerHTML = `<b>${t}</b>`; clearTimeout(dt); dt = setTimeout(titre, 2600); };
 const titre = () => { const z = $('.nopt'), o = OUT.find(x => x[0] === CRAY.c) || OUT.find(x => x[0] === 0); if (z) z.innerHTML = `<span class="nopx"><b>${o[1]}.</b> ${o[2]}</span>${o[0] === 'k' ? ' <button data-cr="x">Tout effacer</button>' : ''}${peint(o[0]) || o[0] === 'b' ? `<span class="nopk" role="group" aria-label="De quelle couleur ?">${COULS.map((c, i) => `<button data-co="${i}" aria-label="${c[0]}" title="${c[0]}" aria-pressed="${i === coul()}" style="--k:${c[1]};--l:${c[2]}"></button>`).join('')}${o[0] === 'b' ? `<button class="nope" data-ep aria-label="Épaisseur du trait : ${['fine', 'moyenne', 'large'][epais()]}" title="Épaisseur du trait">${EP.map((_, i) => `<i class="${i === epais() ? 'on' : ''}"></i>`).join('')}</button>` : ''}</span>` : ''}`; };
 function palette(B) { // B : l'échiquier, ou rien pour ranger
-  const vieux = $('.nop'); if (vieux) vieux.remove(); if (!B) { if (B === null) return; const z = ($('#ech') || {}).board; if (z && z.vf) { z.vf = null; z.draw(); } return; } const bas = $('.bas'), z = $('.cote>.outils'); if (!bas || !z) return;
+  const vieux = $('.nop'); if (vieux) vieux.remove(); ranger(); if (!B) { if (B === null) return; const z = ($('#ech') || {}).board; if (z && z.vf) { z.vf = null; z.draw(); } return; } const bas = $('.bas'), z = $('.cote>.outils'); if (!bas || !z) return;
   if (CRAY.c === 'k') CRAY.c = avant0; /* on rouvre avec le dernier outil de dessin, pas avec la gomme */ if (!(S.nqv > 1)) { S.nqv = 2; CRAY.c = 'b'; EIN.save(1); } /* la première fois, le dessin libre se présente tout seul */ const p = document.createElement('div'); p.className = 'nop'; p.innerHTML = `<p class="nopt" aria-live="polite"></p><div class="nopc" role="group" aria-label="Les couches gelées" hidden></div><div class="nopo" role="group" aria-label="Que veux-tu poser ?">${OUT.map(([k, t]) => `<button class="cr" data-cr="${k}" aria-label="${t}" title="${t}">${icone(k)}</button>`).join('')}</div>`; ($('.mno') || bas).after(p);
   let c = z.querySelector('.crayb'); if (!c) { c = document.createElement('div'); c.className = 'crayb'; z.append(c); }
   const enq = () => window.QUEST && QUEST.en, sim = () => { const m = $('#monid'); return m && !m.hidden && window.IDEE && !enq(); }, choix = () => { p.querySelectorAll('.cr').forEach(b => b.setAttribute('aria-pressed', b.dataset.cr === String(CRAY.c))); ouverte = -1; rangs(B); titre(); };
   c.innerHTML = `<button class="ico" data-cr="u" aria-label="Retirer le dernier trait" title="Retirer le dernier trait">${ic('undo')}</button><button class="ico" data-cr="x" aria-label="Tout effacer" title="Tout effacer">${ic('poubelle')}</button><button class="ico" data-cr="g" aria-label="Geler, puis dessiner par-dessus" title="Geler, puis dessiner par-dessus">${ic('flocon')}</button><button class="ico" data-cr="m" aria-label="Écrire quelques mots" title="Écrire quelques mots">${ic('feuille')}</button>${enq() ? '' : '<button class="btn alt" data-cr="v">Vérifier</button>'}${sim() ? '<button class="btn alt" data-cr="s">Simuler</button>' : ''}<button class="btn" data-cr="f">Fini</button>`;
-  const f = e => { const co = e.target.closest('[data-co]'); if (co) { S.npc = +co.dataset.co; EIN.save(1); clearTimeout(dt); for (const x of ['b', 'w', 'q']) p.querySelector(`[data-cr=${x}]`).innerHTML = icone(x); return titre(); } if (e.target.closest('[data-ep]')) { S.npe = (epais() + 1) % 3; EIN.save(1); clearTimeout(dt); return titre(); } const ca = e.target.closest('[data-ca]'), cb = e.target.closest('[data-cb]'); if (ca) return couche(B, +ca.dataset.ca); if (cb) return agir(B, cb.dataset.cb); const k = (e.target.closest('[data-cr]') || { dataset: {} }).dataset.cr; if (!k) return; if (k === 'g') return geler(B); if (k === 'f') return EIN.outils.crayon(0); if (k === 's') { IDEE.prep = Object.keys(B.des).filter(x => x.length === 4); $('#monid').click(); return; } /* mes flèches deviennent les premiers coups de la simulation */ if (k === 'x') return toutEffacer(B); if (k === 'xg') { memo(B); B.rq.g = []; ouverte = -1; B.draw(); garder(B); rangs(B); return dire('Plus rien. La flèche, à gauche, remet tout.'); } if (k === 'u') return defaire(B); if (k === 'm') return noter(B); if (k === 'v') return verifier(B); CRAY.c = k === 'k' && CRAY.c === 'k' ? avant0 : /^\d$/.test(k) ? +k : k; if (CRAY.c !== 'k') avant0 = CRAY.c; choix(); };
+  const f = e => { const co = e.target.closest('[data-co]'); if (co) { S.npc = +co.dataset.co; EIN.save(1); clearTimeout(dt); for (const x of ['b', 'w', 'q']) p.querySelector(`[data-cr=${x}]`).innerHTML = icone(x); return titre(); } if (e.target.closest('[data-ep]')) { S.npe = (epais() + 1) % 3; EIN.save(1); clearTimeout(dt); return titre(); } const ca = e.target.closest('[data-ca]'), cb = e.target.closest('[data-cb]'); if (ca) return couche(B, +ca.dataset.ca); if (cb) return agir(B, cb.dataset.cb); const k = (e.target.closest('[data-cr]') || { dataset: {} }).dataset.cr; if (!k) return; if (k === 'g') return geler(B); if (k === 'f') { EIN.outils.crayon(0); return fini(B); } if (k === 's') { IDEE.prep = Object.keys(B.des).filter(x => x.length === 4); $('#monid').click(); return; } /* mes flèches deviennent les premiers coups de la simulation */ if (k === 'x') return toutEffacer(B); if (k === 'xt') { raser(B); return dire('Tout est effacé. La flèche, à gauche, remet tout.'); } if (k === 'xd') { raser(B, 1); return dire('Le dessus est effacé. Ce qui est gelé reste.'); } if (k === 'u') return defaire(B); if (k === 'm') return noter(B); if (k === 'v') return verifier(B); CRAY.c = k === 'k' && CRAY.c === 'k' ? avant0 : /^\d$/.test(k) ? +k : k; if (CRAY.c !== 'k') avant0 = CRAY.c; choix(); };
   c.onclick = p.onclick = f; p.choix = choix; choix();
 }
-function toutEffacer(B) { // d'un seul coup ; ce qui est gelé reste, et on peut l'effacer aussi
-  const q = B.rq, G = (q.g || []).length, plein = !vide(q) || B.tp && Object.keys(B.tp).length; if (plein) B.effacer(); if (!G) return dire(plein ? 'Tout est effacé. La flèche, à gauche, remet tout.' : 'Rien à effacer.'); clearTimeout(dt); const z = $('.nopt'); if (z) z.innerHTML = `<b class="nopg">${plein ? 'Effacé. ' : ''}${G > 1 ? `${G} couches gelées restent.` : 'La couche gelée reste.'}</b><button data-cr="xg">L’effacer aussi</button>`.replace('L’effacer', G > 1 ? 'Les effacer' : 'L’effacer'); dt = setTimeout(titre, 6000);
+const plein = B => { const q = B.fe || B.rq || {}; return !vide(q) || (q.g || []).length > 0 || !!B.tp && Object.keys(B.tp).length > 0; };
+function raser(B, dessus) { // d'un seul coup : les dessins, les couleurs, et ce qui est gelé, sauf si je ne veux effacer que le dessus
+  memo(B); const q = B.rq; q.d = B.des = {}; for (const k in B.notes) delete B.notes[k]; q.r = {}; q.nu = []; q.px = []; if (!dessus) q.g = []; if (B.tb && B.tp && Object.keys(B.tp).length) { B.tf = new Map(); changer(B, {}); } ouverte = -1; B.draw(); if (B.o.efface) B.o.efface(); garder(B); rangs(B);
+}
+function toutEffacer(B) {
+  const q = B.rq, haut = !vide(q) || B.tp && Object.keys(B.tp).length, z = $('.nopt'); if (!plein(B)) return dire('Rien à effacer.');
+  if (haut && (q.g || []).length && z) { clearTimeout(dt); z.innerHTML = '<b class="nopg">Effacer quoi ?</b><button data-cr="xt">Tout</button><button data-cr="xd">Le dessus seulement</button>'; return; }
+  raser(B); dire('Tout est effacé. La flèche, à gauche, remet tout.');
+}
+/* « Fini » : mes notes restent, et c'est dit. D'ici, je peux aussi tout effacer d'un coup. Dès que je touche autre chose, cette ligne s'en va */
+const ranger = () => { const z = $('.nofi'); if (z) z.remove(); };
+function fini(B) {
+  ranger(); const bas = $('.bas'); if (!bas || !plein(B)) return; const z = document.createElement('div'); z.className = 'nofi'; z.setAttribute('role', 'status'); const va = (t, b) => { z.innerHTML = `<p>${t}</p><div>${b}</div>`; };
+  va('<b>Tes notes restent</b>, coup après coup.', `<button data-nf="g">Garder</button><button data-nf="x">${ic('poubelle')}Tout effacer</button>`); ($('.mno') || bas).after(z);
+  z.onclick = e => { const k = (e.target.closest('[data-nf]') || { dataset: {} }).dataset.nf; if (k === 'x') { raser(B); va('<b>Tout est effacé.</b>', `<button data-nf="u">${ic('undo')}Annuler</button>`); } else if (k) { if (k === 'u') defaire(B); ranger(); } };
+  const loin = e => { if (z.isConnected && z.contains(e.target)) return; document.removeEventListener('pointerup', loin, true); setTimeout(() => { if (z.isConnected) z.remove(); }, 30); }; setTimeout(() => document.addEventListener('pointerup', loin, true), 60);
 }
 
 /* ---------- Einstein regarde mes repères ---------- */
@@ -221,7 +250,7 @@ const contre = (g, s, c) => { const L = []; for (let q = 0; q < 120; q++) if (!(
 function verifier(B) {
   const g = B.g, C = camp(B), r = Object.assign({}, ...((B.rq || {}).g || []).filter(c => c.v !== 0).map(c => c.r), (B.rq || {}).r || {}), prend = t => Object.keys(r).filter(k => k[2] === t).map(k => sqOf(k.slice(0, 2))), P = prend('p'), Z = prend('z'), Lb = prend('l'), v = [], m = [], bien = [], non = [], att = []; if (B.o.aide) B.o.aide();
   if (!P.length && !Z.length && !Lb.length) return prof('<b>Pose d’abord tes repères.</b> Les pièces en danger, les zones qu’il surveille, tes cases libres. Ensuite, je regarde !', 'joie');
-  for (const s of P) { if (!g.b[s]) continue; if (enPrise(g, s)) { v.push([s, 1]); bien.push(nomP(g, s, C)); continue; } const A = contre(g, s, -Math.sign(g.b[s])); v.push([s, 0]); non.push(A.length ? `${nomP(g, s, C)} est ${fem(g, s) ? 'attaquée, mais bien protégée' : 'attaqué, mais bien protégé'}` : `${nomP(g, s, C)} ne risque rien : personne ne l’attaque`); }
+  for (const s of P) { if (!g.b[s] || !la(B, name(s) + 'p', r)) continue; if (enPrise(g, s)) { v.push([s, 1]); bien.push(nomP(g, s, C)); continue; } const A = contre(g, s, -Math.sign(g.b[s])); v.push([s, 0]); non.push(A.length ? `${nomP(g, s, C)} est ${fem(g, s) ? 'attaquée, mais bien protégée' : 'attaqué, mais bien protégé'}` : `${nomP(g, s, C)} ne risque rien : personne ne l’attaque`); }
   if (P.length || !Z.length && !Lb.length) for (let s = 0; s < 120; s++) if (!(s & 136) && g.b[s] * C > 0 && Math.abs(g.b[s]) < 6 && !P.includes(s) && enPrise(g, s)) m.push(s);
   for (const s of Z) if (g.att(s, -C)) v.push([s, 1]); else { v.push([s, 0]); non.push(`${name(s)} n’est pas en danger : aucune de ses pièces ne la vise`); }
   const mienne = s => contre(g, s, C).length || g.moves().some(x => to(x) === s && g.b[from(x)] * C > 0); for (const s of Lb) { if (g.b[s] * C > 0 || !mienne(s)) continue; const A = contre(g, s, -C); if (A.length) { v.push([s, 2]); att.push([s, `${name(s)} est surveillée par ${nomP(g, A[0], C)}`]); } else v.push([s, 1]); }
@@ -230,5 +259,5 @@ function verifier(B) {
   if (!net) { if (bien.length) t += `<b>Bien vu :</b> ${et(bien)}, en danger. `; if (m.length) t += `${bien.length ? '<br>' : ''}<b>Il t’en manque ${m.length > 1 ? m.length : 'une'} :</b> ${et(m.slice(0, 3).map(s => { const A = contre(g, s, -C); return nomP(g, s, C) + (A.length ? `, que vise ${nomP(g, A[0], C)}` : ''); }))}. `; if (non.length) t += `${t ? '<br>' : ''}<b>À revoir :</b> ${deux(non)}. `; if (att.length) t += `${t ? '<br>' : ''}<b>Attention :</b> ${deux(att.map(x => x[1]))}. `; }
   prof(t, net ? 'fou' : m.length ? 'severe' : non.length ? 'clin' : 'pense'); const b = $('.bulle'), z = $('.bas'); if (b && z && b.offsetHeight > z.clientHeight - 6) EIN.outils.crayon(0); /* petit écran : la palette laisse la place à sa réponse */ z.scrollTop = 0; B.vf = { f: B.fd, v, m }; B.draw();
 }
-return { geler, gommer, eventail, reprendre, palette, lire, garder, noter, texte, tuile, carnet, verifier, defaire, cases, attaque, OUT, icone, COULS };
+return { geler, gommer, eventail, reprendre, palette, feuille, lire, garder, noter, texte, tuile, carnet, verifier, defaire, cases, attaque, OUT, icone, COULS };
 })();
