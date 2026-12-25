@@ -52,13 +52,13 @@ function alleger(P, e = 2.2) { // les points inutiles s'en vont, le dessin reste
 const ici = (B, e, r) => sens(B, (e.clientX - r.left) / r.width * 8, (e.clientY - r.top) / r.height * 8).map(v => Math.round(v * 100)); // le doigt, en centièmes de case
 /* un geste sur l'échiquier : va(x, y) à chaque pas, fin(lâché) au bout */
 function geste(B, e, va, fin) {
-  const el = B.el, id = e.pointerId, r = el.getBoundingClientRect(), pas = v => { if (v.pointerId !== id) return; const L = v.getCoalescedEvents ? v.getCoalescedEvents() : []; for (const w of L.length ? L : [v]) va(...ici(B, w, r)); }, bout = v => { if (v.pointerId !== id) return; el.removeEventListener('pointermove', pas); el.removeEventListener('pointerup', bout); el.removeEventListener('pointercancel', bout); fin(v.type === 'pointerup'); };
+  const el = B.el, id = e.pointerId, r = el.getBoundingClientRect(), pas = v => { if (v.pointerId !== id) return; const L = v.getCoalescedEvents ? v.getCoalescedEvents() : []; for (const w of L.length ? L : [v]) va(...ici(B, w, r)); }, bout = v => { if (v.pointerId !== id) return; el.removeEventListener('pointermove', pas); el.removeEventListener('pointerup', bout); el.removeEventListener('pointercancel', bout); if (v.type === 'pointerup') va(...ici(B, v, r)); /* un geste vif finit là où le doigt se lève */ fin(v.type === 'pointerup'); };
   try { el.setPointerCapture(id); } catch (x) {} B.sel = -1; B.tr = B.dr = null; if (B.expl && window.PHR) PHR.seul(); el.addEventListener('pointermove', pas); el.addEventListener('pointerup', bout); el.addEventListener('pointercancel', bout); va(...ici(B, e, r)); return true;
 }
 function dessiner(B, e) { // le trait suit le doigt ; il n'est rangé qu'une fois le doigt levé
   const T = [coul(), epais(), []], P = T[2], o = document.createElement('div'); o.className = 'nb'; o.innerHTML = svg(lignes(B, [[T[0], T[1], [0, 0]]])); const L = o.querySelectorAll('path'); let att = 0; B.nh.after(o);
   return geste(B, e, (x, y) => { if (x < -45 || y < -45 || x > 845 || y > 845) return; x = Math.max(0, Math.min(800, x)); y = Math.max(0, Math.min(800, y)); const n = P.length; if (n && Math.hypot(x - P[n - 2], y - P[n - 1]) < 5) return; P.push(x, y); if (!att) att = requestAnimationFrame(() => { att = 0; const d = courbe(B, P); L.forEach(p => p.setAttribute('d', d)); }); },
-    ok => { cancelAnimationFrame(att); o.remove(); if (P.length < 2 || !ok && P.length < 8) return; memo(B); const q = B.rq; (q.px = q.px || []).push([T[0], T[1], alleger(P)]); if (q.px.length > 150) q.px.shift(); B.draw(); garder(B); });
+    ok => { cancelAnimationFrame(att); o.remove(); if (P.length < 2 || !ok && (P.length < 8 || window.BORD && BORD.pris)) return; /* le téléphone a pris le geste : le bout de trait ne reste pas */ memo(B); const q = B.rq; (q.px = q.px || []).push([T[0], T[1], alleger(P)]); if (q.px.length > 150) q.px.shift(); B.draw(); garder(B); });
 }
 /* La gomme : un toucher enlève une seule chose, celle qu'on touche ; frotter efface sous le doigt, et seulement une sorte de choses à la fois (les traits, ou les flèches, ou les cases) */
 const GR = 30; function frotter(B, e) {
