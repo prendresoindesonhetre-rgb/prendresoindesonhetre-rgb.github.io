@@ -69,7 +69,7 @@ function ouverture(libre) { // libre : pour le plaisir, la tasse ne bouge pas
     const t = ++tour; phase = 'voir'; depart(); barre(); prof(`${window.TIMBRES ? TIMBRES.pastille(o.n) : ''}${libre || rate ? '' : `<span class="blg">${jour().u ? pick(ENCORE) : BLAGUES.dire(matin() ? 'matin' : 'jour')}</span><br>`}<b>On se dégourdit : ${o.n}.</b><br>Regarde bien ces ${nb} coups. Après, tu la refais de mémoire.`, 'joie'); await voix(3200);
     for (const u of U) { if (!vif(t)) return; const m = g.find(u), moi = g.t === c, nom = LECON.enMots(g, m), x = raison(u); avance(m, 1); prof(`<b>${moi ? 'Toi' : 'Lui'} : ${nom}.</b> ${x}`, moi ? 'joie' : 'pense'); await voix(moi ? 2600 : 1700); } await attendre(500); if (vif(t)) refaire();
   }
-  function refaire() { tour++; phase = 'refaire'; faux = rate = 0; depart(); barre(); prof(`<b>À toi : refais-la.</b> Tu joues tes coups, je joue les siens.${c > 0 ? ' Tu as les Blancs, à toi de commencer.' : ' Tu as les Noirs, je commence.'}`, 'joie'); suite(1600); }
+  function refaire() { tour++; phase = 'refaire'; faux = rate = 0; depart(); barre(); prof(`<i class="afr"></i><b>À toi : refais-la.</b> Tu joues tes coups, je joue les siens.${c > 0 ? ' Tu as les Blancs, à toi de commencer.' : ' Tu as les Noirs, je commence.'}`, 'joie'); suite(1600); }
   function suite(ms) { // son coup, ou la fin
     if (n >= U.length) return fini(); if (g.t === c) return; const t = tour; setTimeout(() => { if (!vif(t) || phase !== 'refaire' || g.t === c || n >= U.length) return; avance(g.find(U[n]), 1); suite(520); }, ms);
   }
@@ -79,7 +79,7 @@ function ouverture(libre) { // libre : pour le plaisir, la tasse ne bouge pas
   let la = 0; function jouer(m) { if (g.uci(m) === U[n]) { la = 0; avance(m); if (n < U.length) prof(`<b>${pick(OUI)}</b>`, 'joie'); return suite(520); } if (!la) faux++; la = Math.min(2, la + 1); B.draw(); prof(`Pas celui-là. ${aide(la)}`, la < 2 ? 'pense' : 'severe'); }
   function fini() {
     phase = 'fin'; R[o.n] = [JOUR(), Math.max(3, Math.min(6, lg + (faux > 2 ? -1 : faux ? 0 : 1)))]; jour().wf = 1; if (libre) save(); else bu(i0 + 1, 'ouv', [faux, 1]); barre(); const h = (window.HIST && HIST.L[o.n] || {}).q || o.w, k = { f: g.fen(), u: '', c };
-    prof(`${window.TIMBRES ? TIMBRES.pastille(o.n) : ''}<b>${faux ? 'Voilà, tu l’as refaite.' : 'Sans faute, de mémoire !'}</b> ${window.PHR ? PHR.t(h, k) : h}${!faux && nb >= lg && lg < 6 ? '<br><b>La prochaine fois, un coup de plus.</b>' : ''}`, 'joie');
+    prof(`${window.TIMBRES ? TIMBRES.pastille(o.n) : ''}<i class="fnr"></i><b>${faux ? 'Voilà, tu l’as refaite.' : 'Sans faute, de mémoire !'}</b> ${window.PHR ? PHR.t(h, k) : h}${!faux && nb >= lg && lg < 6 ? '<br><b>La prochaine fois, un coup de plus.</b>' : ''}`, 'joie');
   }
   on('rv', () => { rate++; la = 0; regarder(); }); on('pas', () => { if (libre) return show('cours'); bu(i0 + 1); etape(); }); on('ind', () => { if (g.t !== c || n >= U.length) return; if (!la) faux++; la = Math.min(2, la + 1); prof(aide(la), 'pense'); }); regarder();
 }
@@ -95,7 +95,7 @@ async function observer() {
   prof('<b>Prends une gorgée.</b> Je te prépare une position…', 'joie'); const t0 = Date.now(), x = await trouver(); if (V !== EIN.vue) return; if (!x) { bu(i0 + 1); return etape(); }
   await EIN.attendre(Math.max(0, 1500 - (Date.now() - t0))); if (V !== EIN.vue) return; const { z, g, Q } = x; B.ori = g.t; B.set(g, z.lm ? coupVu(z.lm) : 0);
   prof(`<b>Regarde cette position, sans te presser.</b> Tu as les ${g.t > 0 ? 'Blancs' : 'Noirs'}, en bas. Il vient de jouer. Dans un instant, je te pose une question.`, 'pense'); await EIN.attendre(5200); if (V !== EIN.vue || QUEST.en || jour().e > i0) return;
-  QUEST.ouvrir(B, Q, { c: g.t, debut: '', passe: 'Gorgée suivante', quitte: () => { bu(i0 + 1); etape(); }, fin: r => { B.marks = r.m ? { s: r.m } : {}; B.draw(); auj().p++; suite(); prof(`${r.t}<br><b>C’est la question à poser après chacun de ses coups : qu’est-ce qu’il menace ?</b>`, 'joie'); } });
+  QUEST.ouvrir(B, Q, { c: g.t, debut: '', passe: 'Gorgée suivante', quitte: () => { bu(i0 + 1); etape(); }, fin: r => { B.marks = r.m ? { s: r.m } : {}; B.draw(); auj().p++; suite(); prof(`${r.t}<br><b>C’est la question à poser après chacun de ses coups : qu’est-ce qu’il menace ?</b>`, 'joie'); REPETE.consigne(''); } });
 }
 
 /* 3. Des problèmes sur ton point du moment, du plus facile au plus dur */
@@ -120,7 +120,7 @@ function choisirIdee() {
 }
 function idee(revoir) {
   const i0 = jour().e, I = IDEES[choisirIdee()], g = new Game(I.f), c = I.c || 1, el = ecran(revoir ? 'L’idée du jour' : TITRE, `${I.l ? `<button class="btn alt" id="mon">Montre-moi</button>` : ''}<button class="btn" id="suiv">${revoir ? 'D’accord' : 'Dernière gorgée'}</button>`, '', 1), V = EIN.vue; EIN.sub = true; sortie(); if (!revoir) habille(); const B = new Board(el, { ori: c, can: () => false, play() {} });
-  const s = SIGNES.lire(g, 0, mots(I.x), c), poser = () => { B.marks = { s }; B.set(new Game(I.f), 0); }; poser(); prof(`<b>${I.t}.</b><br>${window.PHR ? PHR.t(I.x, { f: I.f, u: '', c }) : I.x}<br><b>Aujourd’hui :</b> ${bas(I.a)}`, 'joie');
+  const s = SIGNES.lire(g, 0, mots(I.x), c), poser = () => { B.marks = { s }; B.set(new Game(I.f), 0); }; poser(); prof(`<b>${I.t}.</b><br>${window.PHR ? PHR.t(I.x, { f: I.f, u: '', c }) : I.x}<br><b>Aujourd’hui :</b> ${bas(I.a)}`, 'joie'); REPETE.consigne('');
   let t = 0; on('mon', () => { clearTimeout(t); const h = new Game(I.f); let i = 0; B.marks = {}; B.set(h, 0); const pas = () => { if (V !== EIN.vue) return; if (i >= I.l.length) { t = setTimeout(() => { if (V === EIN.vue) poser(); }, 2600); return; } const m = h.find(I.l[i++]); if (!m) return poser(); h.make(m); B.marks = {}; B.set(h, m, 1); t = setTimeout(pas, 1500); }; t = setTimeout(pas, 700); });
   $('#suiv').onclick = () => { if (revoir) return show('cours'); bu(i0 + 1); setTimeout(() => { if (V === EIN.vue) fin(); }, 900); };
 }

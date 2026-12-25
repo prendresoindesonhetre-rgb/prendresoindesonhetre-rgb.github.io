@@ -12,7 +12,14 @@ window.MAJ = (() => {
   const noter = () => { vu = V.n; try { localStorage.setItem(CLE, V.n); } catch (e) {} };
   const debut = !Object.keys(EIN.S.les).length && !Object.keys(EIN.S.pz).length && !EIN.S.w && !EIN.S.p && !EIN.S.n && !EIN.S.partie; if (debut && !vu) noter(); // tout neuf : rien à annoncer
   const calme = () => !(window.GUSTAVE && GUSTAVE.etat === 'charge') && !EIN.sub && !document.body.classList.contains('jeu') && !$('.lex') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
-  function essai() { if (attend && calme()) { attend = 0; location.reload(); } }
+  function essai() { if (attend && calme()) { attend = 0; location.reload(); } else pastille(); }
+  /* Pendant un exercice ou une partie, on ne coupe rien : une pastille, en haut. Je la touche, la nouvelle version s'ouvre, et je reviens où j'étais */
+  const LA = 'echestein-la'; let tp = 0; function pastille() {
+    clearTimeout(tp); if (!attend) return; tp = setTimeout(essai, 1500); const h = $('.top'); if (!h || $('#npv') || !document.body.classList.contains('jeu')) return; const b = document.createElement('button'); b.id = 'npv'; b.type = 'button'; b.setAttribute('aria-label', 'Ouvrir la nouvelle version'); b.innerHTML = ic('maj') + '<span>Nouvelle version</span>'; b.onclick = ouvrir; h.append(b);
+  }
+  function ouvrir() { try { sessionStorage.setItem(LA, JSON.stringify(EIN.ici() || {})); } catch (e) {} EIN.save(1); $('#npv').querySelector('span').textContent = 'Je l’ouvre…'; attend = 0; clearTimeout(tp); setTimeout(() => location.reload(), 350); }
+  function revenir() { let x = null; try { x = JSON.parse(sessionStorage.getItem(LA) || 'null'); sessionStorage.removeItem(LA); } catch (e) {} if (!x || !x.k) return; noter(); setTimeout(() => { if (x.k === 'partie') { if (EIN.S.partie) EIN.partie(EIN.S.partie); } else if (x.k === 'caf') { const b = $('#caf'); if (b) b.click(); } else if (x.k === 'pb') EIN.probleme(x.th, x.i); }, 60); }
+  setInterval(() => { if (!document.hidden && !attend) verifier(); }, 6e5); // on reste longtemps dans l'appli : elle regarde toutes les dix minutes
   window.nouvelleVersion = () => { attend = 1; etat = 'prete'; dessine(); setTimeout(essai, etat === 'prete' ? 400 : 0); }; // appelé par la coque Android ou par le navigateur
   window.coqueVieille = () => { if (vieille) return; vieille = 1; if (calme()) EIN.show(EIN.tab); };
   const L = V.q.filter(x => !x[3] || (x[3] === 'voix' ? window.GUSTAVE && GUSTAVE.possible : C)), dateL = () => new Date(V.d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -20,6 +27,6 @@ window.MAJ = (() => {
   const montrer = () => fenetre('Du nouveau', L.map(([k, t, x]) => `<div class="nouv">${k.startsWith('tr:') && window.TRAITS ? TRAITS.petit(...k.slice(3).split(',')) : ic(k)}<p><b>${t}</b><br>${x}</p></div>`).join('').replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»'));
   const brancher = () => { EIN.on('mn', () => { noter(); montrer(); const b = $('#mn'); if (b) b.parentNode.remove(); }); EIN.on('mx', () => { noter(); $('#mx').parentNode.remove(); }); EIN.on('mt', montrer); EIN.on('majl', () => verifier(1)); };
   const ligne = () => `<p class="info" style="margin-top:10px">Version ${V.n}, du ${dateL()}${C && C.chercherMaj ? ', mise à jour toute seule' : !C && window.APPAREILS && !APPAREILS.APPLI ? ', mise à jour toute seule' : ''}. <button class="lien" id="mt">Les dernières nouveautés</button></p>`;
-  const demarrer = () => { if (C && C.pret) setTimeout(() => C.pret(V.n), 600); }; // la page marche : la coque peut oublier l'ancienne version
+  const demarrer = () => { revenir(); if (C && C.pret) setTimeout(() => C.pret(V.n), 600); }; // la page marche : la coque peut oublier l'ancienne version
   return { essai, bandeau, brancher, ligne, rang, verifier, demarrer };
 })();

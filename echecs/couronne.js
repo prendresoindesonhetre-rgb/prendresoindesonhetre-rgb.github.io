@@ -79,7 +79,7 @@ function revoir(L, i) {
   const x = L[i], g0 = new Game(x.f), c = g0.t, sol = x.u, el = ecran('Ton coup d’éclat', `<button class="btn alt" id="mon">Montre-moi</button><button class="btn" id="sui" ${L.length < 2 ? 'hidden' : ''}>Suivant</button>`, '<div class="pq" id="exp"></div>'); EIN.sub = false; $('#ret').onclick = () => ecranC(); let fini = false, g = new Game(x.f);
   const B = new Board(el, { ori: c, can: t => !fini && t === c, play: m => { if (g.uci(m) === sol) return bien(m); B.marks = {}; B.draw(); prof('Bonne idée, mais ce jour-là tu avais trouvé encore mieux. Cherche.', 'pense'); }, tap: () => false }); B.set(g, 0);
   prof(`${x.a ? `Contre ${esc(chez(x.a))}, t` : 'T'}u avais les ${c > 0 ? 'Blancs' : 'Noirs'}. <b>Retrouve ton « ${x.k === 'br' ? '!!' : '!'} ».</b>`, 'pense');
-  function bien(m) { fini = true; const h = new Game(x.f); h.make(h.find(sol)); B.marks = { k: [[to(m), x.k, icone(x.k)]] }; B.set(h, m, 1); $('#mon').textContent = 'Pourquoi ?'; $('#mon').onclick = () => { $('#mon').hidden = true; EIN.pourquoiCoup(B, new Game(x.f), sol, c, null); }; prof(`<b>${titre(x)}${x.k === 'br' ? ' !!' : ' !'}</b> ${x.k === 'br' ? pick(['Une pièce offerte, une partie gagnée. Magnifique.', 'Voilà un coup de roi.']) : pick(['Le bon coup, au bon moment.', 'C’était celui-là, et pas un autre.'])}`, 'joie'); }
+  function bien(m) { fini = true; REPETE.consigne(''); const h = new Game(x.f); h.make(h.find(sol)); B.marks = { k: [[to(m), x.k, icone(x.k)]] }; B.set(h, m, 1); $('#mon').textContent = 'Pourquoi ?'; $('#mon').onclick = () => { $('#mon').hidden = true; EIN.pourquoiCoup(B, new Game(x.f), sol, c, null); }; prof(`<b>${titre(x)}${x.k === 'br' ? ' !!' : ' !'}</b> ${x.k === 'br' ? pick(['Une pièce offerte, une partie gagnée. Magnifique.', 'Voilà un coup de roi.']) : pick(['Le bon coup, au bon moment.', 'C’était celui-là, et pas un autre.'])}`, 'joie'); }
   on('mon', () => bien(g.find(sol))); on('sui', () => revoir(L, (i + 1) % L.length));
 }
 /* ---------- L'école du sacrifice : huit idées, un exemple expliqué carte par carte, puis des problèmes ---------- */
@@ -91,7 +91,7 @@ function ecole() {
 }
 async function idee(k) {
   const I = SACR.IDEES[k], z = EIN.PZI.get(BRILX[k]), g0 = new Game(z.f), c = g0.t, el = ecran(I.t, '<button class="btn alt" id="aex">Revoir l’exemple</button><button class="btn" id="apb">À moi de trouver</button>', ''); EIN.sub = false; $('#ret').onclick = () => ecole(); on('apb', () => EIN.probleme('bri:' + k)); const V = EIN.vue, B = new Board(el, { ori: c, can: () => false, play() {}, tap: () => false }); B.set(g0, 0);
-  prof(`<b>${I.t}.</b> ${I.x}`, 'joie'); const r = await SACR.voir(g0, z.s[0], z.s.slice(1), z.k[0] === 'm' ? Chess.MATE - z.s.length : 400, c, 1); if (EIN.vue !== V || !r) return;
+  prof(`<b>${I.t}.</b> ${I.x}`, 'joie'); REPETE.consigne(''); const r = await SACR.voir(g0, z.s[0], z.s.slice(1), z.k[0] === 'm' ? Chess.MATE - z.s.length : 400, c, 1); if (EIN.vue !== V || !r) return;
   const K = [{ n: 'L’idée', u: [], s: null, h: 'joie', t: `<b>${I.t}.</b> ${I.x} Un exemple : tu as les ${c > 0 ? 'Blancs' : 'Noirs'}. Cherche d’abord tout seul.` }, ...SACR.cartes(r, g0, z.s[0], c, k)], voir = () => SUITE.cartes(B, z.f, K, { c, fin: 'À moi de trouver', passer: 'Passer', apres: () => { if (EIN.vue === V) prof(`<b>À toi.</b> Dans les problèmes qui suivent, cherche la même idée : ${I.t.toLowerCase()}.`, 'joie'); } }); on('aex', voir); voir();
 }
 /* ---------- Sur l'accueil, et la surprise du premier jour ---------- */

@@ -34,7 +34,7 @@ function deviner(p) {
   let [g, m0] = pos(P, n); const B = new Board(el, { ori: p.c, can: t => t === p.c && etat === 'cherche', play });
   const score = () => { $('#sc').innerHTML = `Coup <b>${Math.min(q + 1, tot)}</b> sur ${tot}. Points : <b>${pts}</b>${q ? ` sur ${q * 3}` : ''}${record(p) ? `. Record : ${record(p)} %` : ''}`; $('.coups').innerHTML = coupsHTML({ start: P.start, u: P.u.slice(0, n) }, n); $('.coups').scrollTop = 1e6; };
   const boutons = () => { const c = etat === 'cherche'; $('#idee').hidden = !c; $('#idee').textContent = aide ? `Aide ${Math.min(3, aide + 1)} sur 3` : 'Aide-moi'; const b = $('#suiv'); b.textContent = c ? 'Montre' : etat === 'fini' ? 'Une autre partie' : 'Continuer'; b.className = c ? 'btn alt' : 'btn'; b.disabled = etat === 'calcul'; };
-  const demande = t => { aide = 0; etat = 'cherche'; B.marks = {}; $('#exp').innerHTML = ''; prof(t, 'pense'); boutons(); score(); };
+  const demande = t => { aide = 0; etat = 'cherche'; B.marks = {}; $('#exp').innerHTML = ''; document.querySelectorAll('.finb').forEach(x => x.remove()); prof(t, 'pense'); REPETE.consigne(`Trouve le coup ${de}${nom}. Tu joues les <b>${p.c > 0 ? 'Blancs' : 'Noirs'}</b>.`); boutons(); score(); };
   const debut = n === p.d; B.set(g, m0); demande(debut ? `<b>${p.w} – ${p.b}, ${p.y}.</b> ${p.x}` : `On reprend. À toi, avec les <b>${p.c > 0 ? 'Blancs' : 'Noirs'}</b> : que joue ${nom} ?`);
   if (debut) $('#exp').innerHTML = mots(`<p>Tu joues les <b>${p.c > 0 ? 'Blancs' : 'Noirs'}</b>, à la place ${de}${nom}. <b>Quel est ton coup ?</b></p>`);
 
@@ -53,11 +53,11 @@ function deviner(p) {
   async function reveler(f0, but, texte, gain, x, anim, pv, vc, mien) {
     pts += gain; q++; n++; S.che = { i: p.i, n: n + 1, p: pts, q }; if (gain > 1) auj().c = (auj().c || 0) + 1; save();
     const m = g.find(but); g = new Game(f0); g.make(m); m0 = m; B.marks = {}; B.set(g, m, anim); score(); prof(texte + (gain ? ` <b>+${gain}</b>` : ''), gain > 1 ? 'joie' : 'pense');
-    etat = 'lu'; boutons(); const Z = $('#exp'); Z.innerHTML = mots(x || '');
-    if (!pv && !g.over()) { const c = await ask({ start: f0, u: [but] }, { ms: 400, pv: 1 }); if (V !== EIN.vue || etat !== 'lu' || $('#exp') !== Z) return; pv = c.list[0] && c.list[0].pv; vc = c.list[0] ? -c.list[0].v : 0; }
-    const g0 = new Game(f0), mx = p.f && p.f[n] && g0.fromSan(p.f[n]), cr = mx ? `<p><b>Avec le recul :</b> l’ordinateur préfère ${nc(g0.san(mx, 1))}. Même les champions se trompent, et l’idée reste à étudier.</p>` : ''; const h = new Game(f0), l = [but, ...(pv || [])], R = raisons(h, but, l, g.over() === 'mat' ? 30000 : vc || 0, 1);
-    const LI = (h, u, l) => window.PHR && h ? PHR.parmi(h, [{ f: f0, u, l: l || [], c: p.c }]) : h || ''; Z.innerHTML = mots(LI(`<p><b>${cap0(mots(nc(h.san(h.find(but), 1))))} :</b><br>${SUITE.explique(f0, but, l.slice(1), { c: p.c, vj: g.over() === 'mat' ? 30000 : vc || 0, peut: 1 })}</p>`, but, l.slice(1))) + (mx ? mots(LI(cr, g0.uci(mx))) : '') + mots(mien ? LI(x, mien.l[0], mien.l.slice(1)) : x || '');
-    const a0 = mien && [...Z.children].pop(); approfondir(Z, new Game(f0), but, { B, l, montrer: (l2, i) => { const y = new Game(f0); let w = 0; for (const u of l2.slice(0, i)) { w = y.find(u); if (!w) break; y.make(w); } B.marks = {}; B.set(y, w, 1); } }); if (a0) a0.after(SUITE.bouton(B, f0, mien.l, { c: p.c, faute: mien.faute, v: mien.v }, `La suite de${mots(' ' + mien.nom)}`)); if (window.VOIX) VOIX.lireAussi(Z);
+    etat = 'lu'; boutons(); const b = $('.prof .bulle'), vif = () => V === EIN.vue && etat === 'lu' && b && b.isConnected; $('#exp').innerHTML = ''; REPETE.consigne('');
+    if (!pv && !g.over()) { const c = await ask({ start: f0, u: [but] }, { ms: 400, pv: 1 }); if (!vif()) return; pv = c.list[0] && c.list[0].pv; vc = c.list[0] ? -c.list[0].v : 0; }
+    const g0 = new Game(f0), mx = p.f && p.f[n] && g0.fromSan(p.f[n]), l = [but, ...(pv || [])], LI = (h, u, l) => window.PHR ? PHR.parmi(h, [{ f: f0, u, l: l || [], c: p.c }]) : h, une = h => { if (h) PAGES.ajouter(h.replace(/^<p>|<\/p>$/g, '')); }; DISC.fin($('#suiv'), B, { f: f0, u: but, l, c: p.c, k: 't' });
+    /* une page pour son coup, une pour l'avis de l'ordinateur s'il préfère autre chose, une pour le mien */
+    une(LI(`${SUITE.explique(f0, but, l.slice(1), { c: p.c, vj: g.over() === 'mat' ? 30000 : vc || 0, peut: 1 })}`, but, l.slice(1))); if (mx) une(LI(`<b>Avec le recul :</b> l’ordinateur préfère ${nc(g0.san(mx, 1))}. Même les champions se trompent, et l’idée reste à étudier.`, g0.uci(mx))); if (x) une(mien ? LI(x, mien.l[0], mien.l.slice(1)) : x);
   }
   function suite() {
     [g, m0] = pos(P, n); if (n >= N) return fin(); const r = g.find(P.u[n]), s = nc(g.san(r, 1)); g.make(r); n++; m0 = r; $('#exp').innerHTML = ''; const Z = document.createElement('div'); Z.className = 'pq'; Z.id = 'exp'; $('#exp').replaceWith(Z);

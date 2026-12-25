@@ -35,7 +35,7 @@ function sansDanger(g, h, s, c) {
   const Z = [...new Set(N.map(to))]; return { t: `${S1} ? ${cap0(il(p))} ne touche aucune de tes pièces. ${Z.length > 1 ? `Voilà les cases où ${il(p)} peut aller` : `Voilà la seule case où ${il(p)} peut aller`} : ${Z.length > 1 ? 'elles sont vides' : 'elle est vide'}.`, m: dessin(rond(s, -1), lampe(Z, -1)) };
 }
 /* Pourquoi cette prise rapporte : a prend z, une pièce du camp c */
-function raison(g, a, z, c) { const p = P(g, z), q = P(g, a); return !garde(g, z, c).length ? `personne ne ${le(p)} protège` : PTS[q] < PTS[p] ? `${il(p)} vaut plus cher que ${SON[q]}` : `${il(p)} est plus attaqué${e(p)} que protégé${e(p)}`; }
+function raison(g, a, z, c, moi) { const p = P(g, z), q = P(g, a); return !garde(g, z, c).length ? `personne ne ${le(p)} protège` : PTS[q] < PTS[p] ? `${il(p)} vaut plus cher que ${(moi ? TON : SON)[q]}` : `${il(p)} est plus attaqué${e(p)} que protégé${e(p)}`; }
 
 /* ---------- 1. « Laquelle de ses pièces te menace ? » ---------- */
 async function lireMenace(g, v = 0) { // sa vraie menace, et toutes ses prises qui rapportent
@@ -267,14 +267,14 @@ let en = null;
 function ouvrir(B, Q, o = {}) {
   if (en) en.fermer(); if (SUITE.en) SUITE.en.fermer(); if (window.IDEE && IDEE.en) IDEE.en.fermer(); if (CRAY.on) crayon(0); const z = $('.cote>.outils'), Z = $('.prof'), V = EIN.vue; if (!z || !Z || !Q || !Q.length) return null;
   const av = { can: B.o.can, tap: B.o.tap, trace: B.o.trace, efface: B.o.efface }, barre = document.createElement('div'), pts = document.createElement('div'); let i = -1, q = null, faux = 0, aide = 0, vus = [], occ = 0, s0 = -1, der = -1, net = 1;
-  barre.className = 'questb'; pts.className = 'questr'; pts.setAttribute('aria-hidden', 'true'); z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); Z.after(pts); document.body.classList.add('questm'); const moi = { fermer, quitter: () => { fermer(); if (o.quitte) o.quitte(); } }, vif = () => en === moi && V === EIN.vue; en = moi;
-  function fermer() { if (en !== moi) return; en = null; document.body.classList.remove('questm'); barre.remove(); pts.remove(); z.style.minHeight = ''; delete B.down; delete B.up; Object.assign(B.o, av); if (V === EIN.vue) { B.marks = o.k ? { k: o.k } : {}; B.draw(); } }
+  const csg = REPETE.la; barre.className = 'questb'; pts.className = 'questr'; pts.setAttribute('aria-hidden', 'true'); z.style.minHeight = z.offsetHeight + 'px'; z.append(barre); Z.after(pts); document.body.classList.add('questm'); const moi = { fermer, quitter: () => { fermer(); if (o.quitte) o.quitte(); } }, vif = () => en === moi && V === EIN.vue; en = moi;
+  function fermer() { if (en !== moi) return; en = null; document.body.classList.remove('questm'); REPETE.consigne(csg); barre.remove(); pts.remove(); z.style.minHeight = ''; delete B.down; delete B.up; Object.assign(B.o, av); if (V === EIN.vue) { B.marks = o.k ? { k: o.k } : {}; B.draw(); } }
   const montrer = m => { B.marks = { ...(m ? { s: m } : {}), ...(o.k ? { k: o.k } : {}) }; B.draw(); };
   function boutons() {
     barre.innerHTML = `${EIN.boutonCrayon('qcr')}<button class="btn alt" id="qns">${aide ? 'Dis-le-moi' : 'Un indice'}</button>${o.explique ? '<button class="btn alt" id="qex">Explique-moi</button>' : ''}<button class="btn" id="qtr">${o.passe || 'J’ai trouvé'}</button>`; if ($('#qcr')) $('#qcr').onclick = () => EIN.outils.crayon(1); $('#qns').onclick = sais; $('#qtr').onclick = moi.quitter; if (o.explique) $('#qex').onclick = () => { fermer(); o.explique(); };
     pts.innerHTML = Q.length > 1 ? Q.map((_, j) => `<i class="${j < i ? 'ok' : j === i ? 'ici' : ''}"></i>`).join('') : '';
   }
-  const parler = (t, m, nouvelle, h) => { montrer(m); const A = q.rien ? '<button class="auc" id="qau" type="button">Aucune</button>' : ''; prof(nouvelle ? `${t ? t + '<br>' : ''}<b>${q.t}</b>${A && '<br>' + A}` : `${t}<div class="dj"><small>${q.t}</small></div>${A}`, h || 'pense'); if (A) $('#qau').onclick = () => repondre(-1); };
+  const parler = (t, m, nouvelle, h) => { montrer(m); const A = q.rien ? '<button class="auc" id="qau" type="button">Aucune</button>' : ''; prof(nouvelle ? `${t ? t + '<br>' : ''}<b>${q.t}</b>${A && '<br>' + A}` : `${t}<div class="dj"><small>${q.t}</small></div>${A}`, h || 'pense'); if (nouvelle) REPETE.consigne(`<b>${q.t}</b>`); if (A) $('#qau').onclick = () => repondre(-1); };
   function suivante(t, m) { i++; if (i >= Q.length) return bout({ t, m }); q = typeof Q[i] === 'function' ? Q[i](der) : Q[i]; faux = aide = 0; vus = []; boutons(); parler(t, m, 1, i ? 'joie' : o.humeur || 'pense'); if (q.prep) q.prep(); }
   function bout(r) { fermer(); if (o.fin) o.fin({ ...r, s: der, net }); }
   async function repondre(s) {

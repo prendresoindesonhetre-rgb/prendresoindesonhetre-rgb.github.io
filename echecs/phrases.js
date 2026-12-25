@@ -53,6 +53,8 @@ function completer(R, L, T, g, m, k, t) {
   }
   { const V = vus(), c1 = /(?<![\wÀ-ÿ])[lc]e centre(?![\wÀ-ÿ])/i.test(t) || /(?<!contre \d+ )(?<![\wÀ-ÿ])au centre(?![\wÀ-ÿ])/i.test(t) && !CENTRE.some(q => V.has(q)); if (c1) for (const q of CENTRE) if (!V.has(q)) lum(q, 0); } // « prendre le centre » : ses quatre cases. « … e4, au centre » : on le voit déjà
   { const f = t.match(/(\d|une|deux|trois|quatre) (?:petites? )?pièces? (?:attend(?:ent)? )?encore à la maison(?! ?:)/); if (f && m) { const w = g.t, N = +f[1] || ['une', 'deux', 'trois', 'quatre'].indexOf(f[1]) + 1, A = [[1, 2], [6, 2], [2, 3], [5, 3]].map(([x, n]) => [x + (w > 0 ? 0 : 112), n * w]).filter(([s, p]) => T.b[s] === p).map(x => x[0]); if (A.length === N) A.forEach(rond); } } // « deux pièces attendent encore à la maison » : les voilà
+  { const f = t.match(/(?<![\wÀ-ÿ])derrière (tes|ses) pions(?!\s+[a-h][1-8])/); if (f) { // « enfermé derrière ses pions » : ceux qui bouchent sa route ; « à l'abri derrière ses pions » : ceux qui sont devant le roi
+    const roi = L.filter(y => y.n === 6)[0], fou = m && Math.abs(g.b[from(m)]) === 3 ? from(m) : -1, w = fou >= 0 && !roi ? g.t : roi ? roi.k * c : 0, K = roi && w ? tous(T, 6 * w)[0] : -1, D = roi ? K >= 0 ? [15, 16, 17, 31, 32, 33].map(d => K + d * w) : [] : fou >= 0 ? [15, 17].map(d => fou + d * w) : [], P = D.filter(q => !(q & 136) && T.b[q] === w); if (!roi && fou >= 0) for (const d of [15, 17]) { const q1 = fou + d * w, q2 = q1 + d * w; if (q2 & 136 || T.b[q1]) continue; if (T.b[q2] === w) P.push(q2); else if (!T.b[q2]) P.push(...tous(T, w).filter(q => peut(T, q, q2))); } P.forEach(rond); } }
   { const f = t.match(/(?<![\wÀ-ÿ])colonnes? ([a-h])(?![\wÀ-ÿ’'])/), V = vus(); if (f && !R.f.some(x => x[4] === 'voie')) for (let q = f[1].charCodeAt() - 97; q < 120; q += 16) if (!V.has(q)) lum(q, 0); }
 }
 /* Ce qu'un texte cite : « ton cavalier f3 », « sa dame », « e5 ». → [{ n: la pièce, k: 1 à celui qui lit, −1 à l'autre, 0 on ne sait pas, q: la case, pl: au pluriel }] */
@@ -75,7 +77,7 @@ const ecarts = (a, b) => { let n = 0; for (let s = 0; s < 120; s++) if (!(s & 13
 function sur(d, V) {
   const { R, T, g, m } = d; if (pareilles(T, V)) return { ...R, w: R.w || [] }; if (m && pareilles(g, V)) return adapter(d, V); if (ecarts(T, V) > 9) return null;
   const ou = q => { const p = T.b[q]; if (!p || V.b[q] === p) return q; for (let s = 0; s < 120; s++) if (!(s & 136) && V.b[s] === p && T.b[s] !== p) return s; return -1; }, o = [], w = [...R.w || []], q = R.q.slice();
-  for (const [s, c] of R.o) { const n = ou(s); if (n >= 0) o.push([n, c]); if (n !== s && T.b[s]) { w.push([s, T.b[s], c]); q.push([s, c]); } } return { o, f: R.f.slice(), x: R.x, q, v: null, w };
+  for (const [s, c] of R.o) { const n = ou(s); if (n >= 0) o.push([n, c]); if (n !== s && T.b[s]) { w.push([s, T.b[s], c]); q.push([s, c]); } } if (R.v && V.b[R.v[0]] !== R.v[1]) w.push([R.v[0], R.v[1], Math.sign(R.v[1]) * d.k.c]); /* la pièce prise, quelques coups plus tard */ return { o, f: R.f.slice(), x: R.x, q, v: null, w };
 }
 function unir(E, V) { // tout ce que disent ces phrases, sur la position V
   const S = { o: [], f: [], x: [], q: [], v: null, w: [], j: null }, O = new Set(), F = new Set(); for (const e of E) { const d = lire(e), a = d && sur(d, V); if (!a) continue; for (const x of a.o) if (!O.has(x[0])) { O.add(x[0]); S.o.push(x); } for (const x of a.f) { const c = x[0] * 128 + x[1]; if (!F.has(c)) { F.add(c); S.f.push(x); } } S.x.push(...a.x); S.q.push(...a.q); S.w.push(...a.w); S.v = S.v || a.v; S.j = S.j || a.j; }
@@ -171,5 +173,6 @@ function page(E, moi) {
 }
 /* Une nouvelle bulle : on oublie la phrase touchée, et l'échiquier montre ce que dit le nouveau texte, une fois le coup joué */
 function bulle() { if (vif && !vif.el.isConnected) tout(); { const B = plateau(); if (B && B.expl) { B.expl = null; B.explc = ''; if (!vif) B.draw(); } repos(Math.max(30, 750 - (performance.now() - joue0))); } const p = $('.prof'); if (p && window.PAGES && PAGES.entier) eclair(p); }
-return { t, ver, auto, parmi, cites, bilan, couleurs, bulle, eclair, dessin, seul, adapter, tout, retour, montrer, page, repos, suivre, debut, fin, get en() { return vif; } };
+const revoir = () => { ecart = null; tout(); repos(); }; // « Répéter » : l'échiquier remontre ce que dit le texte
+return { t, ver, auto, parmi, revoir, cites, bilan, couleurs, bulle, eclair, dessin, seul, adapter, tout, retour, montrer, page, repos, suivre, debut, fin, get en() { return vif; } };
 })();
