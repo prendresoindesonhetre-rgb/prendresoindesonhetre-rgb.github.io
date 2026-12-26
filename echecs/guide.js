@@ -12,16 +12,16 @@ const nb = x => +x || 0, borne = (x, a, z) => Math.max(a, Math.min(z, x)), un = 
 /* ---------- Chaque point : son nom dans une phrase, comment on compte ses fautes, les problèmes qui le travaillent, les leçons qui l'expliquent ---------- */
 const FINP = ['Pions', 'Tours', 'Fous', 'Cavaliers', 'Dames', 'Dame et tour', 'Promotion', 'Zugzwang'];
 const PT = {
-  prise: { l: 'les pièces laissées en prise', s: ['pièce laissée en prise', 'pièces laissées en prise', 'e'], v: z => tt(z, 'Pièce en prise') || tt(z, 'Défense') || tt(z, 'Défenseur éliminé') || tt(z, 'Pièce enfermée') || z.k === 'd' || z.k === 't' && z.s.length < 4 && nivPb(z) < 900, les: ['n2-1', 'n2-3', 'n7-0', 'n7-12', 'n7-11', 'n3-6', 'n3-7', 'n7-9'] },
-  mat: { l: 'les mats manqués ou subis', s: ['mat manqué ou subi', 'mats manqués ou subis', ''], v: z => z.k[0] === 'm', les: ['n2-4', 'n3-8', 'n8-0', 'n8-1', 'n3-4', 'n8-2', 'n8-4', 'n10-0'] },
+  prise: { l: 'les pièces laissées en prise', s: ['pièce laissée en prise', 'pièces laissées en prise', 'e'], v: z => tt(z, 'Pièce en prise') || tt(z, 'Défense') || tt(z, 'Défenseur éliminé') || tt(z, 'Pièce enfermée') || z.k === 'd' || z.k === 't' && z.s.length < 4 && nivPb(z) < 900, les: ['or-7', 'or-6', 'or-9', 'or-10', 'n2-1', 'n2-3', 'n7-0', 'n7-12', 'n7-11', 'n3-6', 'n3-7', 'n7-9'] },
+  mat: { l: 'les mats manqués ou subis', s: ['mat manqué ou subi', 'mats manqués ou subis', ''], v: z => z.k[0] === 'm', les: ['or-8', 'or-11', 'n2-4', 'n3-8', 'n8-0', 'n8-1', 'n3-4', 'n8-2', 'n8-4', 'n10-0'] },
   calcul: { l: 'les combinaisons', s: ['combinaison manquée', 'combinaisons manquées', 'e'], v: z => tt(z, 'Combinaison') || z.k === 't' && z.s.length > 4, les: ['n6-1', 'n6-0', 'n7-12', 'n3-5', 'n3-6', 'n3-11'] },
   Fourchette: { l: 'les fourchettes', s: ['fourchette manquée ou subie', 'fourchettes manquées ou subies', 'e'], v: z => tt(z, 'Fourchette'), les: ['n3-0', 'n7-4', 'n7-5'] },
   Clouage: { l: 'les clouages', s: ['clouage manqué ou subi', 'clouages manqués ou subis', ''], v: z => tt(z, 'Clouage'), les: ['n3-1', 'n7-1', 'n7-2', 'n7-3'] },
   Enfilade: { l: 'les enfilades', s: ['enfilade manquée ou subie', 'enfilades manquées ou subies', 'e'], v: z => tt(z, 'Enfilade') || tt(z, 'Rayons X'), les: ['n3-2', 'n7-6'] },
   Découverte: { l: 'les attaques à la découverte', s: ['attaque à la découverte manquée ou subie', 'attaques à la découverte manquées ou subies', 'e'], v: z => tt(z, 'Découverte') || tt(z, 'Échec double'), les: ['n3-3', 'n7-7', 'n3-4'] },
-  ouverture: { l: 'le début de partie', s: ['faute de début de partie', 'fautes de début de partie', 'e'], v: null, les: ['n2-0', 'n2-2', 'n6-4', 'n10-0'] },
-  finale: { l: 'les finales', s: ['faute en finale', 'fautes en finale', 'e'], v: z => FINP.some(t => tt(z, t)), les: ['n5-7', 'n5-0', 'n5-1', 'n5-4', 'n4-4', 'n5-2', 'n5-3'] },
-  plan: { l: 'le choix du plan', s: ['coup sans plan', 'coups sans plan', ''], v: z => tt(z, 'Coup tranquille'), les: ['n4-10', 'n11-1', 'n4-9', 'n11-0', 'n4-0', 'n4-1', 'n2-7'] }
+  ouverture: { l: 'le début de partie', s: ['faute de début de partie', 'fautes de début de partie', 'e'], v: null, les: ['or-0', 'or-1', 'or-2', 'or-3', 'or-4', 'or-5', 'n2-0', 'n2-2', 'n6-4', 'n10-0'] },
+  finale: { l: 'les finales', s: ['faute en finale', 'fautes en finale', 'e'], v: z => FINP.some(t => tt(z, t)), les: ['or-21', 'or-22', 'or-23', 'or-18', 'n5-7', 'n5-0', 'n5-1', 'n5-4', 'n4-4', 'n5-2', 'n5-3'] },
+  plan: { l: 'le choix du plan', s: ['coup sans plan', 'coups sans plan', ''], v: z => tt(z, 'Coup tranquille'), les: ['or-15', 'or-13', 'or-12', 'or-14', 'or-16', 'or-17', 'or-20', 'n4-10', 'n11-1', 'n4-9', 'n11-0', 'n4-0', 'n4-1', 'n2-7'] }
 };
 const POIDS = { prise: 1.35, mat: 1.25, Fourchette: 1.1, Clouage: 1.1, Enfilade: 1.1, Découverte: 1.1, calcul: 1.05, ouverture: .95, finale: .85, plan: .7 }; // au début, ne rien laisser en prise rapporte plus que bien choisir son plan
 const combien = (n, c) => { const [s, p, e] = PT[c].s; return n ? `${n} ${n > 1 ? p : s}` : `Aucun${e} ${s}`; };

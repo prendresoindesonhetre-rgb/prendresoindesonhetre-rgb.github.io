@@ -97,7 +97,7 @@ function dessus(B, D, G) {
 
 /* Le même trait, sur une petite image (une case = t points) */
 function surImage(d, t, F, XY) {
-  const k = Math.max(1, Math.min(1.5, 34 / t)); for (const [a, z, c] of F) { const [ax, ay] = XY(a), [zx, zy] = XY(z), L = Math.hypot(zx - ax, zy - ay), u = (zx - ax) / L, v = (zy - ay) / L, p = new Path2D(fleche(ax + .5 + u * .1, ay + .5 + v * .1, zx + .5 - u * .36, zy + .5 - v * .36, { k })); d.save(); d.scale(t, t); d.lineJoin = 'round'; d.strokeStyle = C[camp(c)][1]; d.lineWidth = .05 * k; d.stroke(p); d.fillStyle = C[camp(c)][0]; d.fill(p); d.restore(); }
+  const k = Math.max(1, Math.min(1.5, 34 / t)); for (const [a, z, c0, , t0] of F) { const c = t0 === 'att' ? 'att' : t0 === 'def' ? 'pro' : camp(c0), [ax, ay] = XY(a), [zx, zy] = XY(z), L = Math.hypot(zx - ax, zy - ay), u = (zx - ax) / L, v = (zy - ay) / L, p = new Path2D(fleche(ax + .5 + u * .1, ay + .5 + v * .1, zx + .5 - u * .36, zy + .5 - v * .36, { k })); d.save(); d.scale(t, t); d.lineJoin = 'round'; d.strokeStyle = C[c][1]; d.lineWidth = .05 * k; d.stroke(p); d.fillStyle = C[c][0]; d.fill(p); d.restore(); }
 }
 
 /* Une petite image pour la légende : deux cases, et le trait entre les deux */
@@ -106,5 +106,5 @@ const PETIT = { coup: PDEP, va: PDEP, casee: k => PCASE(.5, k), att: () => PCASE
 /* Les boutons du crayon : une cible, un bouclier, une flèche */
 const crayon = i => `<svg viewBox="0 0 1 1" aria-hidden="true">${i === 0 ? trace(cadre(.5, .5, .4, .2), 'att', .09, .045) + trace(goutte(.5, .5, .09), 'att', .03, .045) + `<path d="${goutte(.5, .5, .1)}" fill="${C.att[0]}"/>` : i === 1 ? plein(bouclier(.5, .48, 1.9), 'pro', .045) + `<path d="${coche(.5, .5, 1.8)}" fill="none" stroke="#fff" stroke-width=".09" stroke-linecap="round" stroke-linejoin="round"/>` : plein(fleche(.12, .84, .88, .14, { k: 1.35 }), 'idee', .045)}</svg>`;
 const petit = (t, k) => `<svg class="ptr" viewBox="0 0 2 1" aria-hidden="true">${PETIT[t](k)}</svg>`;
-return { C, MOI, TEINTE, regle, dessus, sens, surImage, petit, crayon, fleche, bouclier, cadre, camp };
+return { C, MOI, TEINTE, chemin, regle, dessus, sens, surImage, petit, crayon, fleche, bouclier, cadre, camp };
 })();

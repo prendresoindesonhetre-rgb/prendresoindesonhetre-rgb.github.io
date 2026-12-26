@@ -1,5 +1,7 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 176, s: 176, d: '2026-12-26', q: [
+window.VERSION = { n: 177, s: 177, d: '2026-12-26', q: [
+  ['regle', 'Les règles d’or', 'Dans « Apprendre » : vingt-quatre règles en images. Le mauvais coup, le bon, pourquoi, et quand tu peux faire autrement. Ensuite, tu joues.'],
+  ['aide', 'La règle que tu oublies', 'En partie, quand un coup oublie une règle d’or, je te dis laquelle. Touche « La règle d’or » pour la revoir, sans quitter ta partie.'],
   ['technique', 'Quelle technique ?', 'Dans une partie, touche ce bouton quand c’est à toi de jouer. Je te dis quelle ouverture répond à son jeu, ton coup, et pourquoi. Plus tard, la tactique ou le plan du moment.'],
   ['ouv', 'Une ouverture jouée pour de vrai', '« La jouer contre moi » part maintenant du premier coup. L’ordi suit l’ouverture, ou prend une variante. Et je t’arrête si ce n’est pas le bon coup.'],
   ['peur', 'J’ai peur de ce coup', 'Dans tes notes, trace son coup qui t’inquiète. Je le joue devant toi : s’il ne fait pas mal, voilà ta réponse. S’il est dangereux, voilà comment l’empêcher.'],

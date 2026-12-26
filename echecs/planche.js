@@ -21,14 +21,15 @@ function pieces(t) {
 async function peindre(cv, x) {
   const w = cv.clientWidth || 150, r = Math.min(3, window.devicePixelRatio || 1), t = Math.max(6, Math.round(w * r / 8)), P = await pieces(t); if (!cv.isConnected) return; cv.width = cv.height = t * 8;
   const rs = getComputedStyle(document.documentElement), CL = rs.getPropertyValue('--clair').trim() || LOOK.cl, FO = rs.getPropertyValue('--fonce').trim() || LOOK.fo; // les mêmes couleurs que le grand échiquier, univers compris
-  const d = cv.getContext('2d'), XY = s => x.ori > 0 ? [s & 7, 7 - (s >> 4)] : [7 - (s & 7), s >> 4], lit = {}, DX = { 1: '#a5e6c6', '-1': '#fbbab2', 0: '#ffe9a8' };
-  for (const [a, z, c] of x.F || []) { lit[a] = lit[a] || [c, 0]; lit[z] = [c, 1]; }
+  const d = cv.getContext('2d'), XY = s => x.ori > 0 ? [s & 7, 7 - (s >> 4)] : [7 - (s & 7), s >> 4], lit = {}, DX = { 1: '#a5e6c6', '-1': '#fbbab2', 0: '#ffe9a8', att: '#ffd79f', pro: '#c3dcff', cite: '#e2d6fc' }, TON = c => typeof c === 'string' ? c : TRAITS.camp(c);
+  for (const [a, z, c, , k] of x.F || []) { if (k === 'voie') { (TRAITS.chemin(a, z) || []).forEach(q => { lit[q] = [c, 1]; }); continue; } lit[a] = lit[a] || [k === 'att' ? 'att' : k === 'def' ? 'pro' : c, 0]; lit[z] = [k === 'att' ? 'att' : k === 'def' ? 'pro' : c, 1]; } for (const [q, c] of x.q || []) lit[q] = [c || 'cite', 0]; // x.q : des cases ; x.o : des pièces entourées
   for (let s = 0; s < 120; s++) {
     if (s & 136) continue; const [X, Y] = XY(s); d.fillStyle = ((s >> 4) + (s & 7)) % 2 ? CL : FO; d.fillRect(X * t, Y * t, t, t);
-    if (lit[s]) { const c = lit[s][0], e = t * .035, r = t * .11; d.save(); d.globalAlpha = .88; d.fillStyle = DX[c]; d.beginPath(); if (d.roundRect) d.roundRect(X * t + e, Y * t + e, t - 2 * e, t - 2 * e, r); else d.rect(X * t + e, Y * t + e, t - 2 * e, t - 2 * e); d.fill(); d.lineWidth = Math.max(1, t * .05); d.strokeStyle = TRAITS.C[TRAITS.camp(c)][1]; d.stroke(); d.restore(); }
+    if (lit[s]) { const c = lit[s][0], e = t * .035, r = t * .11; d.save(); d.globalAlpha = .88; d.fillStyle = DX[c]; d.beginPath(); if (d.roundRect) d.roundRect(X * t + e, Y * t + e, t - 2 * e, t - 2 * e, r); else d.rect(X * t + e, Y * t + e, t - 2 * e, t - 2 * e); d.fill(); d.lineWidth = Math.max(1, t * .05); d.strokeStyle = TRAITS.C[TON(c)][1]; d.stroke(); d.restore(); }
   }
+  for (const [q, c] of x.o || []) { const [X, Y] = XY(q), k = TRAITS.C[TRAITS.camp(c)]; d.save(); d.beginPath(); d.arc((X + .5) * t, (Y + .5) * t, t * .46, 0, 7); d.fillStyle = DX[c]; d.globalAlpha = .55; d.fill(); d.globalAlpha = 1; d.lineWidth = Math.max(2, t * .13); d.strokeStyle = k[1]; d.stroke(); d.lineWidth = Math.max(1.2, t * .085); d.strokeStyle = k[0]; d.stroke(); d.restore(); }
   for (let s = 0; s < 120; s++) { if (s & 136 || !x.g.b[s]) continue; const v = x.g.b[s], q = P[(v > 0 ? 'w' : 'b') + LETTRE[Math.abs(v)]], [X, Y] = XY(s); if (q) d.drawImage(q, X * t, Y * t); }
-  TRAITS.surImage(d, t, x.F || [], XY); // la trace du coup : du départ au bord de la pièce
+  TRAITS.surImage(d, t, (x.F || []).filter(f => f[4] !== 'voie'), XY); // la trace du coup : du départ au bord de la pièce
   cv.dataset.ok = 1;
 }
 /* Les images ne se dessinent qu'en arrivant à l'écran */
