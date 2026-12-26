@@ -1,5 +1,8 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 178, s: 178, d: '2026-12-26', q: [
+window.VERSION = { n: 179, s: 179, d: '2026-12-26', q: [
+  ['ruse', 'Les coups de roublard', 'Dans « Apprendre » : quatorze pièges en images. Le signe qui annonce chaque piège, la bonne réponse et pourquoi. Ensuite, c’est toi qui le tends.'],
+  ['epee', 'Filou le roublard', 'Un renard de ton niveau. En pleine partie, il tend ses pièges et il laisse traîner des appâts, sans prévenir. Si tu tombes dedans, tu peux rejouer ce moment.'],
+  ['cible', 'Cadeau ou piège ?', 'Il te laisse une pièce : tu la prends, ou tu te méfies ? Huit positions, puis ton score.'],
   ['soleil', 'Entraînement quotidien', 'Une seule carte en haut de l’accueil, un seul gros bouton : ton café, ta règle du jour, une partie, puis tes erreurs. Touche un arrêt pour changer l’ordre. Le café et la séance entiers sont dans « À la carte ».'],
   ['course', 'La course', 'Trois minutes, trois vies, et un record à battre. À la fin, tu revois ce que tu as raté, tranquillement.'],
   ['coupe', 'Le tournoi', 'Cinq adversaires de ton niveau, sans aide, un classement après chaque ronde, et une coupe à gagner. Une ronde par jour si tu veux.'],

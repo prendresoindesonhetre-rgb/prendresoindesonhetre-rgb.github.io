@@ -11,9 +11,9 @@ const colle = t => t.replace(/ ([:?!;])/g, '\u00a0$1').replace(/[\wÀ-ÿ’]+-[\
 
 /* ---------- Les deux images ---------- */
 function deux(z, D) { // D : [le mauvais, le bon] ; toucher une image l'agrandit, la toucher encore la remet à sa place
-  z.innerHTML = D.map((d, k) => `<figure role="button" tabindex="0" aria-label="${d.t}. Agrandir"><div></div><figcaption><i class="od ${k ? 'oui' : 'non'}">${ic(k ? 'ok' : 'croix')}</i><span>${colle(d.t)}</span></figcaption></figure>`).join('');
+  z.innerHTML = D.map((d, k) => `<figure role="button" tabindex="0" aria-label="${d.t}. Agrandir"><div></div><figcaption><i class="od ${d.c || (k ? 'oui' : 'non')}">${ic(d.i || (k ? 'ok' : 'croix'))}</i><span>${colle(d.t)}</span></figcaption></figure>`).join('');
   const F = [...z.children]; F.forEach((f, k) => {
-    const B = new EIN.Board(f.firstChild, { can: () => false, play() {}, sans: 1 }); B.marks = { s: { o: [], f: [], x: [], q: [], ...D[k].m } }; B.set(new Game(D[k].f));
+    const B = new EIN.Board(f.firstChild, { can: () => false, play() {}, sans: 1, ori: D[k].o || 1 }); B.marks = { s: { o: [], f: [], x: [], q: [], ...D[k].m } }; B.set(new Game(D[k].f));
     f.onclick = () => { const g = f.classList.contains('grand'); F.forEach(x => x.classList.remove('grand')); f.classList.toggle('grand', !g); z.classList.toggle('loupe', !g); };
   });
 }
