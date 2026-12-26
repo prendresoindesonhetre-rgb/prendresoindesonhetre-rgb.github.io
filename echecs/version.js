@@ -1,5 +1,8 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 177, s: 177, d: '2026-12-26', q: [
+window.VERSION = { n: 178, s: 178, d: '2026-12-26', q: [
+  ['soleil', 'Entraînement quotidien', 'Une seule carte en haut de l’accueil, un seul gros bouton : ton café, ta règle du jour, une partie, puis tes erreurs. Touche un arrêt pour changer l’ordre. Le café et la séance entiers sont dans « À la carte ».'],
+  ['course', 'La course', 'Trois minutes, trois vies, et un record à battre. À la fin, tu revois ce que tu as raté, tranquillement.'],
+  ['coupe', 'Le tournoi', 'Cinq adversaires de ton niveau, sans aide, un classement après chaque ronde, et une coupe à gagner. Une ronde par jour si tu veux.'],
   ['regle', 'Les règles d’or', 'Dans « Apprendre » : vingt-quatre règles en images. Le mauvais coup, le bon, pourquoi, et quand tu peux faire autrement. Ensuite, tu joues.'],
   ['aide', 'La règle que tu oublies', 'En partie, quand un coup oublie une règle d’or, je te dis laquelle. Touche « La règle d’or » pour la revoir, sans quitter ta partie.'],
   ['technique', 'Quelle technique ?', 'Dans une partie, touche ce bouton quand c’est à toi de jouer. Je te dis quelle ouverture répond à son jeu, ton coup, et pourquoi. Plus tard, la tactique ou le plan du moment.'],

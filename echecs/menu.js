@@ -25,7 +25,7 @@ function ouvrir() {
   d.onclick = e => {
     const t = e.target.closest('[data-t]'); if (!t) { if (!e.target.closest('.tirc') || e.target.closest('#tirx')) fermer(); return; } const id = t.dataset.t;
     if (id === 'voix') { VOIX.basculer(); if (!document.querySelector('.tir')) return; return dessiner(); }
-    if (id === 'ab' && !sur) { sur = 1; vrai('ab').click(); return dessiner(); }
+    if (id === 'ab' && !sur) { if (!vrai('ab')) return fermer(); sur = 1; vrai('ab').click(); return dessiner(); }
     const b = vrai(id); if (!b) return fermer(); if (RESTE[id]) { b.click(); requestAnimationFrame(() => { if (ouvert) { dessiner(); placer(); } }); return; } fermer(); b.click();
   };
 }

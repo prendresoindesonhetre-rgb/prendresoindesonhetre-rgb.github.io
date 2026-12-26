@@ -26,7 +26,7 @@ const FICHE = {
   },
   roque({ g, c, H }) {
     const r = roi(g, c), x = H.find(y => y.f === 2), gd = x ? x.z < x.a : false, t = r + (gd ? -4 : 3), mur = (gd ? [-4, -3, -2] : [1, 2, 3]).map(d => r + d + 16 * c).filter(s => ok(s) && g.b[s] === c), viseurs = cases(s => g.b[s] * c < 0 && [3, 4, 5].includes(ty(g, s)) && SIGNES.voit(g, s, r) > 0);
-    return { but: ['Ton roi va se cacher dans le coin, derrière ses pions. Et ta tour saute à côté de lui : elle entre en jeu. Deux bons coups en un seul.', D([[r, 1], [t, 1]], [[r, r + (gd ? -2 : 2), 1, 0, 'coup'], [t, r + (gd ? -1 : 1), 1, 1]], [], [[r + (gd ? -2 : 2), 6 * c], [r + (gd ? -1 : 1), 4 * c]])],
+    return { but: [`Ton roi va se cacher dans le coin${mur.length > 1 ? ', et tes pions lui font un mur' : ''}. Et ta tour ${name(t)} saute à côté de lui : elle entre en jeu. Deux bons coups en un seul.`, D([[r, 1], [t, 1], ...(mur.length > 1 ? mur.map(s => [s, 1]) : [])], [[r, r + (gd ? -2 : 2), 1, 0, 'coup'], [t, r + (gd ? -1 : 1), 1, 1]], [], [[r + (gd ? -2 : 2), 6 * c], [r + (gd ? -1 : 1), 4 * c]])],
       pq: [`Au milieu, les colonnes s’ouvrent vite, et ton roi devient une cible pour ses tours, sa dame et ses fous. ${viseurs.length ? `${cap0(liste(viseurs.map(s => sien(g, s))))} ${viseurs.length > 1 ? 'regardent' : 'regarde'} déjà vers lui. ` : ''}Dans le coin, tes pions font un mur.`, D([[r, 1], ...ronds(mur, 1), ...ronds(viseurs, -1)], vers(viseurs, r, -1))],
       att: [`Une fois roqué, ne touche plus aux pions entourés sans une bonne raison : chaque pion avancé ouvre une porte vers ton roi.`, D(ronds(mur, 1))] };
   },

@@ -536,7 +536,7 @@ window.PQ = {"dpwazq":["Ce pion prend le centre tout de suite. Il ouvre aussi la
 "1s7n49p":["~on pion prend et ouvre la colonne a.","Il soutient b5 avec c6, et la chaîne devient solide."],
 "vx7ox1":["~on pion reprend.","","[tu aurais|il aurait] un pion de moins. Quand on se fait prendre une pièce, on regarde d’abord si on peut la reprendre."],
 "jbk732":["~a tour prend ^a tour : cela attire ^on fou dans le coin.","^a tour prendrait ~a tour a1. [Tu perdrais|Il perdrait] beaucoup.","","a8a1 b1a3 b7f3 d1f3 c7c6 f1c4"],
-"u27xlp":["~on fou reprend. Il ne peut plus aider ses pions.","","[tu aurais|il aurait] une tour de moins. Quand on se fait prendre une pièce, on regarde d’abord si on peut la reprendre."],
+"u27xlp":["~on fou reprend. Dans son coin, il n’aide plus ~es pions b5 et c4.","","[tu aurais|il aurait] une tour de moins. Quand on se fait prendre une pièce, on regarde d’abord si on peut la reprendre."],
 "ymdcts":["~on pion attaque c4 une deuxième fois. La chaîne craque : ~on pion sera repris.","Il garde c4, et tu as un pion de moins.","","a8f3 d1f3 c7c6 b2b3 c4b3 f1e2"],
 "5yhb8w":["Ce fou cloue ^on cavalier f3 devant ^a dame.","","^on fou prendrait ~on pion c4","f1c4 e7e6 e1g1 a7a6 b1c3 b7b5"],
 "quk09h":["~on fou reprend c4 et vise f7.","Il garde c4, et tu as un pion de moins."],

@@ -94,6 +94,6 @@ const liste = P => { const N = {}; for (const i of P.rgl || []) N[i] = (N[i] || 
 const bilan = P => { const L = liste(P); return L.length ? `<details class="orb" open><summary><span><h3>Tes règles d’or</h3><small>${L.length > 1 ? 'Celles que tu as oubliées' : 'Celle que tu as oubliée'}, touche pour revoir</small></span>${chev}</summary><div class="plg plfa">${L.map(([i, n]) => carte(i, `Oubliée ${fois(n)}`)).join('')}</div></details>` : ''; };
 const montrer = z => { peindre(z); z.querySelectorAll('[data-or]').forEach(b => b.onclick = e => { e.stopPropagation(); voir(+b.dataset.or); }); };
 const entree = () => { const f = C.l.filter((_, i) => lu(i)).length; return `<button class="rgca oren" id="oren">${ic('regle')}<span><b>${C.t}</b><small>Le mauvais coup, le bon. ${f} sur ${C.l.length}</small></span>${ic('next')}</button>`; };
-const suite = i => RET && RET.i === i ? RET.P ? 'Reprendre ma partie' : 'Terminer' : i < C.l.length - 1 ? 'Règle suivante' : 'Terminer';
-return { duo, deux, page, entree, voir, finir, suite, oubliee, noter, mot, lien, liste, bilan, montrer, nom: i => C.l[i].t, C };
+const suite = i => RET && RET.i === i ? RET.P ? 'Reprendre ma partie' : 'Terminer' : window.QUOTI && QUOTI.en === 'or' ? 'La suite' : i < C.l.length - 1 ? 'Règle suivante' : 'Terminer';
+return { image, duo, deux, page, entree, voir, finir, suite, oubliee, noter, mot, lien, liste, bilan, montrer, nom: i => C.l[i].t, C };
 })();

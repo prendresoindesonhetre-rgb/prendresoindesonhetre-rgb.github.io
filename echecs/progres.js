@@ -59,11 +59,11 @@ let en = 0, garde = 0, etape = '', t0 = 0, no = -1;
 function lancer() { // commence, continue ou termine : toujours le même bouton
   const s = seance(), i = ici(); if (!en) { en = 1; if (!t0) t0 = Date.now(); } if (i < 0) return terminer(); const [k, n] = s.e[i]; etape = k; no = i; garde = 1; try { ETA[k].go(n); } finally { garde = 0; } save(); fil(); annonce(`Étape ${i + 1} sur ${s.e.length}`, ETA[k].t(n, s.e[i][2]));
 }
-const bout = k => { if (!en || etape !== k) return null; const x = seance().e[no]; fil(); if (!x || x[0] !== k || !faite(x)) return null; return [ici() < 0 ? 'Finir ma séance' : 'Étape suivante', lancer]; }; // le bouton à montrer quand l'étape est faite
+const bout = k => { if (!en || etape !== k) return window.QUOTI ? QUOTI.bout(k) : null; const x = seance().e[no]; fil(); if (!x || x[0] !== k || !faite(x)) return null; return [ici() < 0 ? 'Finir ma séance' : 'Étape suivante', lancer]; }; // le bouton à montrer quand l'étape est faite
 function apresOeil() { // dans la séance : d'abord repérer les pièces sans défense, puis les prendre en vrai
   if (!en || etape !== 'pb') return false; const x = seance().e[no]; if (!x) return false; if (faite(x)) { lancer(); return true; } if (nb(auj().p) * 2 < x[1]) return false; EIN.probleme('guide'); return true;
 }
-function passe(t) { if (!garde && en && !(t === 'pb' && etape === 'pb')) { en = 0; fil(); } } // tu es parti ailleurs : la séance attend sur l'accueil
+function passe(t) { if (window.QUOTI) QUOTI.passe(); if (!garde && en && !(t === 'pb' && etape === 'pb')) { en = 0; fil(); } } // tu es parti ailleurs : la séance attend sur l'accueil
 function fil() { // un trait par étape, tout en haut
   let f = $('#fil'); if (!en) { if (f) f.remove(); return; } if (!f) { f = document.createElement('div'); f.id = 'fil'; f.setAttribute('aria-hidden', 'true'); document.body.append(f); }
   f.innerHTML = seance().e.map((x, i) => `<i class="${faite(x) ? 'ok' : i === no ? 'ici' : ''}"></i>`).join('');
@@ -81,10 +81,11 @@ const reste = () => [...(window.CAFE && S.caf && !CAFE.fait() && new Date().getH
 
 /* L'accueil : le temps que tu as, un bouton, et le détail */
 function accueil() {
-  noterSemaine(); const s = seance(), i = ici(), E = s.e.some(x => x[0] === 'jeu') ? s.e : [...s.e, ['jeu', 1]], mn = s.e.filter(x => !faite(x)).reduce((t, [k, n, q]) => t + ETA[k].m(n, q), 0), commence = s.e.some(faite), w = bilanPret();
-  return `${w ? `<div class="band"><button id="bsem"><b>Ton bilan de la semaine est prêt</b><small>Ce qui a progressé, et tes trois objectifs</small></button></div>` : ''}<section class="sea"><div class="seat"><h2>Ma séance</h2><div class="tps" role="group" aria-label="Temps disponible">${TPS.map(m => `<button data-m="${m}" aria-pressed="${m === s.m}">${m} min</button>`).join('')}</div></div>
+  noterSemaine(); const s = seance(), i = ici(), E = s.e.some(x => x[0] === 'jeu') ? s.e : [...s.e, ['jeu', 1]], mn = s.e.filter(x => !faite(x)).reduce((t, [k, n, q]) => t + ETA[k].m(n, q), 0), commence = s.e.some(faite);
+  return `<section class="sea"><div class="seat"><h2>Ma séance</h2><div class="tps" role="group" aria-label="Temps disponible">${TPS.map(m => `<button data-m="${m}" aria-pressed="${m === s.m}">${m} min</button>`).join('')}</div></div>
 <button class="btn" id="go1">${i < 0 ? 'Encore un peu' : commence ? `Reprendre, étape ${i + 1} sur ${s.e.length}` : 'Commencer'}</button><p class="info">${i < 0 ? `<b>Séance faite.</b> ${suite() > 1 ? `${suite()} jours d’affilée.` : 'À demain.'}` : `Tout s’enchaîne tout seul, environ ${Math.max(3, Math.round(mn))} minutes.`}</p>${GUIDE.carte()}<details class="etp"><summary><span>${pl(s.e.length, 'étape')}<span class="pts5">${s.e.map(x => `<i class="${faite(x) ? 'ok' : ''}"></i>`).join('')}</span></span>${chev}</summary><div class="jour">${E.map(([k, n, q], x) => `<button id="${ETA[k].id}" data-e="${k}" class="${faite([k, n]) ? 'fait' : ''}">${box(faite([k, n]))}<span>${ETA[k].t(n, q)}<small>${x >= s.e.length ? 'En plus, si tu as le temps' : ETA[k].x(n)}</small></span></button>`).join('')}</div></details></section>`;
 }
+const bande = () => bilanPret() ? '<div class="band"><button id="bsem"><b>Ton bilan de la semaine est prêt</b><small>Ce qui a progressé, et tes trois objectifs</small></button></div>' : '';
 function brancher() {
   on('go1', () => { if (ici() < 0) { const s = seance(), j = auj(); s.e.push(j.g ? ['pb', nb(j.p) + 5, 5] : ['jeu', 1]); save(); } lancer(); }); on('bsem', () => semaine(1)); GUIDE.brancher();
   app.querySelectorAll('.tps [data-m]').forEach(b => b.onclick = () => { S.tps = +b.dataset.m; save(); show('cours'); });
@@ -144,5 +145,5 @@ ${i < PAL.length ? `<section class="pal"><div class="palt"><span><small>Palier $
 const tuile = () => { const i = palier(); return i >= PAL.length ? 'Tous les paliers franchis' : `Palier ${i + 1}, ${avance(i)} %`; };
 /* Un palier vient d'être franchi ? On le fête une seule fois */
 function fete() { const i = palier(); if (S.pal === undefined) { S.pal = i; return; } if (i <= S.pal) return; S.pal = i; save(); setTimeout(() => { if ($('.lex') || EIN.sub) return; fenetre(`Palier franchi : ${PAL[i - 1][0]}`, `<p>${PAL[i - 1][1]} : c’est ton nouveau niveau de travail.</p>${PAL[i] ? `<p>Prochain palier : <b>${PAL[i][0]}</b>. ${Object.entries(PAL[i][2]).filter(([k, n]) => valeurs()[k] < n).slice(0, 3).map(([k, n]) => `${CRI[k][0].toLowerCase()} : ${n}`).join(', ')}.</p>` : ''}`); }, 600); }
-return { photo, theme, accueil, brancher, lancer, bout, apresOeil, passe, reste, journal, plus, probleme, noter, finPassage, ligneSerie, serie, due, attente, serieFiche, semaine, chemin, tuile, fete, seance, composer, palier, avance, PAL, CRI, valeurs, creer, suite, sem, get en() { return en; } };
+return { bande, photo, theme, accueil, brancher, lancer, bout, apresOeil, passe, reste, journal, plus, probleme, noter, finPassage, ligneSerie, serie, due, attente, serieFiche, semaine, chemin, tuile, fete, seance, composer, palier, avance, PAL, CRI, valeurs, creer, suite, sem, get en() { return en; } };
 })();
