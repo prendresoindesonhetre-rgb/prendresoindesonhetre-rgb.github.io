@@ -10,7 +10,7 @@ let A = []; try { A = JSON.parse(localStorage.getItem(CLE) || '[]'); if (!Array.
 const loups = () => Object.keys(S.mt || {}).reduce((t, k) => t + (/^[vnpa]\d/.test(k) ? nb(S.mt[k]) : 0), 0);
 const T = {
   cou: ['Ma couronne', 'ta couronne', () => { const [r, s] = COURONNE.compte(); return r || s ? `${r} « !! » et ${s} « ! »` : ''; }],
-  ouv: ['Mes ouvertures', 'tes ouvertures', () => { const n = new Set([...Object.keys(S.ouv || {}), ...Object.keys(S.ovl || {}), ...(S.ovc || []), ...Object.keys(S.ovs || {}).filter(k => { const f = S.ovs[k] || {}; return f.l || f.r || f.d; })]).size, b = REPERT.connues(); return n ? `${pl(n, 'ouverture')}, ${b ? `dont ${b} bien connue${b > 1 ? 's' : ''}` : 'aucune encore bien connue'}` : ''; }],
+  ouv: ['Mes ouvertures', 'tes ouvertures', () => { const n = new Set([...Object.keys(S.ouv || {}), ...Object.keys(S.ovl || {}), ...Object.keys(S.brn || {}), ...(S.ovc || []), ...Object.keys(S.ovs || {}).filter(k => { const f = S.ovs[k] || {}; return f.l || f.r || f.d; })]).size, b = REPERT.connues(); return n ? `${pl(n, 'ouverture')}, ${b ? `dont ${b} bien connue${b > 1 ? 's' : ''}` : 'aucune encore bien connue'}` : ''; }],
   les: ['Mes leçons', 'tes leçons', () => { const n = lg(S.les), x = lg(S.exam); return n || x ? `${pl(n, 'leçon')} vue${n > 1 ? 's' : ''}${x ? `, ${pl(x, 'examen')} réussi${x > 1 ? 's' : ''}` : ''}` : ''; }],
   pb: ['Mes problèmes', 'tes problèmes', () => { const n = lg(S.pz); const v = S.pe && nb(S.pe.n); return n || v || nb(S.oeil) || lg(S.tete) ? `${pl(n, 'problème')} résolu${n > 1 ? 's' : ''}${v ? `, niveau ${S.pe.r}` : ''}` : ''; }],
   fin: ['Mes finales', 'tes finales', () => { const n = lg(S.fin); return n ? `${pl(n, 'finale')} réussie${n > 1 ? 's' : ''}` : ''; }],
@@ -42,7 +42,7 @@ function faire(D) { // rend la copie gardée, ou rien si elle n'a pas pu l'être
 function rendre(c) { // tout remettre en place, sans perdre ce qui a été fait depuis
   if (!c || passif()) return false; const R = S.raz = S.raz || {}; for (const d of [...c.d, 'sem']) R[d] = heure(R, d);
   for (const d of c.d) {
-    const e = c.e[d] || {}; if (une(d)) { const n = d.slice(2); for (const k in e) { const Z = S[k] = S[k] || {}, a = Z[n], b = e[k][n]; Z[n] = k === 'ovs' ? suivi(null, { [n]: a || {} }, { [n]: b || {} })[n] : k === 'ovl' ? nb(a) | nb(b) : k === 'ouv2' ? { ...b, ...a } : a || b; } continue; }
+    const e = c.e[d] || {}; if (une(d)) { const n = d.slice(2); for (const k in e) { const Z = S[k] = S[k] || {}, a = Z[n], b = e[k][n]; Z[n] = k === 'ovs' ? suivi(null, { [n]: a || {} }, { [n]: b || {} })[n] : k === 'ovl' ? nb(a) | nb(b) : k === 'ouv2' || k === 'brn' ? { ...b, ...a } : a || b; } continue; }
     const ici = garde(S, d), r = reunir(null, ici, e), rev = r.rev; delete r.tk; delete r.rev; Object.assign(S, r); if (rev) S.rev = { ...S.rev, ...rev };
     if (d === 'cou') S.joyz = nb(e.joyz); if (d === 'par') { S.parz = nb(e.parz); if (ici.partie) S.partie = ici.partie; } if (d === 'cha' && ici.che) S.che = ici.che; if (d === 'pb') S.serie = Math.max(nb(ici.serie), nb(e.serie));
   }

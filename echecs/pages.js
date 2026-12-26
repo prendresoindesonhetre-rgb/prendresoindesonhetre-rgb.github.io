@@ -18,7 +18,7 @@ function idees(B) { // chaque idée, avec les lignes sans image qui la suivent ;
   const L = []; for (const e of B) if (e.querySelector('.phz,.avis') || !L.length) L.push([e]); else L[L.length - 1].push(e); return L;
 }
 function morceler(e) { // une ligne → ses parties, chacune avec une seule image
-  const z = e.childNodes.length === 1 && e.firstChild.nodeName === 'DIV' ? e.firstChild : e, G = []; let c = null, A = [];
+  const z = e.childNodes.length === 1 && e.firstChild.nodeName === 'DIV' ? e.firstChild : e, G = []; let c = null, A = []; if ([...z.querySelectorAll('.phz')].some(PHR.av)) return [e]; /* « joue ceci, parce que » : le coup et sa raison restent ensemble */
   const W = new Map([...z.querySelectorAll('.phz')].map(e => [e, PHR.bilan(e)])), ap = [...W.values()].find(b => b && b.m !== 'ici' && b.m === b.m2); if (ap) for (const b of W.values()) if (b && b.m2 === ap.m) b.m = ap.m; /* une idée de la ligne ne se voit qu'une fois le coup joué : les autres aussi */
   for (const n of [...z.childNodes]) { const E = n.nodeType !== 1 ? [] : n.matches('.phz') ? [n] : [...n.querySelectorAll('.phz')]; A.push(n); if (!E.length) continue; const b = E.map(e => W.get(e)).filter(Boolean), m = b.length ? b[0].m : c && c.m, f = b.reduce((t, x) => t + x.f, 0), o = b.reduce((t, x) => t + x.o, 0); if (c && (c.m !== m || c.f + f > MAX.f || c.o + o > MAX.o)) { G.push(c); c = null; } if (!c) c = { m, f: 0, o: 0, N: [] }; c.N.push(...A); A = []; c.f += f; c.o += o; }
   if (!c || !G.length) return [e]; c.N.push(...A); G.push(c); return G.map(g => { const s = document.createElement('span'); s.className = 'pi'; z.append(s); s.append(...g.N); return s; });

@@ -58,18 +58,21 @@ function ecran() {
   const L = miennes(), P = prochaine(), nv = niveau(), n = connues();
   app.innerHTML = `<h1>Ouvertures</h1><p class="info">Choisis celles que tu travailles avec l’étoile. Quand tu en connais bien assez, le niveau suivant s’ouvre.</p>
 ${P ? `<div class="proch">${TIMBRES.timbre(P[0].n)}<div><small>${P[1][2] === 0 ? 'À revoir aujourd’hui' : P[1][2] === 3 ? 'Tu es à jour' : 'Ta prochaine étape'}</small><b>${P[0].n}</b>${p4(P[0])}</div><button class="btn" id="go">${P[1][0]}</button>${etapes(P[0])[0] ? '<button class="btn alt" id="gol">Revoir la leçon</button><button class="btn alt" id="goi">Revoir en images</button>' : ''}</div>` : `<div class="proch"><div><small>Pour commencer, trois ouvertures simples</small><b>${VOIES.map(v => v[2]).join(', ')}</b></div><button class="btn" id="trio">Prendre ces trois</button></div>`}
+${BRANCHE.entree('obc', 'Une ouverture ou plusieurs, au hasard')}
 ${L.length ? `<h2 class="t2">Mes ouvertures</h2><div class="voies">${VOIES.map(([t, f, s]) => { const l = L.filter(f), a = !l.length && (OUV.find(o => o.n === s && !choisie(o)) || par(OUV.filter(o => f(o) && libre(o) && !choisie(o)))[0]); return `<div class="voie"><h3>${t}</h3>${l.map(o => rang(o, bien(o) ? 'Bien connue' : suite(o)[2] === 3 ? 'À revoir ' + jourDit(o) : `Étape ${etapes(o).indexOf(false) + 1} : ${ETA[etapes(o).indexOf(false)][0].toLowerCase()}`)).join('') || (a ? `<button class="row plusb" data-a="${OUV.indexOf(a)}">${dess('<path d="M12 5v14M5 12h14"/>')}<span>${a.n}<small>La plus simple pour ce cas</small></span></button>` : '')}</div>`; }).join('')}</div><button class="lien rzl" id="orz">Réinitialiser mes ouvertures</button>` : ''}
 <h2 class="t2">Les ${OUV.length} ouvertures</h2>${nv < 4 ? `<div class="debl"><span><b>Niveau ${nv}</b> ouvert. Encore ${FAUT[nv + 1] - n} à bien connaître pour ouvrir le niveau ${nv + 1}.</span><div class="bar"><div style="width:${Math.round(100 * (n - FAUT[nv]) / (FAUT[nv + 1] - FAUT[nv]))}%"></div></div></div>` : `<div class="debl"><span><b>Tous les niveaux sont ouverts.</b> ${n} ouvertures bien connues sur ${OUV.length}.</span></div>`}
-<div class="tabs tab3" role="tablist">${[['niveau', 'Par niveau'], ['tech', 'Par technique'], ['nom', 'Par nom']].map(([k, t]) => `<button role="tab" data-v="${k}" aria-selected="${k === vueO}">${t}</button>`).join('')}</div><div id="lo"></div>`;
+<div class="tabs tab3" role="tablist">${[['niveau', 'Par niveau'], ['tech', 'Par technique'], ['nom', 'Par nom']].map(([k, t]) => `<button role="tab" data-v="${k}" aria-selected="${k === vueO}">${t}</button>`).join('')}</div><p class="info vexp" id="vexp"></p><div id="lo"></div>`;
   liste(); if (haut) { scrollTo(0, haut); haut = 0; }
-  on('go', () => { partir(); P[1][1](); }); on('gol', () => { partir(); EIN.ouvD(P[0], 'i'); }); on('goi', () => { partir(); PLANCHE.ecran(P[0], () => EIN.show('ouv')); }); on('orz', () => { partir(); RAZ.demander(['ouv'], ecran2); }); on('trio', () => { S.ovc = VOIES.map(v => v[2]); save(); ecran(); });
+  on('go', () => { partir(); P[1][1](); }); on('gol', () => { partir(); EIN.ouvD(P[0], 'i'); }); on('goi', () => { partir(); PLANCHE.ecran(P[0], () => EIN.show('ouv')); }); on('obc', () => { partir(); BRANCHE.page(() => EIN.show('ouv')); }); on('orz', () => { partir(); RAZ.demander(['ouv'], ecran2); }); on('trio', () => { S.ovc = VOIES.map(v => v[2]); save(); ecran(); });
   app.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { vueO = b.dataset.v; ouverts = new Set(); mot = ''; app.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-selected', x === b)); liste(); });
   const V = $('.voies'); if (V) { V.onclick = toucher; PLANCHE.photos(V); }
 }
 const ecran2 = () => EIN.show('ouv');
 const jourDit = o => { const d = nb(fiche(o).q) - JOUR(); return d <= 1 ? 'demain' : `dans ${d} jours`; };
 const partir = () => { haut = scrollY; };
+const VEXP = { niveau: 'De la plus simple à la plus difficile.', tech: 'Celles qui ont la même idée de jeu sont ensemble. Tu en connais une ? Ses cousines viennent plus vite.', nom: 'De A à Z, pour en retrouver une.' };
 function liste() {
+  $('#vexp').textContent = VEXP[vueO];
   const z = $('#lo'), fr = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), nv = niveau();
   const bloc = (k, t, s, l, x, ouv, plus = '') => `<details data-k="${k}" ${ouverts.has(k) || (!ouverts.size && ouv) ? 'open' : ''}><summary><span><h3>${t}</h3><small>${s}</small></span>${x}${chev}</summary>${plus}${par(l).map(o => rang(o, k[0] === 'n' ? `${o.c > 0 ? 'Blancs' : 'Noirs'}, ${tech(o).t.charAt(0).toLowerCase() + tech(o).t.slice(1)}` : '')).join('')}</details>`;
   if (vueO === 'niveau') z.innerHTML = [1, 2, 3, 4].map(d => { const l = OUV.filter(o => o.d === d), b = l.filter(bien).length; return bloc('n' + d, `Niveau ${d}`, d <= nv ? `${NIV[d]}, ${compte(b, l.length)}` : `${NIV[d]}, s’ouvre à ${FAUT[d]} ouvertures bien connues`, l, d <= nv ? '' : `<span class="cad2">${dess(CADENAS)}</span>`, d === nv); }).join('');
@@ -94,6 +97,6 @@ function brancherEtat(o) {
 const apres = o => { const s = suite(o); return s[2] === 3 ? bien(o) ? s : ['Mes ouvertures', () => EIN.show('ouv')] : s; };
 /* Pour une partie avec le coach : une ouverture que tu travailles, sinon une simple */
 const pourPartie = () => { const L = miennes().filter(o => S.ouv[o.n]), N = L.length ? L : miennes().length ? miennes() : OUV.filter(o => o.d === 1); return pick(N); };
-const entamee = o => etapes(o)[0] || !!(S.ovl || {})[o.n]; // on a déjà quelque chose à en oublier
+const entamee = o => etapes(o)[0] || !!(S.ovl || {})[o.n] || !!(S.brn || {})[o.n]; // on a déjà quelque chose à en oublier
 return { entamee, ecran, TECH, tech, NIV, FAUT, ETA, etapes, bien, connues, niveau, libre, choisir, choisie, miennes, suite, prochaine, reussi, avant, ratee, lue, etat, brancherEtat, apres, pourPartie, jourDit, due, p4 };
 })();
