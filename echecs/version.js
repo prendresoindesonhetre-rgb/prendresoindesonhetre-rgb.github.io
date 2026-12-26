@@ -1,9 +1,10 @@
 /* Numéro du jeu : il monte à chaque nouveauté. L'appli Android et l'ordi s'en servent pour se mettre à jour tout seuls. */
-window.VERSION = { n: 175, s: 175, d: '2026-12-26', q: [
+window.VERSION = { n: 176, s: 176, d: '2026-12-26', q: [
+  ['technique', 'Quelle technique ?', 'Dans une partie, touche ce bouton quand c’est à toi de jouer. Je te dis quelle ouverture répond à son jeu, ton coup, et pourquoi. Plus tard, la tactique ou le plan du moment.'],
+  ['ouv', 'Une ouverture jouée pour de vrai', '« La jouer contre moi » part maintenant du premier coup. L’ordi suit l’ouverture, ou prend une variante. Et je t’arrête si ce n’est pas le bon coup.'],
+  ['peur', 'J’ai peur de ce coup', 'Dans tes notes, trace son coup qui t’inquiète. Je le joue devant toi : s’il ne fait pas mal, voilà ta réponse. S’il est dangereux, voilà comment l’empêcher.'],
+  ['aide', 'Que jouer ?', 'Dans « Ouvertures » : avec les Blancs ou les Noirs, il joue ça, tu réponds ça. Tout en images.'],
+  ['flair', 'L’adversaire mystère', 'Dans « Jouer », je te cache son niveau. À toi de le deviner d’après ses coups. Je te montre les signes, et comment jouer contre lui.'],
   ['branche', 'Ton café a des branches', 'D’abord le tronc de l’ouverture, puis une variante : il joue autre chose, que réponds-tu ? Une nouvelle branche chaque matin. Quand tu la connais, sa feuille devient jaune.'],
-  ['redo', 'Variantes en boucle', 'Dans « Ouvertures », choisis une ouverture, ou plusieurs. Je mélange leurs variantes au hasard, et celles que tu rates reviennent vite.'],
-  ['idea', 'Que fallait-il faire ?', 'Dans une partie, reviens en arrière avec les flèches : le bouton est là sur chacun de tes coups. Je te montre le bon coup, le plan et la suite.'],
-  ['coach', 'Dans une partie, l’échiquier reste sur le jeu', 'Je peux parler de ton dernier coup sans te le remontrer. Tu veux voir ? Touche ma phrase, et je te montre.'],
-  ['cible', 'Une vraie fin pour chaque ouverture', 'Après le dernier coup d’une ouverture, d’une variante ou d’un piège, « À retenir » t’explique tout, une idée à la fois. L’échiquier va au bon moment et joue les coups devant toi.'],
-  ['plume', 'Dessine avec ton doigt', 'Dans tes notes, trace ce que tu veux, comme sur une feuille. Tout reste, coup après coup, jusqu’à ce que tu l’effaces : la gomme pour un seul trait, la corbeille pour tout.']
+  ['redo', 'Variantes en boucle', 'Dans « Ouvertures », choisis une ouverture, ou plusieurs. Je mélange leurs variantes au hasard, et celles que tu rates reviennent vite.']
 ] };

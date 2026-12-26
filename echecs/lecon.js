@@ -99,5 +99,5 @@ const titre = (q, P0) => { const i = Math.min(q.u.length - 1, premier(q.u, P0.u)
 /* D'où viennent et où arrivent mes pièces à la fin de la ligne */
 function placees(P, c) { const g = new Game(P.start), W = {}; for (const u of P.u) { const m = g.find(u), a = from(m), z = to(m), t = g.t; delete W[flag(m) === 1 ? z - 16 * t : z]; if (t === c) { W[z] = W[a] === undefined ? a : W[a]; delete W[a]; if (flag(m) === 2) { } } g.make(m); } return Object.entries(W).map(([z, a]) => [+a, +z]).filter(([a, z]) => a !== z); }
 
-return { ecran: lecon, pourquoi, texte, legende, mot, enMots, dire, depuis, fait, chapitres };
+return { ecran: lecon, placees, pourquoi, texte, legende, mot, enMots, dire, depuis, fait, chapitres };
 })();
